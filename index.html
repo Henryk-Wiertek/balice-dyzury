@@ -45,9 +45,7 @@
     }
     h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
     .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
-    .user-box {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
-    }
+    .user-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .user-name-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .user-role-sub { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
     .auth-card {
@@ -130,6 +128,10 @@
     .badge-k { background: #dcfce7; color: #166534; }
     .badge-lock { background: #fee2e2; color: #991b1b; }
     .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc; margin-top: 12px; }
+    .starter-pass-box {
+      border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px;
+      padding: 14px; margin-bottom: 14px;
+    }
     @media print {
       body { background: #fff; padding: 0; }
       .deadline-banner, .topbar, .home-grid, .no-print { display: none !important; }
@@ -167,7 +169,7 @@
   <div id="authScreen" class="auth-card">
     <h2 style="margin:0 0 6px;">Logowanie lub utworzenie konta</h2>
     <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">
-      Przy pierwszym wejściu utwórz konto (numer porządkowy przydzielany jest kolejno od 1) lub zaloguj się na istniejące konto.
+      Zaloguj się na konto utworzone przez Planistę/Administratora lub utwórz nowe konto przy pierwszym wejściu.
     </p>
 
     <div class="auth-tabs">
@@ -183,7 +185,7 @@
         </div>
         <div>
           <label class="field-label" for="loginPass">Hasło *</label>
-          <input type="password" id="loginPass" placeholder="Twoje hasło" />
+          <input type="password" id="loginPass" placeholder="Twoje hasło lub hasło startowe" />
         </div>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -238,6 +240,20 @@
 
   <!-- GŁÓWNY PANEL PO ZALOGOWANIU -->
   <div id="mainApp" style="display:none;">
+
+    <!-- Panel wymuszonej lub dobrowolnej zmiany hasła startowego na własne -->
+    <div id="changeStarterPassBox" class="starter-pass-box" style="display:none;">
+      <strong>🔑 Zmień hasło startowe na własne</strong>
+      <p style="margin:6px 0 10px; font-size:0.86rem; color:#78350f;">
+        Zalogowałeś/aś się hasłem pierwszego logowania nadanym przez Planistę/Administratora. Ustaw własne hasło:
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; max-width:460px;">
+        <input type="password" id="ownNewPassInput" placeholder="Wpisz własne nowe hasło (min. 4 znaki)" style="flex:1;" />
+        <button type="button" class="btn btn-primary" id="saveOwnPassBtn">Zmień hasło startowe na własne</button>
+      </div>
+      <div id="ownPassStatus" class="status"></div>
+    </div>
+
     <div class="home-grid no-print">
       <button type="button" class="tile-btn active" data-tab="tab-form">
         <div class="tile-title"><span>1. Dyspozycje na miesiąc</span><span class="badge badge-k">Zgłoszenia</span></div>
@@ -266,7 +282,7 @@
 
       <button type="button" class="tile-btn" data-tab="tab-staff">
         <div class="tile-title"><span>6. Dodaj/usuń pracownika</span><span class="badge badge-lock" id="staffBadge">🔒 Tylko Planista</span></div>
-        <div class="tile-desc">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła — dodawanie i usuwanie pracowników.</div>
+        <div class="tile-desc">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła — dodawanie z hasłem startowym i usuwanie.</div>
       </button>
     </div>
 
@@ -423,7 +439,7 @@
       </div>
     </section>
 
-    <!-- 5. UPRAWNIENIA (TYLKO PLANISTA / ADMINISTRATOR PO HASŁE) -->
+    <!-- 5. UPRAWNIENIA -->
     <section id="tab-perms" class="panel">
       <h3>Uprawnienia pracowników</h3>
       <div id="permsLockBox" class="box">
@@ -454,7 +470,7 @@
       </div>
     </section>
 
-    <!-- 6. DODAJ/USUŃ PRACOWNIKA (TYLKO PLANISTA / ADMINISTRATOR PO HASŁE) -->
+    <!-- 6. DODAJ/USUŃ PRACOWNIKA -->
     <section id="tab-staff" class="panel">
       <h3>Dodaj/usuń pracownika</h3>
       <div id="staffLockBox" class="box">
@@ -468,13 +484,17 @@
 
       <div id="staffContentBox" style="display:none;">
         <div class="box">
-          <h4 style="margin:0 0 10px;">Dodaj pracownika</h4>
+          <h4 style="margin:0 0 10px;">Dodaj pracownika (konto tworzy się automatycznie z hasłem startowym)</h4>
           <div class="grid-3">
             <div><label class="field-label" for="staffFirst">Imię *</label><input type="text" id="staffFirst" placeholder="np. Jan" /></div>
             <div><label class="field-label" for="staffLast">Nazwisko *</label><input type="text" id="staffLast" placeholder="np. Nowak" /></div>
             <div><label class="field-label" for="staffEmail">E-mail *</label><input type="email" id="staffEmail" placeholder="jan.nowak@domena.pl" /></div>
           </div>
-          <div class="grid-2">
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="staffStarterPass">Hasło pierwszego logowania *</label>
+              <input type="password" id="staffStarterPass" placeholder="Hasło startowe (min. 4 znaki)" />
+            </div>
             <div>
               <label class="field-label" for="staffFunc">Funkcja</label>
               <select id="staffFunc">
@@ -511,7 +531,7 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbzlsBZUPb1JQRdqEWkPnG70Pp_4SrddkfYQ1vW26Sgh7fxiE3nW1IutrM2OmhZjZuQ/exec";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v3") || "270781";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v4") || "270781";
   const UNDO_WINDOW_MS = 30000;
 
   const MONTHS = [
@@ -521,11 +541,11 @@
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
   const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
-  let usersStore = JSON.parse(localStorage.getItem("balice_users_v3") || "{}");
-  let currentUser = JSON.parse(localStorage.getItem("balice_session_v3") || "null");
-  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v3") || "[]");
-  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v3") || "{}");
-  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v3") || "[]");
+  let usersStore = JSON.parse(localStorage.getItem("balice_users_v4") || "{}");
+  let currentUser = JSON.parse(localStorage.getItem("balice_session_v4") || "null");
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v4") || "[]");
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v4") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v4") || "[]");
   let isPlannerAuth = false;
   let undoTimer = null;
 
@@ -557,7 +577,7 @@
 
   function applySession(user) {
     currentUser = user;
-    localStorage.setItem("balice_session_v3", JSON.stringify(user));
+    localStorage.setItem("balice_session_v4", JSON.stringify(user));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
@@ -567,8 +587,28 @@
     roleEl.textContent = `Funkcja: ${user.funkcja || "rat/piel"}`;
     document.getElementById("firstName").value = user.imie;
     document.getElementById("lastName").value = user.nazwisko;
+    document.getElementById("changeStarterPassBox").style.display = user.mustChangePass ? "block" : "none";
     renderDays();
   }
+
+  document.getElementById("saveOwnPassBtn").addEventListener("click", () => {
+    if (!currentUser) return;
+    const nextPass = document.getElementById("ownNewPassInput").value;
+    const st = document.getElementById("ownPassStatus");
+    if (!nextPass || nextPass.length < 4) {
+      st.className = "status err";
+      st.textContent = "Wpisz własne hasło (min. 4 znaki).";
+      return;
+    }
+    currentUser.pass = nextPass;
+    currentUser.mustChangePass = false;
+    usersStore[currentUser.email] = currentUser;
+    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
+    localStorage.setItem("balice_session_v4", JSON.stringify(currentUser));
+    document.getElementById("ownNewPassInput").value = "";
+    document.getElementById("changeStarterPassBox").style.display = "none";
+    alert("Hasło startowe zostało zmienione na własne.");
+  });
 
   document.getElementById("doRegisterBtn").addEventListener("click", () => {
     const nr = getNextOrderNumber();
@@ -585,9 +625,9 @@
       return;
     }
 
-    const userObj = { nr, imie, nazwisko, email, pass, funkcja };
+    const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
     usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
     applySession(userObj);
   });
 
@@ -599,7 +639,7 @@
 
     if (!found || found.pass !== pass) {
       st.className = "status err";
-      st.textContent = "Nieprawidłowy e-mail lub hasło. Jeśli wchodzisz po raz pierwszy, wybierz „Utwórz konto”.";
+      st.textContent = "Nieprawidłowy e-mail lub hasło.";
       return;
     }
     applySession(found);
@@ -616,14 +656,15 @@
     const newPass = prompt("Podaj nowe hasło dla konta " + email + ":");
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
-      localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+      usersStore[email].mustChangePass = false;
+      localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("balice_session_v3");
+    localStorage.removeItem("balice_session_v4");
     currentUser = null;
     location.reload();
   });
@@ -793,11 +834,11 @@
 
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
     myDeclarations.push(payload);
-    localStorage.setItem("balice_my_decl_v3", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v4", JSON.stringify(myDeclarations));
     await postApi(payload);
 
     submittedLocks[key] = { submittedAt: Date.now(), payload };
-    localStorage.setItem("balice_locks_v3", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v4", JSON.stringify(submittedLocks));
     syncLockState();
 
     const st = document.getElementById("formStatus");
@@ -810,9 +851,9 @@
     const rec = key ? submittedLocks[key] : null;
     if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
     delete submittedLocks[key];
-    localStorage.setItem("balice_locks_v3", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v4", JSON.stringify(submittedLocks));
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
-    localStorage.setItem("balice_my_decl_v3", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v4", JSON.stringify(myDeclarations));
     await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
     syncLockState();
     const st = document.getElementById("formStatus");
@@ -885,7 +926,7 @@
     const stanowiskoZespol = document.getElementById("confRoleTeam").value;
     const entry = { dzien, godziny, godzinLiczba, stanowiskoZespol };
     confirmations.push(entry);
-    localStorage.setItem("balice_confirmations_v3", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v4", JSON.stringify(confirmations));
     renderHoursSummary();
     await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
     const st = document.getElementById("confStatus");
@@ -917,8 +958,7 @@
   }
 
   document.getElementById("unlockPlannerBtn").addEventListener("click", () => {
-    const ok = unlockPlannerAll(document.getElementById("plannerPassInput").value.trim());
-    if (!ok) {
+    if (!unlockPlannerAll(document.getElementById("plannerPassInput").value.trim())) {
       const st = document.getElementById("plannerAuthStatus");
       st.className = "status err";
       st.textContent = "Nieprawidłowe hasło.";
@@ -926,8 +966,7 @@
   });
 
   document.getElementById("unlockPermsBtn").addEventListener("click", () => {
-    const ok = unlockPlannerAll(document.getElementById("permsPassInput").value.trim());
-    if (!ok) {
+    if (!unlockPlannerAll(document.getElementById("permsPassInput").value.trim())) {
       const st = document.getElementById("permsAuthStatus");
       st.className = "status err";
       st.textContent = "Nieprawidłowe hasło.";
@@ -935,8 +974,7 @@
   });
 
   document.getElementById("unlockStaffBtn").addEventListener("click", () => {
-    const ok = unlockPlannerAll(document.getElementById("staffPassInput").value.trim());
-    if (!ok) {
+    if (!unlockPlannerAll(document.getElementById("staffPassInput").value.trim())) {
       const st = document.getElementById("staffAuthStatus");
       st.className = "status err";
       st.textContent = "Nieprawidłowe hasło.";
@@ -969,7 +1007,7 @@
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sel.value;
-    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
     if (currentUser && currentUser.email === email) {
       applySession(usersStore[email]);
     }
@@ -998,45 +1036,60 @@
     const imie = document.getElementById("staffFirst").value.trim();
     const nazwisko = document.getElementById("staffLast").value.trim();
     const email = document.getElementById("staffEmail").value.trim().toLowerCase();
+    const starterPass = document.getElementById("staffStarterPass").value;
     const funkcja = document.getElementById("staffFunc").value;
     const msg = document.getElementById("staffMsg");
 
-    if (!imie || !nazwisko || !email) {
+    if (!imie || !nazwisko || !email || !starterPass || starterPass.length < 4) {
       msg.className = "status err";
-      msg.textContent = "Wpisz imię, nazwisko oraz adres e-mail.";
+      msg.textContent = "Wpisz imię, nazwisko, e-mail oraz hasło pierwszego logowania (min. 4 znaki).";
       return;
     }
 
-    const nr = getNextOrderNumber();
+    const nr = usersStore[email] ? usersStore[email].nr : getNextOrderNumber();
     usersStore[email] = {
       nr,
       imie,
       nazwisko,
       email,
-      pass: usersStore[email] ? usersStore[email].pass : "start123",
-      funkcja
+      pass: starterPass,
+      funkcja,
+      mustChangePass: true
     };
-    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
     document.getElementById("staffEmail").value = "";
+    document.getElementById("staffStarterPass").value = "";
     renderStaffTable();
     renderPermsTable();
     renderPlannerOverview();
 
     msg.className = "status ok";
-    msg.textContent = `Dodano pracownika #${nr}: ${imie} ${nazwisko} (${funkcja}).`;
+    msg.textContent = `Utworzono konto dla #${nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym. Pracownik może od razu zalogować się i zmienić hasło startowe na własne.`;
   });
 
   window.deleteStaffUser = function(email) {
     if (!usersStore[email]) return;
+    const enteredPin = prompt("Aby usunąć pracownika, wpisz hasło Planisty/Administratora:");
+    if (enteredPin !== PLANNER_PIN) {
+      const msg = document.getElementById("staffMsg");
+      msg.className = "status err";
+      msg.textContent = "Nieprawidłowe hasło Planisty/Administratora — pracownik nie został usunięty.";
+      return;
+    }
+    const removed = usersStore[email];
     delete usersStore[email];
-    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
     renderPlannerOverview();
+
+    const msg = document.getElementById("staffMsg");
+    msg.className = "status warn";
+    msg.textContent = `Usunięto pracownika: ${removed.imie} ${removed.nazwisko} (${removed.email}).`;
   };
 
   document.getElementById("sendInviteBtn").addEventListener("click", async () => {
@@ -1052,7 +1105,7 @@
     if (nextPass.length < 4) return;
     await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
     PLANNER_PIN = nextPass;
-    localStorage.setItem("balice_planner_pin_v3", nextPass);
+    localStorage.setItem("balice_planner_pin_v4", nextPass);
     document.getElementById("newPlannerPassInput").value = "";
     alert("Zmieniono hasło planisty.");
   });

@@ -86,6 +86,7 @@
       background: #f8fafc; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); margin: 12px 0;
     }
     .counter-badge { background: var(--primary); color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+    .month-pill { background: #e0f2fe; color: var(--primary-dark); padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 800; }
     .days-list { display: flex; flex-direction: column; gap: 7px; }
     .day-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -241,7 +242,6 @@
   <!-- GŁÓWNY PANEL PO ZALOGOWANIU -->
   <div id="mainApp" style="display:none;">
 
-    <!-- Panel wymuszonej lub dobrowolnej zmiany hasła startowego na własne -->
     <div id="changeStarterPassBox" class="starter-pass-box" style="display:none;">
       <strong>🔑 Zmień hasło startowe na własne</strong>
       <p style="margin:6px 0 10px; font-size:0.86rem; color:#78350f;">
@@ -347,7 +347,17 @@
 
     <!-- 3. POTWIERDZENIE ODBYCIA DYŻURU I ZLICZANIE GODZIN -->
     <section id="tab-hours" class="panel">
-      <h3>Potwierdzenie odbycia dyżuru i bieżące sumowanie godzin</h3>
+      <div class="month-bar" style="margin-top:0;">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <h3 style="margin:0;">Potwierdzenie odbycia dyżuru i bieżące sumowanie godzin</h3>
+          <span class="month-pill" id="hoursActiveMonthLabel">Miesiąc: —</span>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label class="field-label" for="hoursMonthDropdown" style="margin:0;">Wybierz miesiąc:</label>
+          <select id="hoursMonthDropdown" style="width:auto; min-width:210px;"></select>
+        </div>
+      </div>
+
       <div class="grid-3">
         <div>
           <label class="field-label" for="confDay">Dzień miesiąca</label>
@@ -381,11 +391,16 @@
             <tr>
               <th>Stanowisko / Zespół</th>
               <th class="center">Liczba wpisów</th>
-              <th class="center">Suma godzin w miesiącu</th>
+              <th class="center" id="hoursSummaryHeaderLabel">Suma godzin w miesiącu</th>
             </tr>
           </thead>
           <tbody id="hoursSummaryBody"></tbody>
         </table>
+      </div>
+
+      <div class="box" style="margin-top:14px;">
+        <strong id="hoursEntriesTitle">Potwierdzone dyżury w wybranym miesiącu:</strong>
+        <div id="hoursEntriesList" style="margin-top:8px; font-size:0.86rem; color:var(--muted);">Brak potwierdzonych dyżurów w tym miesiącu.</div>
       </div>
     </section>
 
@@ -531,7 +546,7 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbzlsBZUPb1JQRdqEWkPnG70Pp_4SrddkfYQ1vW26Sgh7fxiE3nW1IutrM2OmhZjZuQ/exec";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v4") || "270781";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v5") || "270781";
   const UNDO_WINDOW_MS = 30000;
 
   const MONTHS = [
@@ -541,13 +556,44 @@
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
   const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
-  let usersStore = JSON.parse(localStorage.getItem("balice_users_v4") || "{}");
-  let currentUser = JSON.parse(localStorage.getItem("balice_session_v4") || "null");
-  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v4") || "[]");
-  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v4") || "{}");
-  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v4") || "[]");
+  let usersStore = JSON.parse(localStorage.getItem("balice_users_v5") || "{}");
+  let currentUser = JSON.parse(localStorage.getItem("balice_session_v5") || "null");
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v5") || "[]");
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v5") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v5") || "[]");
   let isPlannerAuth = false;
   let undoTimer = null;
+
+  const now = new Date();
+  const curM = now.getMonth();
+  const curY = now.getFullYear();
+  let defM = curM + 1;
+  let defY = curY;
+  if (defM > 11) { defM = 0; defY++; }
+
+  function buildMonthYearOptions(startOffsetMonths = -12, endOffsetMonths = 12) {
+    const list = [];
+    for (let offset = startOffsetMonths; offset <= endOffsetMonths; offset++) {
+      const dt = new Date(curY, curM + offset, 1);
+      list.push(`${MONTHS[dt.getMonth()]} ${dt.getFullYear()}`);
+    }
+    return list;
+  }
+
+  function initHoursMonthDropdown() {
+    const dd = document.getElementById("hoursMonthDropdown");
+    const options = Array.from(new Set([
+      ...buildMonthYearOptions(-12, 6),
+      ...confirmations.map(c => c.miesiac).filter(Boolean)
+    ]));
+    const defaultLabel = `${MONTHS[curM]} ${curY}`;
+    dd.innerHTML = options.map(m =>
+      `<option value="${m}" ${m === defaultLabel ? "selected" : ""}>${m}</option>`
+    ).join("");
+  }
+
+  initHoursMonthDropdown();
+  document.getElementById("hoursMonthDropdown").addEventListener("change", renderHoursSummary);
 
   function getNextOrderNumber() {
     const existing = Object.values(usersStore).map(u => Number(u.nr) || 0);
@@ -577,7 +623,7 @@
 
   function applySession(user) {
     currentUser = user;
-    localStorage.setItem("balice_session_v4", JSON.stringify(user));
+    localStorage.setItem("balice_session_v5", JSON.stringify(user));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
@@ -589,6 +635,7 @@
     document.getElementById("lastName").value = user.nazwisko;
     document.getElementById("changeStarterPassBox").style.display = user.mustChangePass ? "block" : "none";
     renderDays();
+    renderHoursSummary();
   }
 
   document.getElementById("saveOwnPassBtn").addEventListener("click", () => {
@@ -603,8 +650,8 @@
     currentUser.pass = nextPass;
     currentUser.mustChangePass = false;
     usersStore[currentUser.email] = currentUser;
-    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
-    localStorage.setItem("balice_session_v4", JSON.stringify(currentUser));
+    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
+    localStorage.setItem("balice_session_v5", JSON.stringify(currentUser));
     document.getElementById("ownNewPassInput").value = "";
     document.getElementById("changeStarterPassBox").style.display = "none";
     alert("Hasło startowe zostało zmienione na własne.");
@@ -627,7 +674,7 @@
 
     const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
     usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
     applySession(userObj);
   });
 
@@ -657,14 +704,14 @@
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
       usersStore[email].mustChangePass = false;
-      localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
+      localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("balice_session_v4");
+    localStorage.removeItem("balice_session_v5");
     currentUser = null;
     location.reload();
   });
@@ -675,13 +722,11 @@
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "tab-hours") {
+        renderHoursSummary();
+      }
     });
   });
-
-  const now = new Date();
-  let defM = now.getMonth() + 1;
-  let defY = now.getFullYear();
-  if (defM > 11) { defM = 0; defY++; }
 
   ["formMonth", "indMonthFilter"].forEach(id => {
     const sel = document.getElementById(id);
@@ -834,11 +879,11 @@
 
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
     myDeclarations.push(payload);
-    localStorage.setItem("balice_my_decl_v4", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v5", JSON.stringify(myDeclarations));
     await postApi(payload);
 
     submittedLocks[key] = { submittedAt: Date.now(), payload };
-    localStorage.setItem("balice_locks_v4", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v5", JSON.stringify(submittedLocks));
     syncLockState();
 
     const st = document.getElementById("formStatus");
@@ -851,9 +896,9 @@
     const rec = key ? submittedLocks[key] : null;
     if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
     delete submittedLocks[key];
-    localStorage.setItem("balice_locks_v4", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v5", JSON.stringify(submittedLocks));
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
-    localStorage.setItem("balice_my_decl_v4", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v5", JSON.stringify(myDeclarations));
     await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
     syncLockState();
     const st = document.getElementById("formStatus");
@@ -911,27 +956,50 @@
   });
 
   const ROLES_TEAMS = ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S", "Lekarz"];
+
+  function getSelectedHoursMonth() {
+    const dd = document.getElementById("hoursMonthDropdown");
+    return (dd && dd.value) ? dd.value : `${MONTHS[curM]} ${curY}`;
+  }
+
   function renderHoursSummary() {
+    const selectedMonth = getSelectedHoursMonth();
+    document.getElementById("hoursActiveMonthLabel").textContent = `Miesiąc: ${selectedMonth}`;
+    document.getElementById("hoursSummaryHeaderLabel").textContent = `Suma godzin (${selectedMonth})`;
+    document.getElementById("hoursEntriesTitle").textContent = `Potwierdzone dyżury w miesiącu: ${selectedMonth}`;
+
+    const monthConfs = confirmations.filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth);
+
     document.getElementById("hoursSummaryBody").innerHTML = ROLES_TEAMS.map(rt => {
-      const rows = confirmations.filter(c => c.stanowiskoZespol === rt);
+      const rows = monthConfs.filter(c => c.stanowiskoZespol === rt);
       const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       return `<tr><td><strong>${rt}</strong></td><td class="center">${rows.length}</td><td class="center"><strong>${sumH} godz.</strong></td></tr>`;
     }).join("");
+
+    const entriesBox = document.getElementById("hoursEntriesList");
+    if (!monthConfs.length) {
+      entriesBox.innerHTML = `Brak potwierdzonych dyżurów w miesiącu <strong>${selectedMonth}</strong>.`;
+    } else {
+      entriesBox.innerHTML = monthConfs.map(c =>
+        `<span class="badge badge-d" style="margin:2px;">Dzień ${c.dzien}: ${c.godziny} (${c.godzinLiczba}h) • ${c.stanowiskoZespol}</span>`
+      ).join(" ");
+    }
   }
 
   document.getElementById("addConfirmBtn").addEventListener("click", async () => {
+    const miesiac = getSelectedHoursMonth();
     const dzien = parseInt(document.getElementById("confDay").value, 10) || 1;
     const [godziny, hStr] = document.getElementById("confShiftHours").value.split("|");
     const godzinLiczba = Number(hStr) || 12;
     const stanowiskoZespol = document.getElementById("confRoleTeam").value;
-    const entry = { dzien, godziny, godzinLiczba, stanowiskoZespol };
+    const entry = { miesiac, dzien, godziny, godzinLiczba, stanowiskoZespol };
     confirmations.push(entry);
-    localStorage.setItem("balice_confirmations_v4", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v5", JSON.stringify(confirmations));
     renderHoursSummary();
     await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
     const st = document.getElementById("confStatus");
     st.className = "status ok";
-    st.textContent = `Dodano potwierdzenie: dzień ${dzien}, ${godziny} (${godzinLiczba}h) — ${stanowiskoZespol}.`;
+    st.textContent = `Dodano potwierdzenie (${miesiac}): dzień ${dzien}, ${godziny} (${godzinLiczba}h) — ${stanowiskoZespol}.`;
   });
 
   function unlockPlannerAll(pin) {
@@ -1007,7 +1075,7 @@
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sel.value;
-    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
     if (currentUser && currentUser.email === email) {
       applySession(usersStore[email]);
     }
@@ -1056,7 +1124,7 @@
       funkcja,
       mustChangePass: true
     };
-    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
@@ -1081,7 +1149,7 @@
     }
     const removed = usersStore[email];
     delete usersStore[email];
-    localStorage.setItem("balice_users_v4", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
@@ -1105,7 +1173,7 @@
     if (nextPass.length < 4) return;
     await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
     PLANNER_PIN = nextPass;
-    localStorage.setItem("balice_planner_pin_v4", nextPass);
+    localStorage.setItem("balice_planner_pin_v5", nextPass);
     document.getElementById("newPlannerPassInput").value = "";
     alert("Zmieniono hasło planisty.");
   });

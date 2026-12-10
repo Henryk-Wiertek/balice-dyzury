@@ -289,7 +289,7 @@
 
       <button type="button" class="tile-btn" data-tab="tab-planner">
         <div class="tile-title"><span>4. Funkcje Planisty</span><span class="badge badge-lock" id="plannerBadge">🔒 Hasło wymagane</span></div>
-        <div class="tile-desc">Tabela zbiorcza miesiąca, odblokowanie propozycji, draft grafiku (S, P, Lekarze) i zaproszenia.</div>
+        <div class="tile-desc">Tabela zbiorcza miesiąca, prośby o odblokowanie, draft grafiku (S, P, Lekarze) i zaproszenia.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-perms">
@@ -300,6 +300,11 @@
       <button type="button" class="tile-btn" data-tab="tab-staff">
         <div class="tile-title"><span>6. Dodaj/usuń pracownika</span><span class="badge badge-lock" id="staffBadge">🔒 Tylko Planista</span></div>
         <div class="tile-desc">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła — dodawanie z hasłem startowym i usuwanie.</div>
+      </button>
+
+      <button type="button" class="tile-btn" data-tab="tab-requests">
+        <div class="tile-title"><span>7. Prośby o odblokowanie</span><span class="badge badge-req" id="requestsCountBadge">0 oczekujących</span></div>
+        <div class="tile-desc">Zgłoszenia pracowników o odblokowanie propozycji grafiku i zatwierdzanie odblokowania przez Planistę.</div>
       </button>
     </div>
 
@@ -387,13 +392,7 @@
         </div>
         <div>
           <label class="field-label" for="confRoleTeam">Stanowisko i zespół</label>
-          <select id="confRoleTeam">
-            <option value="Ratownik P">Ratownik P</option>
-            <option value="Kierowca P">Kierowca P</option>
-            <option value="Ratownik S">Ratownik S</option>
-            <option value="Kierowca S">Kierowca S</option>
-            <option value="Lekarz">Lekarz</option>
-          </select>
+          <select id="confRoleTeam"></select>
         </div>
       </div>
       <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź odbycie dyżuru</button>
@@ -563,12 +562,44 @@
         </div>
       </div>
     </section>
+
+    <section id="tab-requests" class="panel">
+      <h3>Prośby o odblokowanie propozycji</h3>
+      <div id="requestsLockBox" class="box">
+        <p style="color:var(--muted); font-size:0.88rem; margin-top:0;">
+          Zatwierdzanie odblokowania propozycji grafiku dostępne jest dla Planisty/Administratora po wpisaniu hasła.
+        </p>
+        <div style="display:flex; gap:10px; max-width:420px;">
+          <input type="password" id="requestsPassInput" placeholder="Wpisz hasło planisty" />
+          <button type="button" class="btn btn-primary" id="unlockRequestsBtn">Odblokuj listę próśb</button>
+        </div>
+        <div id="requestsAuthStatus" class="status"></div>
+      </div>
+
+      <div id="requestsContentBox" style="display:none;">
+        <div id="requestsActionMsg" class="status"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pracownik</th>
+                <th>Miesiąc</th>
+                <th>Data zgłoszenia</th>
+                <th>Status</th>
+                <th class="center">Akcja</th>
+              </tr>
+            </thead>
+            <tbody id="unlockRequestsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbxePEbKk5SZ5YObfeNmgAp77x3s4ViOkgBjSW5oN2hYqq0MoxG65Gb2w8OkNy6xozM/exec";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v8") || "270781";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v9") || "270781";
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
 
@@ -578,6 +609,28 @@
     return "rat/piel";
   }
 
+  function getAllowedRoleTeamsForUser() {
+    const role = currentUser ? sanitizeFunction(currentUser.funkcja) : "rat/piel";
+    if (role === "lekarz") {
+      return ["Lekarz"];
+    }
+    return ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S"];
+  }
+
+  function syncRoleSelectorsToUser() {
+    const allowedRoles = getAllowedRoleTeamsForUser();
+    const confSelect = document.getElementById("confRoleTeam");
+    if (confSelect) {
+      confSelect.innerHTML = allowedRoles.map(r => `<option value="${r}">${r}</option>`).join("");
+    }
+
+    const isDoctor = currentUser && sanitizeFunction(currentUser.funkcja) === "lekarz";
+    const regFuncSelect = document.getElementById("regFunction");
+    if (regFuncSelect && isDoctor) {
+      regFuncSelect.innerHTML = `<option value="lekarz">lekarz</option>`;
+    }
+  }
+
   const MONTHS = [
     "Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec",
     "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"
@@ -585,23 +638,23 @@
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
   const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
-  let usersStore = JSON.parse(localStorage.getItem("balice_users_v8") || "{}");
+  let usersStore = JSON.parse(localStorage.getItem("balice_users_v9") || "{}");
   Object.keys(usersStore).forEach(k => {
     usersStore[k].funkcja = sanitizeFunction(usersStore[k].funkcja);
   });
 
-  let currentUser = JSON.parse(localStorage.getItem("balice_session_v8") || "null");
+  let currentUser = JSON.parse(localStorage.getItem("balice_session_v9") || "null");
   if (currentUser) currentUser.funkcja = sanitizeFunction(currentUser.funkcja);
 
-  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v8") || "[]").map(d => ({
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v9") || "[]").map(d => ({
     ...d,
     funkcja: sanitizeFunction(d.funkcja)
   }));
 
-  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v8") || "{}");
-  let unlockRequests = JSON.parse(localStorage.getItem("balice_unlock_reqs_v8") || "{}");
-  let hourlyRates = JSON.parse(localStorage.getItem("balice_hourly_rates_v8") || "{}");
-  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v8") || "[]").map((item, idx) => ({
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v9") || "{}");
+  let unlockRequests = JSON.parse(localStorage.getItem("balice_unlock_reqs_v9") || "{}");
+  let hourlyRates = JSON.parse(localStorage.getItem("balice_hourly_rates_v9") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v9") || "[]").map((item, idx) => ({
     id: item.id || `conf_${Date.now()}_${idx}`,
     ...item
   }));
@@ -673,7 +726,7 @@
   function applySession(user) {
     user.funkcja = sanitizeFunction(user.funkcja);
     currentUser = user;
-    localStorage.setItem("balice_session_v8", JSON.stringify(user));
+    localStorage.setItem("balice_session_v9", JSON.stringify(user));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
@@ -684,8 +737,10 @@
     document.getElementById("firstName").value = user.imie;
     document.getElementById("lastName").value = user.nazwisko;
     document.getElementById("changeStarterPassBox").style.display = user.mustChangePass ? "block" : "none";
+    syncRoleSelectorsToUser();
     renderDays();
     renderHoursSummary();
+    renderUnlockRequestsTab();
   }
 
   document.getElementById("saveOwnPassBtn").addEventListener("click", () => {
@@ -700,8 +755,8 @@
     currentUser.pass = nextPass;
     currentUser.mustChangePass = false;
     usersStore[currentUser.email] = currentUser;
-    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
-    localStorage.setItem("balice_session_v8", JSON.stringify(currentUser));
+    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
+    localStorage.setItem("balice_session_v9", JSON.stringify(currentUser));
     document.getElementById("ownNewPassInput").value = "";
     document.getElementById("changeStarterPassBox").style.display = "none";
     alert("Hasło startowe zostało zmienione na własne.");
@@ -724,7 +779,7 @@
 
     const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
     usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
     applySession(userObj);
   });
 
@@ -754,14 +809,14 @@
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
       usersStore[email].mustChangePass = false;
-      localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
+      localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("balice_session_v8");
+    localStorage.removeItem("balice_session_v9");
     currentUser = null;
     location.reload();
   });
@@ -776,6 +831,8 @@
         renderHoursSummary();
       } else if (btn.dataset.tab === "tab-form") {
         syncLockState();
+      } else if (btn.dataset.tab === "tab-requests") {
+        renderUnlockRequestsTab();
       }
     });
   });
@@ -937,12 +994,13 @@
       });
 
       myDeclarations = mergedDecls;
-      localStorage.setItem("balice_my_decl_v8", JSON.stringify(myDeclarations));
-      localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
+      localStorage.setItem("balice_my_decl_v9", JSON.stringify(myDeclarations));
+      localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
       refreshNextRegNr();
       renderPlannerOverview();
       renderPermsTable();
       renderStaffTable();
+      renderUnlockRequestsTab();
       return true;
     } catch (_) {
       return false;
@@ -986,17 +1044,18 @@
 
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
     myDeclarations.push(payload);
-    localStorage.setItem("balice_my_decl_v8", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v9", JSON.stringify(myDeclarations));
     await postApi(payload);
 
     submittedLocks[key] = { submittedAt: Date.now(), payload };
-    localStorage.setItem("balice_locks_v8", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v9", JSON.stringify(submittedLocks));
     if (unlockRequests[key]) {
       delete unlockRequests[key];
-      localStorage.setItem("balice_unlock_reqs_v8", JSON.stringify(unlockRequests));
+      localStorage.setItem("balice_unlock_reqs_v9", JSON.stringify(unlockRequests));
     }
     syncLockState();
     renderPlannerOverview();
+    renderUnlockRequestsTab();
 
     const st = document.getElementById("formStatus");
     st.className = "status ok";
@@ -1008,9 +1067,9 @@
     const rec = key ? submittedLocks[key] : null;
     if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
     delete submittedLocks[key];
-    localStorage.setItem("balice_locks_v8", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v9", JSON.stringify(submittedLocks));
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
-    localStorage.setItem("balice_my_decl_v8", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v9", JSON.stringify(myDeclarations));
     await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
     syncLockState();
     renderPlannerOverview();
@@ -1068,8 +1127,6 @@
     a.click();
   });
 
-  const ROLES_TEAMS = ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S", "Lekarz"];
-
   function getSelectedHoursMonth() {
     const dd = document.getElementById("hoursMonthDropdown");
     return (dd && dd.value) ? dd.value : `${MONTHS[curM]} ${curY}`;
@@ -1097,7 +1154,7 @@
       return;
     }
     hourlyRates[getRateKey(selectedMonth, roleTeam)] = raw;
-    localStorage.setItem("balice_hourly_rates_v8", JSON.stringify(hourlyRates));
+    localStorage.setItem("balice_hourly_rates_v9", JSON.stringify(hourlyRates));
     renderHoursSummary();
     const st = document.getElementById("confStatus");
     st.className = "status ok";
@@ -1118,17 +1175,21 @@
   }
 
   function renderHoursSummary() {
+    syncRoleSelectorsToUser();
+    const visibleRoles = getAllowedRoleTeamsForUser();
     const selectedMonth = getSelectedHoursMonth();
     document.getElementById("hoursActiveMonthLabel").textContent = `Miesiąc: ${selectedMonth}`;
     document.getElementById("hoursSummaryHeaderLabel").textContent = `Suma godzin (${selectedMonth})`;
     document.getElementById("hoursEntriesTitle").textContent = `Potwierdzone dyżury w miesiącu: ${selectedMonth}`;
 
-    const monthConfs = confirmations.filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth);
+    const monthConfs = confirmations.filter(
+      c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth && visibleRoles.includes(c.stanowiskoZespol)
+    );
 
     let totalHoursAll = 0;
     let totalAmountAll = 0;
 
-    const rowsHtml = ROLES_TEAMS.map(rt => {
+    const rowsHtml = visibleRoles.map(rt => {
       const rows = monthConfs.filter(c => c.stanowiskoZespol === rt);
       const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const rate = getRateValue(selectedMonth, rt);
@@ -1182,9 +1243,10 @@
   }
 
   document.getElementById("selectAllEntriesBtn").addEventListener("click", () => {
+    const visibleRoles = getAllowedRoleTeamsForUser();
     const selectedMonth = getSelectedHoursMonth();
     confirmations
-      .filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth)
+      .filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth && visibleRoles.includes(c.stanowiskoZespol))
       .forEach(c => selectedEntryIds.add(c.id));
     renderHoursSummary();
   });
@@ -1198,7 +1260,7 @@
     if (!selectedEntryIds.size) return;
     const toRemove = confirmations.filter(c => selectedEntryIds.has(c.id));
     confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
-    localStorage.setItem("balice_confirmations_v8", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v9", JSON.stringify(confirmations));
     selectedEntryIds.clear();
     renderHoursSummary();
 
@@ -1233,13 +1295,54 @@
       stanowiskoZespol
     };
     confirmations.push(entry);
-    localStorage.setItem("balice_confirmations_v8", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v9", JSON.stringify(confirmations));
     renderHoursSummary();
     await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
     const st = document.getElementById("confStatus");
     st.className = "status ok";
     st.textContent = `Dodano potwierdzenie (${miesiac}): dzień ${dzien}, ${godziny} (${godzinLiczba}h) — ${stanowiskoZespol}.`;
   });
+
+  function updateRequestsBadge() {
+    const pendingCount = Object.values(unlockRequests).filter(r => r && r.status === "pending").length;
+    const badge = document.getElementById("requestsCountBadge");
+    if (badge) {
+      badge.textContent = `${pendingCount} oczekujących`;
+      badge.className = pendingCount > 0 ? "badge badge-req" : "badge badge-k";
+    }
+  }
+
+  function renderUnlockRequestsTab() {
+    updateRequestsBadge();
+    const body = document.getElementById("unlockRequestsBody");
+    if (!body) return;
+    const entries = Object.entries(unlockRequests);
+    if (!entries.length) {
+      body.innerHTML = `<tr><td colspan="5" class="center">Brak zgłoszonych próśb o odblokowanie propozycji.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = entries.map(([reqKey, req]) => {
+      const encKey = encodeURIComponent(reqKey);
+      const isPending = req.status === "pending";
+      const statusBadge = isPending
+        ? `<span class="badge badge-req">Oczekuje na Planistę</span>`
+        : `<span class="badge badge-k">Odblokowane</span>`;
+      const actionBtn = isPlannerAuth && isPending
+        ? `<button type="button" class="btn btn-accent btn-sm" onclick="approveUnlockProposal('${encKey}', '${String(req.personName || "").replace(/'/g, "\\'")}', '${String(req.monthStr || "").replace(/'/g, "\\'")}')">Zatwierdź odblokowanie</button>`
+        : `<span style="color:var(--muted); font-size:0.78rem;">${isPending ? "Wymagane hasło Planisty" : "Zatwierdzono"}</span>`;
+
+      return `
+        <tr>
+          <td><strong>${req.personName || reqKey}</strong></td>
+          <td>${req.monthStr || "—"}</td>
+          <td>${req.requestedAt || "—"}</td>
+          <td>${statusBadge}</td>
+          <td class="center">${actionBtn}</td>
+        </tr>
+      `;
+    }).join("");
+  }
 
   async function unlockPlannerAll(pin) {
     if (pin !== PLANNER_PIN) return false;
@@ -1255,6 +1358,8 @@
     document.getElementById("permsContentBox").style.display = "block";
     document.getElementById("staffLockBox").style.display = "none";
     document.getElementById("staffContentBox").style.display = "block";
+    document.getElementById("requestsLockBox").style.display = "none";
+    document.getElementById("requestsContentBox").style.display = "block";
 
     const sel = document.getElementById("planMonthSelect");
     const monthsPool = Array.from(new Set([
@@ -1267,6 +1372,7 @@
     renderPlannerOverview();
     renderPermsTable();
     renderStaffTable();
+    renderUnlockRequestsTab();
     await syncFromGoogleSheet();
     return true;
   }
@@ -1295,11 +1401,25 @@
     }
   });
 
+  document.getElementById("unlockRequestsBtn").addEventListener("click", async () => {
+    if (!(await unlockPlannerAll(document.getElementById("requestsPassInput").value.trim()))) {
+      const st = document.getElementById("requestsAuthStatus");
+      st.className = "status err";
+      st.textContent = "Nieprawidłowe hasło.";
+    }
+  });
+
   function renderPermsTable() {
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
     const body = document.getElementById("permsTableBody");
     body.innerHTML = list.map(u => {
       const role = sanitizeFunction(u.funkcja);
+      const roleOptions = role === "lekarz"
+        ? `<option value="lekarz" selected>lekarz</option>`
+        : `
+            <option value="rat/piel" ${role === "rat/piel" ? "selected" : ""}>rat/piel</option>
+            <option value="rat/piel/kier" ${role === "rat/piel/kier" ? "selected" : ""}>rat/piel/kier</option>
+          `;
       return `
         <tr>
           <td class="center">${u.nr}</td>
@@ -1307,9 +1427,7 @@
           <td>${u.email}</td>
           <td>
             <select data-perm-email="${u.email}">
-              <option value="rat/piel" ${role === "rat/piel" ? "selected" : ""}>rat/piel</option>
-              <option value="rat/piel/kier" ${role === "rat/piel/kier" ? "selected" : ""}>rat/piel/kier</option>
-              <option value="lekarz" ${role === "lekarz" ? "selected" : ""}>lekarz</option>
+              ${roleOptions}
             </select>
           </td>
           <td class="center">
@@ -1324,7 +1442,7 @@
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sanitizeFunction(sel.value);
-    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
     if (currentUser && currentUser.email === email) {
       applySession(usersStore[email]);
     }
@@ -1373,7 +1491,7 @@
       funkcja,
       mustChangePass: true
     };
-    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
@@ -1398,7 +1516,7 @@
     }
     const removed = usersStore[email];
     delete usersStore[email];
-    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
@@ -1422,7 +1540,7 @@
     if (nextPass.length < 4) return;
     await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
     PLANNER_PIN = nextPass;
-    localStorage.setItem("balice_planner_pin_v8", nextPass);
+    localStorage.setItem("balice_planner_pin_v9", nextPass);
     document.getElementById("newPlannerPassInput").value = "";
     alert("Zmieniono hasło planisty.");
   });
@@ -1435,12 +1553,13 @@
       monthStr,
       status: "pending"
     };
-    localStorage.setItem("balice_unlock_reqs_v8", JSON.stringify(unlockRequests));
+    localStorage.setItem("balice_unlock_reqs_v9", JSON.stringify(unlockRequests));
     renderPlannerOverview();
+    renderUnlockRequestsTab();
     await postApi({ type: "unlock_request", reqKey, personName, monthStr });
     const st = document.getElementById("unlockRequestStatus");
     st.className = "status warn";
-    st.textContent = `Wysłano prośbę o odblokowanie propozycji dla: ${personName} (${monthStr}).`;
+    st.textContent = `Wysłano prośbę o odblokowanie propozycji dla: ${personName} (${monthStr}). Prośba widnieje w kafelku „7. Prośby o odblokowanie”.`;
   };
 
   window.approveUnlockProposal = async function(encodedKey, personName, monthStr) {
@@ -1448,20 +1567,29 @@
     const reqKey = decodeURIComponent(encodedKey);
     if (submittedLocks[reqKey]) {
       delete submittedLocks[reqKey];
-      localStorage.setItem("balice_locks_v8", JSON.stringify(submittedLocks));
+      localStorage.setItem("balice_locks_v9", JSON.stringify(submittedLocks));
     }
     if (unlockRequests[reqKey]) {
       delete unlockRequests[reqKey];
-      localStorage.setItem("balice_unlock_reqs_v8", JSON.stringify(unlockRequests));
+      localStorage.setItem("balice_unlock_reqs_v9", JSON.stringify(unlockRequests));
     }
     if (currentUser && makeMonthPersonKey(`${MONTHS[formMonth.value]} ${formYear.value}`, currentUser) === reqKey) {
       syncLockState();
     }
     renderPlannerOverview();
+    renderUnlockRequestsTab();
     await postApi({ type: "unlock_approved", pin: PLANNER_PIN, reqKey, personName, monthStr });
+
+    const reqMsg = document.getElementById("requestsActionMsg");
+    if (reqMsg) {
+      reqMsg.className = "status ok";
+      reqMsg.textContent = `Odblokowano edycję propozycji dla: ${personName} (${monthStr}). Pracownik może poprawić i ponownie wysłać propozycję.`;
+    }
     const st = document.getElementById("unlockRequestStatus");
-    st.className = "status ok";
-    st.textContent = `Odblokowano edycję propozycji dla: ${personName} (${monthStr}). Pracownik może poprawić i ponownie wysłać propozycję.`;
+    if (st) {
+      st.className = "status ok";
+      st.textContent = `Odblokowano edycję propozycji dla: ${personName} (${monthStr}).`;
+    }
   };
 
   function renderPlannerOverview() {
@@ -1473,7 +1601,7 @@
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
-    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Edycja / Odblokowanie</th>`;
+    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Prośba o odblokowanie</th>`;
     for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
     html += `</tr></thead><tbody>`;
 
@@ -1490,13 +1618,13 @@
       const encKey = encodeURIComponent(personKey);
       const fullName = `${u.imie} ${u.nazwisko}`;
       const isLocked = Boolean(submittedLocks[personKey] || decl);
-      const hasReq = Boolean(unlockRequests[personKey]);
+      const hasReq = Boolean(unlockRequests[personKey] && unlockRequests[personKey].status === "pending");
 
       let actionCell = "";
       if (hasReq) {
-        actionCell = `<span class="badge badge-req">Prośba oczekuje</span> <button type="button" class="btn btn-accent btn-sm" onclick="approveUnlockProposal('${encKey}', '${fullName.replace(/'/g, "\\'")}', '${mStr}')">Odblokuj</button>`;
+        actionCell = `<span class="badge badge-req">Prośba zgłoszona</span>`;
       } else if (isLocked) {
-        actionCell = `<button type="button" class="btn btn-outline btn-sm" onclick="requestUnlockProposal('${encKey}', '${fullName.replace(/'/g, "\\'")}', '${mStr}')">Poproś o odblokowanie</button> <button type="button" class="btn btn-primary btn-sm" onclick="approveUnlockProposal('${encKey}', '${fullName.replace(/'/g, "\\'")}', '${mStr}')">Odblokuj</button>`;
+        actionCell = `<button type="button" class="btn btn-outline btn-sm" onclick="requestUnlockProposal('${encKey}', '${fullName.replace(/'/g, "\\'")}', '${mStr}')">Poproś o odblokowanie</button>`;
       } else {
         actionCell = `<span class="badge badge-k">Edycja otwarta</span>`;
       }
@@ -1549,6 +1677,7 @@
   }
 
   renderHoursSummary();
+  renderUnlockRequestsTab();
   if (currentUser) {
     applySession(currentUser);
   }

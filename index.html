@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Dyżury Balice" />
+  <title>Dyżury i Grafik — MPL Balice</title>
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --accent: #0f766e;
+      --day-bg: #fef3c7;
+      --day-border: #f59e0b;
+      --day-text: #92400e;
+      --night-bg: #e0e7ff;
+      --night-border: #4f46e5;
+      --night-text: #3730a3;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --ok: #dcfce7;
+      --ok-text: #166534;
+      --warn: #fef9c3;
+      --warn-text: #854d0e;
+      --err: #fee2e2;
+      --err-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .app-wrap { max-width: 1320px; margin: 0 auto; }
+    .deadline-banner {
+      background: #0f172a; color: #f8fafc; padding: 10px 16px; border-radius: 12px;
+      margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .deadline-banner span.highlight { color: #fde047; font-weight: 800; }
+    .topbar {
+      background: var(--card); border-radius: 16px; padding: 16px 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
+    .home-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 900px) { .home-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .home-grid { grid-template-columns: 1fr; } }
+    .tile-btn {
+      text-align: left; padding: 16px 18px; border-radius: 14px; border: 2px solid var(--border);
+      background: var(--card); color: var(--text); cursor: pointer; transition: all 0.15s ease;
+    }
+    .tile-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .tile-btn.active { border-color: var(--primary); background: #f0f9ff; }
+    .tile-title { font-size: 0.98rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tile-desc { font-size: 0.82rem; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+    .panel { display: none; background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 780px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    label.field-label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 15px; background: #fff;
+    }
+    input:disabled, select:disabled { background: #f1f5f9; color: var(--muted); cursor: not-allowed; }
+    .locked-section {
+      opacity: 0.52; pointer-events: none; border: 1px dashed var(--border);
+      border-radius: 12px; padding: 14px; margin-top: 12px; background: #f8fafc;
+    }
+    .locked-section.unlocked { opacity: 1; pointer-events: auto; border: none; background: transparent; padding: 0; }
+    .days-locked { pointer-events: none; opacity: 0.72; }
+    .month-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: #f8fafc; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); margin: 12px 0;
+    }
+    .counter-badge { background: var(--primary); color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+    .days-list { display: flex; flex-direction: column; gap: 7px; }
+    .day-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff;
+    }
+    .day-row.weekend, .day-row.holiday { background: #fff1f2; border-color: #fecdd3; }
+    .day-info { font-weight: 600; font-size: 0.9rem; }
+    .day-info span { color: var(--muted); font-weight: 400; font-size: 0.82rem; margin-left: 6px; }
+    .day-row.weekend .day-info span, .day-row.holiday .day-info span { color: #be123c; font-weight: 700; }
+    .shifts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .shift-chip {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 0.84rem; font-weight: 600; cursor: pointer; user-select: none; background: #f8fafc; color: var(--muted);
+    }
+    .shift-chip.day.selected { background: var(--day-bg); border-color: var(--day-border); color: var(--day-text); }
+    .shift-chip.night.selected { background: var(--night-bg); border-color: var(--night-border); color: var(--night-text); }
+    .btn {
+      padding: 10px 15px; border-radius: 10px; border: none; font-weight: 700;
+      cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sent, .btn-sent:disabled { background: #16a34a !important; color: #fff !important; opacity: 1 !important; cursor: not-allowed !important; }
+    .btn-undo { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .status { margin-top: 12px; padding: 11px 14px; border-radius: 10px; display: none; font-weight: 600; }
+    .status.ok { display: block; background: var(--ok); color: var(--ok-text); }
+    .status.warn { display: block; background: var(--warn); color: var(--warn-text); }
+    .status.err { display: block; background: var(--err); color: var(--err-text); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { border: 1px solid #94a3b8; padding: 5px 6px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .center { text-align: center; }
+    .team-banner td { background: #e2e8f0; font-weight: 800; }
+    .wk-head { background: #ffe4e6 !important; color: #9f1239 !important; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge-d { background: var(--day-bg); color: var(--day-text); }
+    .badge-n { background: var(--night-bg); color: var(--night-text); }
+    .badge-k { background: #dcfce7; color: #166534; }
+    .badge-lock { background: #fee2e2; color: #991b1b; }
+    .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc; margin-top: 12px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .deadline-banner, .topbar, .home-grid, .no-print { display: none !important; }
+      .panel { box-shadow: none; padding: 0; margin: 0; }
+      @page { size: A4 landscape; margin: 6mm; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrap">
+
+  <div class="deadline-banner">
+    <div>
+      📌 Informacja o naborze: propozycje dyżurów zbierane są
+      <span class="highlight">do 23. dnia każdego miesiąca</span>, a w <span class="highlight">lutym do 21. dnia</span>.
+    </div>
+    <div>Planista: <strong>Henryk Wiertek</strong></div>
+  </div>
+
+  <div class="topbar">
+    <div>
+      <h1>🚑 Deklaracje Dyżurów i Grafik — MPL Balice</h1>
+      <p class="subtitle">Zespoły „S”, „P” oraz „Lekarze” • Dzień (7:00–19:00), Noc (19:00–7:00), Całodobowy (7:00–7:00)</p>
+    </div>
+    <div>
+      <span id="loggedUserBadge" class="badge badge-k">Zalogowany: Gość (uzupełnij dane)</span>
+    </div>
+  </div>
+
+  <div class="home-grid no-print">
+    <button type="button" class="tile-btn active" data-tab="tab-form">
+      <div class="tile-title"><span>1. Dyspozycje na miesiąc</span><span class="badge badge-k">Zgłoszenia</span></div>
+      <div class="tile-desc">Wybierz miesiąc, rok, liczbę dyżurów oraz dni (7:00–19:00 i 19:00–7:00). Cofnięcie możliwe przez 30 s.</div>
+    </button>
+
+    <button type="button" class="tile-btn" data-tab="tab-ind">
+      <div class="tile-title"><span>2. Moje dyspozycje</span><span class="badge badge-d">Widok własny</span></div>
+      <div class="tile-desc">Podgląd wysłanych deklaracji z wyborem miesiąca i roku oraz eksport do CSV i kalendarza (.ics).</div>
+    </button>
+
+    <button type="button" class="tile-btn" data-tab="tab-hours">
+      <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Zliczanie</span></div>
+      <div class="tile-desc">Potwierdzenie odbycia dyżuru (12h / 24h) oraz suma godzin: Ratownik/Kierowca P i S oraz Lekarz.</div>
+    </button>
+
+    <button type="button" class="tile-btn" data-tab="tab-planner">
+      <div class="tile-title"><span>4. Funkcje Planisty</span><span class="badge badge-lock" id="plannerBadge">🔒 Hasło 270781</span></div>
+      <div class="tile-desc">Tabela zbiorcza miesiąca, generator draftu grafiku (S, P, Lekarze), zaproszenia i zmiana hasła planisty.</div>
+    </button>
+
+    <button type="button" class="tile-btn" data-tab="tab-person">
+      <div class="tile-title"><span>5. Kartoteka / Nowa osoba</span><span class="badge badge-d">Kwalifikacje</span></div>
+      <div class="tile-desc">Aktualizacja uprawnień kierowcy/lekarza lub dopisanie nowej osoby (z autoryzacją planisty).</div>
+    </button>
+
+    <button type="button" class="tile-btn" data-tab="tab-rodo">
+      <div class="tile-title"><span>6. RODO i Kalendarze</span><span class="badge badge-k">Informacje</span></div>
+      <div class="tile-desc">Zasady przetwarzania danych oraz instrukcja dodawania dyżurów do Apple, Google i Outlook.</div>
+    </button>
+  </div>
+
+  <!-- 1. DYSPOZYCJE NA MIESIĄC -->
+  <section id="tab-form" class="panel active">
+    <form id="dutyForm">
+      <div class="month-bar">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label class="field-label" style="margin:0;">Miesiąc i rok:</label>
+          <select id="formMonth" style="width:auto;"></select>
+          <select id="formYear" style="width:auto;"></select>
+        </div>
+        <div class="counter-badge">Zaznaczono zmian: <span id="selectedCounter">0</span></div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label class="field-label" for="personSelect">Wybierz osobę (lub wpisz dane nowego konta)</label>
+          <select id="personSelect"></select>
+        </div>
+        <div>
+          <label class="field-label" for="firstName">Imię *</label>
+          <input type="text" id="firstName" required placeholder="np. Mariusz" />
+        </div>
+        <div>
+          <label class="field-label" for="lastName">Nazwisko *</label>
+          <input type="text" id="lastName" required placeholder="np. Andrulewicz" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label class="field-label" for="personNr">Kolejny numer na grafiku</label>
+          <input type="number" id="personNr" min="1" />
+        </div>
+        <div>
+          <label class="field-label" for="dutyCount">Liczba dyżurów w miesiącu *</label>
+          <input type="number" id="dutyCount" min="0" max="62" required placeholder="np. 8" />
+        </div>
+        <div>
+          <label class="field-label" for="email">Adres e-mail (lista mailingowa i potwierdzenia) *</label>
+          <input type="email" id="email" required placeholder="imie.nazwisko@domena.pl" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="isDriverSelect">Uprawnienia kierowcy pojazdu uprzywilejowanego</label>
+          <select id="isDriverSelect">
+            <option value="NIE">NIE — Ratownik / Pielęgniarka</option>
+            <option value="TAK">TAK — Ratownik / Pielęgniarka / Kierowca</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="isDoctorSelect">Funkcja lekarza (Zespół S)</label>
+          <select id="isDoctorSelect">
+            <option value="NIE">NIE</option>
+            <option value="TAK">TAK — Lekarz</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="availabilityLockedSection" class="locked-section">
+        <div id="daysContainer" class="days-list"></div>
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button type="submit" class="btn btn-primary" id="submitBtn">Wyślij propozycję dyżurów</button>
+          <button type="button" class="btn btn-undo" id="undoSubmitBtn" style="display:none;">↩ Cofnij wysłanie (30s)</button>
+          <button type="button" class="btn btn-outline" id="clearShiftsBtn">Wyczyść zaznaczenia</button>
+        </div>
+      </div>
+
+      <div id="formStatus" class="status"></div>
+    </form>
+  </section>
+
+  <!-- 2. MOJE DYSPOZYCJE -->
+  <section id="tab-ind" class="panel">
+    <h3>Moje dyspozycje — podgląd własny</h3>
+    <div class="grid-3">
+      <div>
+        <label class="field-label" for="indMonthFilter">Miesiąc i rok</label>
+        <div style="display:flex; gap:8px;">
+          <select id="indMonthFilter"></select>
+          <select id="indYearFilter"></select>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="indFirst">Imię *</label>
+        <input type="text" id="indFirst" />
+      </div>
+      <div>
+        <label class="field-label" for="indLast">Nazwisko *</label>
+        <input type="text" id="indLast" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label class="field-label" for="indMail">E-mail *</label>
+        <input type="email" id="indMail" />
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="loadMyBtn">Pokaż moje dyspozycje</button>
+        <button type="button" class="btn btn-outline" id="indExportCsvBtn">Eksport CSV</button>
+        <button type="button" class="btn btn-accent" id="exportIcsBtn">Eksport do kalendarza (.ics)</button>
+      </div>
+    </div>
+    <div id="indStatus" class="status"></div>
+    <div id="indContent" class="box" style="display:none;"></div>
+  </section>
+
+  <!-- 3. POTWIERDZENIE ODBYCIA DYŻURU I ZLICZANIE GODZIN -->
+  <section id="tab-hours" class="panel">
+    <h3>Potwierdzenie odbycia dyżuru i bieżące sumowanie godzin</h3>
+    <div class="grid-3">
+      <div>
+        <label class="field-label" for="confDay">Dzień miesiąca</label>
+        <input type="number" id="confDay" min="1" max="31" value="1" />
+      </div>
+      <div>
+        <label class="field-label" for="confShiftHours">Przedział godzinowy</label>
+        <select id="confShiftHours">
+          <option value="7:00-19:00|12">7:00–19:00 (12 godz. — Dzień)</option>
+          <option value="19:00-7:00|12">19:00–7:00 (12 godz. — Noc)</option>
+          <option value="7:00-7:00|24">7:00–7:00 (24 godz. — Całodobowy)</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label" for="confRoleTeam">Stanowisko i zespół</label>
+        <select id="confRoleTeam">
+          <option value="Ratownik P">Ratownik P</option>
+          <option value="Kierowca P">Kierowca P</option>
+          <option value="Ratownik S">Ratownik S</option>
+          <option value="Kierowca S">Kierowca S</option>
+          <option value="Lekarz">Lekarz</option>
+        </select>
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź odbycie dyżuru</button>
+    <div id="confStatus" class="status"></div>
+
+    <div class="table-wrap">
+      <table id="hoursSummaryTable">
+        <thead>
+          <tr>
+            <th>Stanowisko / Zespół</th>
+            <th class="center">Liczba wpisów</th>
+            <th class="center">Suma godzin w miesiącu</th>
+          </tr>
+        </thead>
+        <tbody id="hoursSummaryBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. FUNKCJE PLANISTY -->
+  <section id="tab-planner" class="panel">
+    <div id="plannerLockBox" class="box">
+      <h3>Funkcje Planisty (hasło domyślne: 270781)</h3>
+      <p style="color:var(--muted); font-size:0.88rem;">Administrator / Planista główny: <strong>Henryk Wiertek</strong> (henryk.wiertek@gmail.com).</p>
+      <div style="display:flex; gap:10px; max-width:420px;">
+        <input type="password" id="plannerPassInput" placeholder="Wpisz hasło planisty" />
+        <button type="button" class="btn btn-primary" id="unlockPlannerBtn">Odblokuj</button>
+      </div>
+      <div id="plannerAuthStatus" class="status"></div>
+    </div>
+
+    <div id="plannerPanelBody" style="display:none;">
+      <div class="month-bar no-print">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <label class="field-label" style="margin:0;">Miesiąc grafiku:</label>
+          <select id="planMonthSelect" style="width:auto;"></select>
+          <button type="button" class="btn btn-outline" id="refreshPlannerBtn">Odśwież dane</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-accent" id="genDraftBtn">Generuj draft grafiku (S / P / Lekarze)</button>
+          <button type="button" class="btn btn-primary" id="saveRosterBtn">Zapisz grafik</button>
+          <button type="button" class="btn btn-outline" onclick="window.print()">Drukuj / PDF</button>
+        </div>
+      </div>
+      <div id="plannerStatus" class="status"></div>
+
+      <div class="box no-print">
+        <h4 style="margin:0 0 8px;">Wyślij link aktywacyjny do nowego pracownika</h4>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:520px;">
+          <input type="email" id="inviteEmailInput" placeholder="Adres e-mail nowego pracownika" style="flex:1;" />
+          <button type="button" class="btn btn-outline" id="sendInviteBtn">Wyślij zaproszenie</button>
+        </div>
+        <div id="inviteGeneratedLink" style="margin-top:8px; font-size:0.84rem; color:var(--primary-dark); word-break:break-all;"></div>
+      </div>
+
+      <div class="box no-print">
+        <h4 style="margin:0 0 8px;">Zmiana hasła planisty</h4>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:420px;">
+          <input type="password" id="newPlannerPassInput" placeholder="Nowe hasło planisty" style="flex:1;" />
+          <button type="button" class="btn btn-outline" id="changePlannerPassBtn">Zapisz nowe hasło</button>
+        </div>
+      </div>
+
+      <h4 class="no-print">Podgląd tabelaryczny propozycji pracowników</h4>
+      <div class="table-wrap no-print"><table id="monthlyAvailTable"></table></div>
+
+      <h4>Draft grafiku miesięcznego (Zespół S / Zespół P / Lekarze)</h4>
+      <div class="table-wrap"><table id="rosterTable"></table></div>
+
+      <div id="assignedCountsBox" class="box"></div>
+    </div>
+  </section>
+
+  <!-- 5. KARTOTEKA / NOWA OSOBA -->
+  <section id="tab-person" class="panel">
+    <h3>Dodawanie nowej osoby / aktualizacja numeru</h3>
+    <p style="color:var(--muted); font-size:0.88rem;">Dodanie nowej osoby do wspólnej listy wymaga autoryzacji hasłem planisty.</p>
+    <div class="grid-3">
+      <div><label class="field-label" for="newNr">Kolejny numer</label><input type="number" id="newNr" min="1" /></div>
+      <div><label class="field-label" for="newNazwisko">Nazwisko *</label><input type="text" id="newNazwisko" /></div>
+      <div><label class="field-label" for="newImie">Imię *</label><input type="text" id="newImie" /></div>
+    </div>
+    <button type="button" class="btn btn-accent" id="addPersonBtn">+ Dopisz osobę</button>
+    <div id="personStatus" class="status"></div>
+  </section>
+
+  <!-- 6. RODO I KALENDARZE -->
+  <section id="tab-rodo" class="panel">
+    <h3>RODO i kompatybilność z kalendarzami</h3>
+    <div class="box">
+      <h4 style="margin:0 0 6px;">Zgodność z RODO</h4>
+      <p style="margin:0; font-size:0.88rem; line-height:1.5;">
+        Zbierane dane (imię, nazwisko, adres e-mail, numer porządkowy, kwalifikacje kierowcy/lekarza, deklaracje dostępności i potwierdzenia dyżurów)
+        służą wyłącznie do organizacji zabezpieczenia medycznego i układania grafików dyżurów. Dostęp do pełnego widoku zbiorczego posiada
+        wyłącznie Planista/Administrator, a każdy pracownik widzi własne zgłoszenia. Wdrożenie powinno posiadać klauzulę informacyjną RODO oraz
+        określony czas retencji danych.
+      </p>
+    </div>
+    <div class="box">
+      <h4 style="margin:0 0 6px;">Apple Calendar (iPhone), Google Calendar (Android) i Microsoft Outlook</h4>
+      <p style="margin:0; font-size:0.88rem; line-height:1.5;">
+        W zakładce <strong>2. Moje dyspozycje</strong> kliknij <strong>Eksport do kalendarza (.ics)</strong>. Pobrany plik <code>.ics</code>
+        możesz otworzyć bezpośrednio w <strong>Apple Calendar</strong> na iPhonie, zaimportować w <strong>Google Calendar</strong> lub otworzyć w
+        <strong>Microsoft Outlook</strong>.
+      </p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // === KONFIGURACJA ===
+  const API_URL = "https://script.google.com/macros/s/AKfycbzlsBZUPb1JQRdqEWkPnG70Pp_4SrddkfYQ1vW26Sgh7fxiE3nW1IutrM2OmhZjZuQ/exec";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v1") || "270781";
+  const UNDO_WINDOW_MS = 30000; // 30 sekund
+
+  const MONTHS = [
+    "Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec",
+    "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"
+  ];
+  const WEEKDAYS_SHORT = ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "So"];
+  const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
+
+  // Stałe dni ustawowo wolne w Polsce (MM-DD) — dla Wielkanocy i Bożego Ciała można dopisać konkretne daty RRRR-MM-DD
+  const FIXED_PL_HOLIDAYS = new Set([
+    "01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"
+  ]);
+  const MOVABLE_PL_HOLIDAYS = new Set([
+    "2026-04-05", "2026-04-06", "2026-06-04",
+    "2027-03-28", "2027-03-29", "2027-05-27"
+  ]);
+
+  function isPolishHoliday(year, monthIdx, day) {
+    const mmdd = `${String(monthIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const full = `${year}-${mmdd}`;
+    return FIXED_PL_HOLIDAYS.has(mmdd) || MOVABLE_PL_HOLIDAYS.has(full);
+  }
+
+  const BASE_PEOPLE = [
+    { nr: 1, nazwisko: "Andrulewicz", imie: "Mariusz" },
+    { nr: 2, nazwisko: "Brandys", imie: "Anna" },
+    { nr: 3, nazwisko: "Bieńka", imie: "Bartosz" },
+    { nr: 4, nazwisko: "Bołoz", imie: "Bartosz" },
+    { nr: 5, nazwisko: "Barnowska", imie: "Jolanta" },
+    { nr: 6, nazwisko: "Bugajska", imie: "Katarzyna" },
+    { nr: 7, nazwisko: "Duda", imie: "Grzegorz" },
+    { nr: 8, nazwisko: "Drąg", imie: "Jakub" },
+    { nr: 9, nazwisko: "Gajewska", imie: "Justyna" },
+    { nr: 10, nazwisko: "Haber", imie: "Łukasz" },
+    { nr: 11, nazwisko: "Janik", imie: "Przemysław" },
+    { nr: 12, nazwisko: "Klimkowski", imie: "Piotr" },
+    { nr: 13, nazwisko: "Kulig", imie: "Sławomir" },
+    { nr: 14, nazwisko: "Kutrzeba", imie: "Wawrzyniec" },
+    { nr: 15, nazwisko: "Lulko", imie: "Artur" },
+    { nr: 16, nazwisko: "Lis", imie: "Mateusz" },
+    { nr: 17, nazwisko: "Moskalik", imie: "Maksymilian" },
+    { nr: 18, nazwisko: "Majerczyk", imie: "Tomasz" },
+    { nr: 19, nazwisko: "Piasecki", imie: "Marcin" },
+    { nr: 20, nazwisko: "Polak", imie: "Michał" },
+    { nr: 21, nazwisko: "Proszkowiec", imie: "Michał" },
+    { nr: 22, nazwisko: "Rozkładaj", imie: "Bartłomiej" },
+    { nr: 23, nazwisko: "Sudoł", imie: "Sylwia" },
+    { nr: 24, nazwisko: "Szarzyńska", imie: "Paulina" },
+    { nr: 25, nazwisko: "Starnawski", imie: "Grzegorz" },
+    { nr: 26, nazwisko: "Szreniawski", imie: "Kamil" },
+    { nr: 27, nazwisko: "Szumiec", imie: "Karolina" },
+    { nr: 28, nazwisko: "Sulej-Niemiec", imie: "Małgorzata" },
+    { nr: 29, nazwisko: "Słapak", imie: "Piotr" },
+    { nr: 30, nazwisko: "Walczak", imie: "Tomasz" },
+    { nr: 31, nazwisko: "Wiertek", imie: "Henryk" },
+    { nr: 32, nazwisko: "Zgrzeblak", imie: "Krzysztof" },
+    { nr: 33, nazwisko: "Zyguła", imie: "Łukasz" }
+  ];
+
+  let customPeople = JSON.parse(localStorage.getItem("balice_custom_people_v5") || "[]");
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v5") || "[]");
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v5") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v5") || "[]");
+  let plannerDeclarations = [];
+  let isPlannerAuth = false;
+  let undoTimer = null;
+
+  function pKey(imie, nazwisko) {
+    return `${String(nazwisko || "").trim().toLowerCase()}|${String(imie || "").trim().toLowerCase()}`;
+  }
+
+  function getPeople() {
+    const map = new Map();
+    BASE_PEOPLE.forEach(p => map.set(pKey(p.imie, p.nazwisko), { ...p }));
+    customPeople.forEach((p, i) => {
+      map.set(pKey(p.imie, p.nazwisko), {
+        nr: p.nr || (BASE_PEOPLE.length + i + 1),
+        nazwisko: p.nazwisko,
+        imie: p.imie
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => a.nr - b.nr);
+  }
+
+  // Nawigacja kafelkami
+  document.querySelectorAll(".tile-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // Miesiące i lata
+  const now = new Date();
+  let defM = now.getMonth() + 1;
+  let defY = now.getFullYear();
+  if (defM > 11) { defM = 0; defY++; }
+
+  ["formMonth", "indMonthFilter"].forEach(id => {
+    const sel = document.getElementById(id);
+    MONTHS.forEach((m, i) => {
+      const o = document.createElement("option");
+      o.value = i; o.textContent = m;
+      if (i === defM) o.selected = true;
+      sel.appendChild(o);
+    });
+  });
+
+  ["formYear", "indYearFilter"].forEach(id => {
+    const sel = document.getElementById(id);
+    for (let y = defY - 1; y <= defY + 2; y++) {
+      const o = document.createElement("option");
+      o.value = y; o.textContent = y;
+      if (y === defY) o.selected = true;
+      sel.appendChild(o);
+    }
+  });
+
+  function updateUserHeader() {
+    const imie = document.getElementById("firstName").value.trim();
+    const nazwisko = document.getElementById("lastName").value.trim();
+    const badge = document.getElementById("loggedUserBadge");
+    badge.textContent = (imie || nazwisko)
+      ? `Zalogowany: ${imie} ${nazwisko}`.trim()
+      : "Zalogowany: Gość (uzupełnij dane)";
+  }
+
+  function populateSelects() {
+    const people = getPeople();
+    const sel = document.getElementById("personSelect");
+    sel.innerHTML = `<option value="">-- Nowe konto / wpisz ręcznie --</option>`;
+    people.forEach(p => {
+      const o = document.createElement("option");
+      o.value = `${p.nr}|${p.imie}|${p.nazwisko}`;
+      o.textContent = `#${p.nr} — ${p.nazwisko} ${p.imie}`;
+      sel.appendChild(o);
+    });
+    const maxNr = people.reduce((m, p) => Math.max(m, Number(p.nr) || 0), 33);
+    if (!document.getElementById("personNr").value) document.getElementById("personNr").value = maxNr + 1;
+    document.getElementById("newNr").value = maxNr + 1;
+  }
+
+  document.getElementById("personSelect").addEventListener("change", e => {
+    if (!e.target.value) return;
+    const [nr, imie, nazwisko] = e.target.value.split("|");
+    document.getElementById("personNr").value = nr;
+    document.getElementById("firstName").value = imie;
+    document.getElementById("lastName").value = nazwisko;
+    updateUserHeader();
+    checkUnlock();
+  });
+
+  function checkUnlock() {
+    updateUserHeader();
+    const imie = document.getElementById("firstName").value.trim();
+    const nazwisko = document.getElementById("lastName").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const ok = Boolean(imie && nazwisko && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+    document.getElementById("availabilityLockedSection").classList.toggle("unlocked", ok);
+    syncLockState();
+  }
+
+  ["firstName", "lastName", "email"].forEach(id => {
+    document.getElementById(id).addEventListener("input", checkUnlock);
+  });
+
+  function getLockKey() {
+    const imie = document.getElementById("firstName").value.trim();
+    const nazwisko = document.getElementById("lastName").value.trim();
+    const m = `${MONTHS[formMonth.value]} ${formYear.value}`;
+    return (imie && nazwisko) ? `${m}__${pKey(imie, nazwisko)}` : "";
+  }
+
+  function setInputsDisabled(dis) {
+    ["personSelect", "firstName", "lastName", "personNr", "dutyCount", "email", "isDriverSelect", "isDoctorSelect", "clearShiftsBtn"]
+      .forEach(id => { document.getElementById(id).disabled = dis; });
+    document.getElementById("daysContainer").classList.toggle("days-locked", dis);
+  }
+
+  function syncLockState() {
+    if (undoTimer) { clearInterval(undoTimer); undoTimer = null; }
+    const submitBtn = document.getElementById("submitBtn");
+    const undoBtn = document.getElementById("undoSubmitBtn");
+    const key = getLockKey();
+    const rec = key ? submittedLocks[key] : null;
+
+    if (rec) {
+      submitBtn.disabled = true;
+      submitBtn.classList.remove("btn-primary");
+      submitBtn.classList.add("btn-sent");
+      submitBtn.textContent = "✓ Propozycja wysłana (zablokowano)";
+      setInputsDisabled(true);
+
+      const tick = () => {
+        const left = (rec.submittedAt + UNDO_WINDOW_MS) - Date.now();
+        if (left > 0) {
+          undoBtn.style.display = "inline-flex";
+          undoBtn.textContent = `↩ Cofnij wysłanie (${Math.ceil(left / 1000)}s)`;
+        } else {
+          undoBtn.style.display = "none";
+          clearInterval(undoTimer);
+        }
+      };
+      tick();
+      undoTimer = setInterval(tick, 250);
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("btn-sent");
+      submitBtn.classList.add("btn-primary");
+      submitBtn.textContent = "Wyślij propozycję dyżurów";
+      undoBtn.style.display = "none";
+      setInputsDisabled(false);
+    }
+  }
+
+  function renderDays() {
+    const m = parseInt(formMonth.value, 10);
+    const y = parseInt(formYear.value, 10);
+    const total = new Date(y, m + 1, 0).getDate();
+    const cont = document.getElementById("daysContainer");
+    cont.innerHTML = "";
+
+    for (let d = 1; d <= total; d++) {
+      const dow = new Date(y, m, d).getDay();
+      const wk = dow === 0 || dow === 6;
+      const hol = isPolishHoliday(y, m, d);
+      const row = document.createElement("div");
+      row.className = "day-row" + (wk ? " weekend" : "") + (hol ? " holiday" : "");
+      const extraLabel = hol ? " • Święto ustawowe" : "";
+      row.innerHTML = `
+        <div class="day-info">${String(d).padStart(2, "0")}.${String(m + 1).padStart(2, "0")}.${y} <span>(${WEEKDAYS_FULL[dow]}${extraLabel})</span></div>
+        <div class="shifts">
+          <div class="shift-chip day" data-day="${d}" data-shift="D">☀️ Dzień (7:00–19:00)</div>
+          <div class="shift-chip night" data-day="${d}" data-shift="N">🌙 Noc (19:00–7:00)</div>
+        </div>
+      `;
+      cont.appendChild(row);
+    }
+
+    document.querySelectorAll(".shift-chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        ch.classList.toggle("selected");
+        document.getElementById("selectedCounter").textContent = document.querySelectorAll(".shift-chip.selected").length;
+      });
+    });
+    document.getElementById("selectedCounter").textContent = "0";
+    syncLockState();
+  }
+
+  formMonth.addEventListener("change", renderDays);
+  formYear.addEventListener("change", renderDays);
+  document.getElementById("clearShiftsBtn").addEventListener("click", () => {
+    document.querySelectorAll(".shift-chip.selected").forEach(c => c.classList.remove("selected"));
+    document.getElementById("selectedCounter").textContent = "0";
+  });
+
+  async function postApi(payload) {
+    if (!API_URL || API_URL.startsWith("WKLEJ_")) return;
+    await fetch(API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  document.getElementById("dutyForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const key = getLockKey();
+    if (key && submittedLocks[key]) return;
+
+    const imie = document.getElementById("firstName").value.trim();
+    const nazwisko = document.getElementById("lastName").value.trim();
+    const nr = parseInt(document.getElementById("personNr").value, 10) || (getPeople().length + 1);
+    const liczbaDyzurow = parseInt(document.getElementById("dutyCount").value, 10) || 0;
+    const kierowca = document.getElementById("isDriverSelect").value;
+    const lekarz = document.getElementById("isDoctorSelect").value;
+    const email = document.getElementById("email").value.trim();
+    const miesiac = `${MONTHS[formMonth.value]} ${formYear.value}`;
+
+    const selected = [];
+    const details = {};
+    document.querySelectorAll(".shift-chip.selected").forEach(ch => {
+      const d = String(ch.dataset.day);
+      const s = ch.dataset.shift;
+      selected.push(`${d} (${s})`);
+      if (!details[d]) details[d] = [];
+      details[d].push(s);
+    });
+
+    const payload = {
+      type: "declaration",
+      dataWyslania: new Date().toLocaleString("pl-PL"),
+      miesiac, nr, imie, nazwisko, liczbaDyzurow, kierowca, lekarz, email,
+      wybraneZmiany: selected.join("; "),
+      dniSzczegoly: details
+    };
+
+    myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && pKey(x.imie, x.nazwisko) === pKey(imie, nazwisko)));
+    myDeclarations.push(payload);
+    localStorage.setItem("balice_my_decl_v5", JSON.stringify(myDeclarations));
+
+    await postApi(payload);
+
+    if (key) {
+      submittedLocks[key] = { submittedAt: Date.now(), payload };
+      localStorage.setItem("balice_locks_v5", JSON.stringify(submittedLocks));
+    }
+    syncLockState();
+
+    const st = document.getElementById("formStatus");
+    st.className = "status ok";
+    st.textContent = `Wysłano propozycję dla ${nazwisko} ${imie} (${miesiac}). Masz 30 sekund na cofnięcie w razie pomyłki.`;
+  });
+
+  document.getElementById("undoSubmitBtn").addEventListener("click", async () => {
+    const key = getLockKey();
+    const rec = key ? submittedLocks[key] : null;
+    if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
+
+    delete submittedLocks[key];
+    localStorage.setItem("balice_locks_v5", JSON.stringify(submittedLocks));
+    myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && pKey(x.imie, x.nazwisko) === pKey(rec.payload.imie, rec.payload.nazwisko)));
+    localStorage.setItem("balice_my_decl_v5", JSON.stringify(myDeclarations));
+
+    await postApi({
+      type: "cancel_declaration",
+      miesiac: rec.payload.miesiac,
+      imie: rec.payload.imie,
+      nazwisko: rec.payload.nazwisko
+    });
+
+    syncLockState();
+    const st = document.getElementById("formStatus");
+    st.className = "status warn";
+    st.textContent = "Cofnięto wysłaną propozycję. Możesz poprawić zaznaczenia i wysłać ponownie.";
+  });
+
+  // Moje dyspozycje + CSV + ICS
+  document.getElementById("loadMyBtn").addEventListener("click", () => {
+    const mStr = `${MONTHS[indMonthFilter.value]} ${indYearFilter.value}`;
+    const imie = document.getElementById("indFirst").value.trim().toLowerCase();
+    const nazwisko = document.getElementById("indLast").value.trim().toLowerCase();
+    const email = document.getElementById("indMail").value.trim().toLowerCase();
+
+    const matches = myDeclarations.filter(d =>
+      d.miesiac === mStr &&
+      d.imie.toLowerCase() === imie &&
+      d.nazwisko.toLowerCase() === nazwisko &&
+      (d.email || "").toLowerCase() === email
+    );
+    const box = document.getElementById("indContent");
+    box.style.display = "block";
+    if (!matches.length) {
+      box.innerHTML = "Brak deklaracji dla wybranych kryteriów.";
+      return;
+    }
+    const item = matches[matches.length - 1];
+    box.innerHTML = `<strong>${item.nazwisko} ${item.imie}</strong> — ${item.miesiac} | Liczba dyżurów: <strong>${item.liczbaDyzurow}</strong> | Kierowca: <strong>${item.kierowca}</strong><br><br>Zaznaczone zmiany: ${item.wybraneZmiany || "brak"}`;
+  });
+
+  document.getElementById("indExportCsvBtn").addEventListener("click", () => {
+    let csv = "\uFEFFMiesiąc;Nr;Imię;Nazwisko;Liczba dyżurów;Kierowca;Wybrane zmiany\n";
+    myDeclarations.forEach(d => {
+      csv += `"${d.miesiac}";"${d.nr}";"${d.imie}";"${d.nazwisko}";"${d.liczbaDyzurow}";"${d.kierowca}";"${d.wybraneZmiany}"\n`;
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Moje_dyspozycje_Balice.csv";
+    a.click();
+  });
+
+  document.getElementById("exportIcsBtn").addEventListener("click", () => {
+    const mIdx = parseInt(document.getElementById("indMonthFilter").value, 10);
+    const yVal = parseInt(document.getElementById("indYearFilter").value, 10);
+    const mStr = `${MONTHS[mIdx]} ${yVal}`;
+    const item = myDeclarations.find(d => d.miesiac === mStr);
+    if (!item || !item.dniSzczegoly) {
+      alert("Brak zaznaczonych dni do wyeksportowania do kalendarza.");
+      return;
+    }
+    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MPL Balice//Grafik//PL\r\n";
+    Object.entries(item.dniSzczegoly).forEach(([dayStr, shifts]) => {
+      const d = parseInt(dayStr, 10);
+      shifts.forEach(sh => {
+        const ymd = `${yVal}${String(mIdx + 1).padStart(2, "0")}${String(d).padStart(2, "0")}`;
+        const dtStart = sh === "D" ? `${ymd}T070000` : `${ymd}T190000`;
+        const nextDt = new Date(yVal, mIdx, sh === "D" ? d : d + 1);
+        const nYmd = `${nextDt.getFullYear()}${String(nextDt.getMonth() + 1).padStart(2, "0")}${String(nextDt.getDate()).padStart(2, "0")}`;
+        const dtEnd = sh === "D" ? `${ymd}T190000` : `${nYmd}T070000`;
+        ics += `BEGIN:VEVENT\r\nDTSTART:${dtStart}\r\nDTEND:${dtEnd}\r\nSUMMARY:Dyżur MPL Balice (${sh === "D" ? "7:00-19:00" : "19:00-7:00"})\r\nEND:VEVENT\r\n`;
+      });
+    });
+    ics += "END:VCALENDAR\r\n";
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Dyżury_Balice_${mStr.replace(/\s+/g, "_")}.ics`;
+    a.click();
+  });
+
+  // Potwierdzenie odbycia dyżuru i bieżące zliczanie godzin
+  const ROLES_TEAMS = ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S", "Lekarz"];
+  function renderHoursSummary() {
+    const body = document.getElementById("hoursSummaryBody");
+    body.innerHTML = ROLES_TEAMS.map(rt => {
+      const rows = confirmations.filter(c => c.stanowiskoZespol === rt);
+      const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
+      return `<tr><td><strong>${rt}</strong></td><td class="center">${rows.length}</td><td class="center"><strong>${sumH} godz.</strong></td></tr>`;
+    }).join("");
+  }
+
+  document.getElementById("addConfirmBtn").addEventListener("click", async () => {
+    const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
+    const dzien = parseInt(document.getElementById("confDay").value, 10) || 1;
+    const [godziny, hStr] = document.getElementById("confShiftHours").value.split("|");
+    const godzinLiczba = Number(hStr) || 12;
+    const stanowiskoZespol = document.getElementById("confRoleTeam").value;
+    const imie = document.getElementById("firstName").value.trim() || "Pracownik";
+    const nazwisko = document.getElementById("lastName").value.trim() || "";
+    const email = document.getElementById("email").value.trim() || "";
+
+    const entry = { miesiac: mStr, dzien, godziny, godzinLiczba, stanowiskoZespol, imie, nazwisko, email };
+    confirmations.push(entry);
+    localStorage.setItem("balice_confirmations_v5", JSON.stringify(confirmations));
+    renderHoursSummary();
+    await postApi({ type: "confirmation", ...entry });
+
+    const st = document.getElementById("confStatus");
+    st.className = "status ok";
+    st.textContent = `Potwierdzono dyżur (${dzien} ${mStr}, ${godziny}, ${godzinLiczba}h) — ${stanowiskoZespol}.`;
+  });
+
+  // Funkcje Planisty
+  document.getElementById("unlockPlannerBtn").addEventListener("click", () => {
+    const pass = document.getElementById("plannerPassInput").value.trim();
+    const st = document.getElementById("plannerAuthStatus");
+    if (pass !== PLANNER_PIN) {
+      st.className = "status err";
+      st.textContent = "Nieprawidłowe hasło planisty.";
+      return;
+    }
+    isPlannerAuth = true;
+    document.getElementById("plannerBadge").className = "badge badge-k";
+    document.getElementById("plannerBadge").textContent = "🔓 Odblokowane";
+    document.getElementById("plannerLockBox").style.display = "none";
+    document.getElementById("plannerPanelBody").style.display = "block";
+    populatePlannerMonths();
+    renderPlannerTable();
+  });
+
+  function populatePlannerMonths() {
+    const sel = document.getElementById("planMonthSelect");
+    sel.innerHTML = "";
+    MONTHS.forEach((m, i) => {
+      const o = document.createElement("option");
+      o.value = `${m} ${defY}`;
+      o.textContent = `${m} ${defY}`;
+      if (i === defM) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+
+  document.getElementById("sendInviteBtn").addEventListener("click", async () => {
+    const mail = document.getElementById("inviteEmailInput").value.trim();
+    if (!mail) return;
+    const baseUrl = window.location.href.split("?")[0];
+    const link = `${baseUrl}?inviteEmail=${encodeURIComponent(mail)}`;
+    document.getElementById("inviteGeneratedLink").textContent = `Link aktywacyjny: ${link}`;
+    await postApi({ type: "invite", pin: PLANNER_PIN, email: mail, inviteLink: link });
+  });
+
+  document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
+    const nextPass = document.getElementById("newPlannerPassInput").value.trim();
+    if (nextPass.length < 4) return;
+    await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
+    PLANNER_PIN = nextPass;
+    localStorage.setItem("balice_planner_pin_v1", nextPass);
+    document.getElementById("newPlannerPassInput").value = "";
+    alert("Zaktualizowano hasło planisty.");
+  });
+
+  function renderPlannerTable() {
+    if (!isPlannerAuth) return;
+    const mStr = document.getElementById("planMonthSelect").value;
+    const [mName, yStr] = mStr.split(/\s+/);
+    const mIdx = Math.max(0, MONTHS.indexOf(mName));
+    const yVal = parseInt(yStr, 10) || defY;
+    const days = new Date(yVal, mIdx + 1, 0).getDate();
+    const people = getPeople();
+    const allDecls = [...plannerDeclarations, ...myDeclarations].filter(d => d.miesiac === mStr);
+
+    let html = `<thead><tr><th>Nr</th><th>Nazwisko i Imię</th><th>Dekl.</th>`;
+    for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
+    html += `</tr></thead><tbody>`;
+
+    people.forEach(p => {
+      const decl = allDecls.find(x => pKey(x.imie, x.nazwisko) === pKey(p.imie, p.nazwisko));
+      const det = decl ? (decl.dniSzczegoly || {}) : {};
+      html += `<tr><td class="center">${p.nr}</td><td><strong>${p.nazwisko}</strong> ${p.imie}</td><td class="center">${decl ? decl.liczbaDyzurow : "-"}</td>`;
+      for (let d = 1; d <= days; d++) {
+        const arr = det[String(d)] || [];
+        html += `<td class="center">${arr.join("") || "·"}</td>`;
+      }
+      html += `</tr>`;
+    });
+    html += `</tbody>`;
+    document.getElementById("monthlyAvailTable").innerHTML = html;
+  }
+
+  document.getElementById("genDraftBtn").addEventListener("click", () => {
+    if (!isPlannerAuth) return;
+    const mStr = document.getElementById("planMonthSelect").value;
+    const [mName, yStr] = mStr.split(/\s+/);
+    const mIdx = Math.max(0, MONTHS.indexOf(mName));
+    const yVal = parseInt(yStr, 10) || defY;
+    const days = new Date(yVal, mIdx + 1, 0).getDate();
+    const people = getPeople();
+    const counts = new Map(people.map(p => [p.nr, 0]));
+
+    // Wstępny draft 2-osobowy w Zespole S i Zespole P z rotacją nr
+    let ptr = 0;
+    let html = `<tbody><tr class="team-banner"><td colspan="${days + 2}">Draft grafiku — ${mStr} (Zespół S / Zespół P / Lekarze)</td></tr>`;
+    ["Zespół S", "Zespół P", "Lekarze"].forEach(sec => {
+      html += `<tr><td colspan="${days + 2}"><strong>${sec}</strong></td></tr>`;
+      ["Dzień (7:00–19:00)", "Noc (19:00–7:00)"].forEach(sh => {
+        html += `<tr><td><strong>${sec}</strong></td><td>${sh}</td>`;
+        for (let d = 1; d <= days; d++) {
+          const p1 = people[ptr % people.length];
+          const p2 = people[(ptr + 1) % people.length];
+          ptr += 2;
+          counts.set(p1.nr, (counts.get(p1.nr) || 0) + 1);
+          counts.set(p2.nr, (counts.get(p2.nr) || 0) + 1);
+          html += `<td class="center">${p1.nr}, ${p2.nr}</td>`;
+        }
+        html += `</tr>`;
+      });
+    });
+    html += `</tbody>`;
+    document.getElementById("rosterTable").innerHTML = html;
+
+    document.getElementById("assignedCountsBox").innerHTML =
+      "<strong>Liczba przydzielonych dyżurów w drafcie:</strong><br>" +
+      people.map(p => `#${p.nr} ${p.nazwisko} ${p.imie}: <strong>${counts.get(p.nr) || 0}</strong>`).join(" • ");
+  });
+
+  document.getElementById("addPersonBtn").addEventListener("click", async () => {
+    const nr = parseInt(document.getElementById("newNr").value, 10) || (getPeople().length + 1);
+    const nazwisko = document.getElementById("newNazwisko").value.trim();
+    const imie = document.getElementById("newImie").value.trim();
+    const st = document.getElementById("personStatus");
+    if (!nazwisko || !imie) {
+      st.className = "status err";
+      st.textContent = "Wpisz imię i nazwisko.";
+      return;
+    }
+    customPeople.push({ nr, nazwisko, imie });
+    localStorage.setItem("balice_custom_people_v5", JSON.stringify(customPeople));
+    populateSelects();
+    await postApi({ type: "person", pin: PLANNER_PIN, nr, nazwisko, imie });
+    st.className = "status ok";
+    st.textContent = `Dopisano #${nr} ${nazwisko} ${imie}.`;
+  });
+
+  // Obsługa parametru zaproszenia ?inviteEmail=...
+  const urlParams = new URLSearchParams(window.location.search);
+  const invitedMail = urlParams.get("inviteEmail");
+  if (invitedMail) {
+    document.getElementById("email").value = invitedMail;
+  }
+
+  populateSelects();
+  renderDays();
+  checkUnlock();
+  renderHoursSummary();
+</script>
+</body>
+</html>

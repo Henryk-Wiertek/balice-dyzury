@@ -79,6 +79,7 @@
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
       font-size: 15px; background: #fff;
     }
+    input[type="checkbox"] { width: auto; padding: 0; margin: 0; transform: scale(1.15); cursor: pointer; }
     input:disabled, select:disabled, input[readonly] { background: #f1f5f9; color: var(--muted); }
     .days-locked { pointer-events: none; opacity: 0.72; }
     .month-bar {
@@ -107,9 +108,11 @@
       padding: 10px 15px; border-radius: 10px; border: none; font-weight: 700;
       cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px;
     }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-danger { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 0.8rem; }
+    .btn-revert { background: #dc2626; color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
     .btn-sent, .btn-sent:disabled { background: #16a34a !important; color: #fff !important; opacity: 1 !important; cursor: not-allowed !important; }
     .btn-undo { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
@@ -132,6 +135,17 @@
     .starter-pass-box {
       border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px;
       padding: 14px; margin-bottom: 14px;
+    }
+    .entry-selectable-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .entry-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+      border: 1px solid var(--border); border-radius: 10px; background: #fff;
+      cursor: pointer; font-size: 0.86rem; font-weight: 600;
+    }
+    .entry-item.checked { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .entries-toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-top: 8px;
     }
     @media print {
       body { background: #fff; padding: 0; }
@@ -399,8 +413,15 @@
       </div>
 
       <div class="box" style="margin-top:14px;">
-        <strong id="hoursEntriesTitle">Potwierdzone dyżury w wybranym miesiącu:</strong>
-        <div id="hoursEntriesList" style="margin-top:8px; font-size:0.86rem; color:var(--muted);">Brak potwierdzonych dyżurów w tym miesiącu.</div>
+        <div class="entries-toolbar">
+          <strong id="hoursEntriesTitle">Potwierdzone dyżury w wybranym miesiącu:</strong>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="selectAllEntriesBtn" style="padding:6px 11px; font-size:0.82rem;">Zaznacz wszystkie</button>
+            <button type="button" class="btn btn-outline" id="clearSelectedEntriesBtn" style="padding:6px 11px; font-size:0.82rem;">Odznacz</button>
+            <button type="button" class="btn btn-revert" id="revertSelectedEntryBtn" style="padding:6px 11px; font-size:0.82rem;" disabled>↩ Cofnij błędny wpis</button>
+          </div>
+        </div>
+        <div id="hoursEntriesList" class="entry-selectable-list">Brak potwierdzonych dyżurów w tym miesiącu.</div>
       </div>
     </section>
 
@@ -545,8 +566,8 @@
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbzlsBZUPb1JQRdqEWkPnG70Pp_4SrddkfYQ1vW26Sgh7fxiE3nW1IutrM2OmhZjZuQ/exec";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v5") || "270781";
+  const API_URL = "WKLEJ_TUTAJ_SWOJ_ADRES_APPS_SCRIPT_EXEC";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v6") || "270781";
   const UNDO_WINDOW_MS = 30000;
 
   const MONTHS = [
@@ -556,11 +577,15 @@
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
   const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
-  let usersStore = JSON.parse(localStorage.getItem("balice_users_v5") || "{}");
-  let currentUser = JSON.parse(localStorage.getItem("balice_session_v5") || "null");
-  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v5") || "[]");
-  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v5") || "{}");
-  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v5") || "[]");
+  let usersStore = JSON.parse(localStorage.getItem("balice_users_v6") || "{}");
+  let currentUser = JSON.parse(localStorage.getItem("balice_session_v6") || "null");
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v6") || "[]");
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v6") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v6") || "[]").map((item, idx) => ({
+    id: item.id || `conf_${Date.now()}_${idx}`,
+    ...item
+  }));
+  let selectedEntryIds = new Set();
   let isPlannerAuth = false;
   let undoTimer = null;
 
@@ -593,7 +618,10 @@
   }
 
   initHoursMonthDropdown();
-  document.getElementById("hoursMonthDropdown").addEventListener("change", renderHoursSummary);
+  document.getElementById("hoursMonthDropdown").addEventListener("change", () => {
+    selectedEntryIds.clear();
+    renderHoursSummary();
+  });
 
   function getNextOrderNumber() {
     const existing = Object.values(usersStore).map(u => Number(u.nr) || 0);
@@ -623,7 +651,7 @@
 
   function applySession(user) {
     currentUser = user;
-    localStorage.setItem("balice_session_v5", JSON.stringify(user));
+    localStorage.setItem("balice_session_v6", JSON.stringify(user));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
@@ -650,8 +678,8 @@
     currentUser.pass = nextPass;
     currentUser.mustChangePass = false;
     usersStore[currentUser.email] = currentUser;
-    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
-    localStorage.setItem("balice_session_v5", JSON.stringify(currentUser));
+    localStorage.setItem("balice_users_v6", JSON.stringify(usersStore));
+    localStorage.setItem("balice_session_v6", JSON.stringify(currentUser));
     document.getElementById("ownNewPassInput").value = "";
     document.getElementById("changeStarterPassBox").style.display = "none";
     alert("Hasło startowe zostało zmienione na własne.");
@@ -674,7 +702,7 @@
 
     const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
     usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v6", JSON.stringify(usersStore));
     applySession(userObj);
   });
 
@@ -704,14 +732,14 @@
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
       usersStore[email].mustChangePass = false;
-      localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
+      localStorage.setItem("balice_users_v6", JSON.stringify(usersStore));
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("balice_session_v5");
+    localStorage.removeItem("balice_session_v6");
     currentUser = null;
     location.reload();
   });
@@ -879,11 +907,11 @@
 
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
     myDeclarations.push(payload);
-    localStorage.setItem("balice_my_decl_v5", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v6", JSON.stringify(myDeclarations));
     await postApi(payload);
 
     submittedLocks[key] = { submittedAt: Date.now(), payload };
-    localStorage.setItem("balice_locks_v5", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v6", JSON.stringify(submittedLocks));
     syncLockState();
 
     const st = document.getElementById("formStatus");
@@ -896,9 +924,9 @@
     const rec = key ? submittedLocks[key] : null;
     if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
     delete submittedLocks[key];
-    localStorage.setItem("balice_locks_v5", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v6", JSON.stringify(submittedLocks));
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
-    localStorage.setItem("balice_my_decl_v5", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v6", JSON.stringify(myDeclarations));
     await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
     syncLockState();
     const st = document.getElementById("formStatus");
@@ -962,6 +990,24 @@
     return (dd && dd.value) ? dd.value : `${MONTHS[curM]} ${curY}`;
   }
 
+  function updateRevertButtonState() {
+    const btn = document.getElementById("revertSelectedEntryBtn");
+    const count = selectedEntryIds.size;
+    btn.disabled = count === 0;
+    btn.textContent = count > 0
+      ? `↩ Cofnij błędny wpis (${count})`
+      : "↩ Cofnij błędny wpis";
+  }
+
+  function toggleEntrySelection(entryId) {
+    if (selectedEntryIds.has(entryId)) {
+      selectedEntryIds.delete(entryId);
+    } else {
+      selectedEntryIds.add(entryId);
+    }
+    renderHoursSummary();
+  }
+
   function renderHoursSummary() {
     const selectedMonth = getSelectedHoursMonth();
     document.getElementById("hoursActiveMonthLabel").textContent = `Miesiąc: ${selectedMonth}`;
@@ -980,11 +1026,55 @@
     if (!monthConfs.length) {
       entriesBox.innerHTML = `Brak potwierdzonych dyżurów w miesiącu <strong>${selectedMonth}</strong>.`;
     } else {
-      entriesBox.innerHTML = monthConfs.map(c =>
-        `<span class="badge badge-d" style="margin:2px;">Dzień ${c.dzien}: ${c.godziny} (${c.godzinLiczba}h) • ${c.stanowiskoZespol}</span>`
-      ).join(" ");
+      entriesBox.innerHTML = monthConfs.map(c => {
+        const checked = selectedEntryIds.has(c.id);
+        return `
+          <label class="entry-item ${checked ? "checked" : ""}">
+            <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleEntrySelection('${c.id}')" />
+            <span>Dzień ${c.dzien}: ${c.godziny} (${c.godzinLiczba}h) • ${c.stanowiskoZespol}</span>
+          </label>
+        `;
+      }).join("");
     }
+    updateRevertButtonState();
   }
+
+  document.getElementById("selectAllEntriesBtn").addEventListener("click", () => {
+    const selectedMonth = getSelectedHoursMonth();
+    confirmations
+      .filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth)
+      .forEach(c => selectedEntryIds.add(c.id));
+    renderHoursSummary();
+  });
+
+  document.getElementById("clearSelectedEntriesBtn").addEventListener("click", () => {
+    selectedEntryIds.clear();
+    renderHoursSummary();
+  });
+
+  document.getElementById("revertSelectedEntryBtn").addEventListener("click", async () => {
+    if (!selectedEntryIds.size) return;
+    const toRemove = confirmations.filter(c => selectedEntryIds.has(c.id));
+    confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
+    localStorage.setItem("balice_confirmations_v6", JSON.stringify(confirmations));
+    selectedEntryIds.clear();
+    renderHoursSummary();
+
+    for (const item of toRemove) {
+      await postApi({
+        type: "cancel_confirmation",
+        id: item.id,
+        miesiac: item.miesiac,
+        dzien: item.dzien,
+        godziny: item.godziny,
+        stanowiskoZespol: item.stanowiskoZespol
+      });
+    }
+
+    const st = document.getElementById("confStatus");
+    st.className = "status warn";
+    st.textContent = `Cofnięto zaznaczone wpisy (${toRemove.length}) i przeliczono sumę godzin.`;
+  });
 
   document.getElementById("addConfirmBtn").addEventListener("click", async () => {
     const miesiac = getSelectedHoursMonth();
@@ -992,9 +1082,16 @@
     const [godziny, hStr] = document.getElementById("confShiftHours").value.split("|");
     const godzinLiczba = Number(hStr) || 12;
     const stanowiskoZespol = document.getElementById("confRoleTeam").value;
-    const entry = { miesiac, dzien, godziny, godzinLiczba, stanowiskoZespol };
+    const entry = {
+      id: `conf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      miesiac,
+      dzien,
+      godziny,
+      godzinLiczba,
+      stanowiskoZespol
+    };
     confirmations.push(entry);
-    localStorage.setItem("balice_confirmations_v5", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v6", JSON.stringify(confirmations));
     renderHoursSummary();
     await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
     const st = document.getElementById("confStatus");
@@ -1075,7 +1172,7 @@
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sel.value;
-    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v6", JSON.stringify(usersStore));
     if (currentUser && currentUser.email === email) {
       applySession(usersStore[email]);
     }
@@ -1124,7 +1221,7 @@
       funkcja,
       mustChangePass: true
     };
-    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v6", JSON.stringify(usersStore));
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
@@ -1149,7 +1246,7 @@
     }
     const removed = usersStore[email];
     delete usersStore[email];
-    localStorage.setItem("balice_users_v5", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v6", JSON.stringify(usersStore));
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
@@ -1173,7 +1270,7 @@
     if (nextPass.length < 4) return;
     await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
     PLANNER_PIN = nextPass;
-    localStorage.setItem("balice_planner_pin_v5", nextPass);
+    localStorage.setItem("balice_planner_pin_v6", nextPass);
     document.getElementById("newPlannerPassInput").value = "";
     alert("Zmieniono hasło planisty.");
   });

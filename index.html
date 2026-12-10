@@ -31,7 +31,7 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
-    .app-wrap { max-width: 1320px; margin: 0 auto; }
+    .app-wrap { max-width: 1380px; margin: 0 auto; }
     .deadline-banner {
       background: #0f172a; color: #f8fafc; padding: 10px 16px; border-radius: 12px;
       margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; display: flex;
@@ -108,6 +108,7 @@
       padding: 10px 15px; border-radius: 10px; border: none; font-weight: 700;
       cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px;
     }
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; border-radius: 7px; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
@@ -122,15 +123,17 @@
     .status.err { display: block; background: var(--err); color: var(--err-text); }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; }
+    th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; white-space: nowrap; }
     th { background: #f1f5f9; font-weight: 700; }
     .center { text-align: center; }
+    .right { text-align: right; }
     .team-banner td { background: #e2e8f0; font-weight: 800; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
     .badge-d { background: var(--day-bg); color: var(--day-text); }
     .badge-n { background: var(--night-bg); color: var(--night-text); }
     .badge-k { background: #dcfce7; color: #166534; }
     .badge-lock { background: #fee2e2; color: #991b1b; }
+    .badge-req { background: #fef3c3; color: #92400e; }
     .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc; margin-top: 12px; }
     .starter-pass-box {
       border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px;
@@ -147,6 +150,8 @@
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 8px; margin-top: 8px;
     }
+    .rate-inline-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .rate-input { width: 92px; padding: 5px 8px; font-size: 0.82rem; text-align: right; }
     @media print {
       body { background: #fff; padding: 0; }
       .deadline-banner, .topbar, .home-grid, .no-print { display: none !important; }
@@ -279,12 +284,12 @@
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
         <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Zliczanie</span></div>
-        <div class="tile-desc">Potwierdzenie odbycia dyżuru (12h / 24h) oraz suma godzin: Ratownik/Kierowca P i S oraz Lekarz.</div>
+        <div class="tile-desc">Potwierdzenie odbycia dyżuru (12h / 24h), stawka godzinowa w PLN oraz kwota do rozliczenia.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-planner">
         <div class="tile-title"><span>4. Funkcje Planisty</span><span class="badge badge-lock" id="plannerBadge">🔒 Hasło wymagane</span></div>
-        <div class="tile-desc">Tabela zbiorcza miesiąca, generator draftu grafiku (S, P, Lekarze), zaproszenia i zmiana hasła planisty.</div>
+        <div class="tile-desc">Tabela zbiorcza miesiąca, odblokowanie propozycji, draft grafiku (S, P, Lekarze) i zaproszenia.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-perms">
@@ -401,6 +406,8 @@
               <th>Stanowisko / Zespół</th>
               <th class="center">Liczba wpisów</th>
               <th class="center" id="hoursSummaryHeaderLabel">Suma godzin w miesiącu</th>
+              <th class="center">Stawka godzinowa (PLN)</th>
+              <th class="right">Kwota (PLN)</th>
             </tr>
           </thead>
           <tbody id="hoursSummaryBody"></tbody>
@@ -462,6 +469,7 @@
         </div>
 
         <h4 class="no-print">Podgląd tabelaryczny propozycji pracowników</h4>
+        <div id="unlockRequestStatus" class="status no-print"></div>
         <div class="table-wrap no-print"><table id="monthlyAvailTable"></table></div>
 
         <h4>Draft grafiku miesięcznego (Zespół S / Zespół P / Lekarze)</h4>
@@ -560,8 +568,15 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbxePEbKk5SZ5YObfeNmgAp77x3s4ViOkgBjSW5oN2hYqq0MoxG65Gb2w8OkNy6xozM/exec";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v7") || "270781";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v8") || "270781";
   const UNDO_WINDOW_MS = 30000;
+  const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
+
+  function sanitizeFunction(val) {
+    const clean = String(val || "").trim();
+    if (ALLOWED_FUNCTIONS.has(clean)) return clean;
+    return "rat/piel";
+  }
 
   const MONTHS = [
     "Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec",
@@ -570,14 +585,27 @@
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
   const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
-  let usersStore = JSON.parse(localStorage.getItem("balice_users_v7") || "{}");
-  let currentUser = JSON.parse(localStorage.getItem("balice_session_v7") || "null");
-  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v7") || "[]");
-  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v7") || "{}");
-  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v7") || "[]").map((item, idx) => ({
+  let usersStore = JSON.parse(localStorage.getItem("balice_users_v8") || "{}");
+  Object.keys(usersStore).forEach(k => {
+    usersStore[k].funkcja = sanitizeFunction(usersStore[k].funkcja);
+  });
+
+  let currentUser = JSON.parse(localStorage.getItem("balice_session_v8") || "null");
+  if (currentUser) currentUser.funkcja = sanitizeFunction(currentUser.funkcja);
+
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v8") || "[]").map(d => ({
+    ...d,
+    funkcja: sanitizeFunction(d.funkcja)
+  }));
+
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v8") || "{}");
+  let unlockRequests = JSON.parse(localStorage.getItem("balice_unlock_reqs_v8") || "{}");
+  let hourlyRates = JSON.parse(localStorage.getItem("balice_hourly_rates_v8") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v8") || "[]").map((item, idx) => ({
     id: item.id || `conf_${Date.now()}_${idx}`,
     ...item
   }));
+
   let selectedEntryIds = new Set();
   let isPlannerAuth = false;
   let undoTimer = null;
@@ -643,15 +671,16 @@
   });
 
   function applySession(user) {
+    user.funkcja = sanitizeFunction(user.funkcja);
     currentUser = user;
-    localStorage.setItem("balice_session_v7", JSON.stringify(user));
+    localStorage.setItem("balice_session_v8", JSON.stringify(user));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
     document.getElementById("loggedUserBadge").textContent = `${user.imie} ${user.nazwisko} (#${user.nr})`;
     const roleEl = document.getElementById("loggedUserRole");
     roleEl.style.display = "block";
-    roleEl.textContent = `Funkcja: ${user.funkcja || "rat/piel"}`;
+    roleEl.textContent = `Funkcja: ${user.funkcja}`;
     document.getElementById("firstName").value = user.imie;
     document.getElementById("lastName").value = user.nazwisko;
     document.getElementById("changeStarterPassBox").style.display = user.mustChangePass ? "block" : "none";
@@ -671,8 +700,8 @@
     currentUser.pass = nextPass;
     currentUser.mustChangePass = false;
     usersStore[currentUser.email] = currentUser;
-    localStorage.setItem("balice_users_v7", JSON.stringify(usersStore));
-    localStorage.setItem("balice_session_v7", JSON.stringify(currentUser));
+    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
+    localStorage.setItem("balice_session_v8", JSON.stringify(currentUser));
     document.getElementById("ownNewPassInput").value = "";
     document.getElementById("changeStarterPassBox").style.display = "none";
     alert("Hasło startowe zostało zmienione na własne.");
@@ -684,7 +713,7 @@
     const nazwisko = document.getElementById("regLast").value.trim();
     const email = document.getElementById("regEmail").value.trim().toLowerCase();
     const pass = document.getElementById("regPass").value;
-    const funkcja = document.getElementById("regFunction").value;
+    const funkcja = sanitizeFunction(document.getElementById("regFunction").value);
     const st = document.getElementById("authStatus");
 
     if (!imie || !nazwisko || !email || pass.length < 4) {
@@ -695,7 +724,7 @@
 
     const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
     usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v7", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
     applySession(userObj);
   });
 
@@ -725,14 +754,14 @@
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
       usersStore[email].mustChangePass = false;
-      localStorage.setItem("balice_users_v7", JSON.stringify(usersStore));
+      localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("balice_session_v7");
+    localStorage.removeItem("balice_session_v8");
     currentUser = null;
     location.reload();
   });
@@ -745,6 +774,8 @@
       document.getElementById(btn.dataset.tab).classList.add("active");
       if (btn.dataset.tab === "tab-hours") {
         renderHoursSummary();
+      } else if (btn.dataset.tab === "tab-form") {
+        syncLockState();
       }
     });
   });
@@ -773,9 +804,14 @@
     return FIXED_PL_HOLIDAYS.has(`${String(mIdx + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
   }
 
+  function makeMonthPersonKey(monthStr, user) {
+    const ident = (user.email || `${user.imie}_${user.nazwisko}`).toLowerCase();
+    return `${monthStr}__${ident}`;
+  }
+
   function getLockKey() {
     if (!currentUser) return "";
-    return `${MONTHS[formMonth.value]} ${formYear.value}__${currentUser.email}`;
+    return makeMonthPersonKey(`${MONTHS[formMonth.value]} ${formYear.value}`, currentUser);
   }
 
   function syncLockState() {
@@ -877,13 +913,12 @@
       const mergedDecls = [...myDeclarations];
       data.declarations.forEach(remote => {
         if (!remote.miesiac || (!remote.imie && !remote.nazwisko)) return;
+        const cleanFunc = sanitizeFunction(remote.funkcja);
         const key = `${remote.miesiac}__${remote.imie}__${remote.nazwisko}`.toLowerCase();
         const idx = mergedDecls.findIndex(x => `${x.miesiac}__${x.imie}__${x.nazwisko}`.toLowerCase() === key);
-        if (idx >= 0) {
-          mergedDecls[idx] = { ...mergedDecls[idx], ...remote };
-        } else {
-          mergedDecls.push(remote);
-        }
+        const item = { ...remote, funkcja: cleanFunc };
+        if (idx >= 0) mergedDecls[idx] = { ...mergedDecls[idx], ...item };
+        else mergedDecls.push(item);
 
         const personKey = (remote.email || `${remote.imie}.${remote.nazwisko}`).toLowerCase();
         if (!usersStore[personKey]) {
@@ -893,15 +928,17 @@
             nazwisko: remote.nazwisko,
             email: remote.email || "",
             pass: "",
-            funkcja: remote.funkcja || "rat/piel",
+            funkcja: cleanFunc,
             mustChangePass: false
           };
+        } else {
+          usersStore[personKey].funkcja = cleanFunc;
         }
       });
 
       myDeclarations = mergedDecls;
-      localStorage.setItem("balice_my_decl_v7", JSON.stringify(myDeclarations));
-      localStorage.setItem("balice_users_v7", JSON.stringify(usersStore));
+      localStorage.setItem("balice_my_decl_v8", JSON.stringify(myDeclarations));
+      localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
       refreshNextRegNr();
       renderPlannerOverview();
       renderPermsTable();
@@ -932,6 +969,7 @@
       details[d].push(s);
     });
 
+    const funkcja = sanitizeFunction(currentUser.funkcja);
     const payload = {
       type: "declaration",
       dataWyslania: new Date().toLocaleString("pl-PL"),
@@ -940,7 +978,7 @@
       imie: currentUser.imie,
       nazwisko: currentUser.nazwisko,
       liczbaDyzurow,
-      funkcja: currentUser.funkcja || "rat/piel",
+      funkcja,
       email: currentUser.email,
       wybraneZmiany: selected.join("; "),
       dniSzczegoly: details
@@ -948,16 +986,21 @@
 
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
     myDeclarations.push(payload);
-    localStorage.setItem("balice_my_decl_v7", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v8", JSON.stringify(myDeclarations));
     await postApi(payload);
 
     submittedLocks[key] = { submittedAt: Date.now(), payload };
-    localStorage.setItem("balice_locks_v7", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v8", JSON.stringify(submittedLocks));
+    if (unlockRequests[key]) {
+      delete unlockRequests[key];
+      localStorage.setItem("balice_unlock_reqs_v8", JSON.stringify(unlockRequests));
+    }
     syncLockState();
+    renderPlannerOverview();
 
     const st = document.getElementById("formStatus");
     st.className = "status ok";
-    st.textContent = "Propozycja została wysłana. Masz 30 sekund na cofnięcie w razie pomyłki.";
+    st.textContent = "Propozycja została wysłana i zablokowana do edycji. Masz 30 s na cofnięcie, a później możesz poprosić o odblokowanie.";
   });
 
   document.getElementById("undoSubmitBtn").addEventListener("click", async () => {
@@ -965,11 +1008,12 @@
     const rec = key ? submittedLocks[key] : null;
     if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
     delete submittedLocks[key];
-    localStorage.setItem("balice_locks_v7", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v8", JSON.stringify(submittedLocks));
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
-    localStorage.setItem("balice_my_decl_v7", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v8", JSON.stringify(myDeclarations));
     await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
     syncLockState();
+    renderPlannerOverview();
     const st = document.getElementById("formStatus");
     st.className = "status warn";
     st.textContent = "Cofnięto wysłanie. Możesz poprawić zaznaczenia i wysłać ponownie.";
@@ -985,13 +1029,13 @@
       return;
     }
     const last = list[list.length - 1];
-    box.innerHTML = `<strong>${last.nazwisko} ${last.imie}</strong> (${last.funkcja || "rat/piel"}) — ${last.miesiac} | Liczba dyżurów: <strong>${last.liczbaDyzurow}</strong><br>Zmiany: ${last.wybraneZmiany || "brak"}`;
+    box.innerHTML = `<strong>${last.nazwisko} ${last.imie}</strong> (${sanitizeFunction(last.funkcja)}) — ${last.miesiac} | Liczba dyżurów: <strong>${last.liczbaDyzurow}</strong><br>Zmiany: ${last.wybraneZmiany || "brak"}`;
   });
 
   document.getElementById("indExportCsvBtn").addEventListener("click", () => {
     let csv = "\uFEFFMiesiąc;Nr;Imię;Nazwisko;Funkcja;Liczba dyżurów;Wybrane zmiany\n";
     myDeclarations.forEach(d => {
-      csv += `"${d.miesiac}";"${d.nr}";"${d.imie}";"${d.nazwisko}";"${d.funkcja || ""}";"${d.liczbaDyzurow}";"${d.wybraneZmiany}"\n`;
+      csv += `"${d.miesiac}";"${d.nr}";"${d.imie}";"${d.nazwisko}";"${sanitizeFunction(d.funkcja)}";"${d.liczbaDyzurow}";"${d.wybraneZmiany}"\n`;
     });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
@@ -1031,6 +1075,35 @@
     return (dd && dd.value) ? dd.value : `${MONTHS[curM]} ${curY}`;
   }
 
+  function getRateKey(monthStr, roleTeam) {
+    const userPrefix = currentUser ? (currentUser.email || `${currentUser.imie}_${currentUser.nazwisko}`).toLowerCase() : "anon";
+    return `${userPrefix}__${monthStr}__${roleTeam}`;
+  }
+
+  function getRateValue(monthStr, roleTeam) {
+    const val = Number(hourlyRates[getRateKey(monthStr, roleTeam)]);
+    return Number.isFinite(val) && val >= 0 ? val : 0;
+  }
+
+  window.saveHourlyRate = function(roleTeam) {
+    const selectedMonth = getSelectedHoursMonth();
+    const inp = document.querySelector(`input[data-rate-role="${roleTeam}"]`);
+    if (!inp) return;
+    const raw = parseFloat(String(inp.value).replace(",", "."));
+    if (!Number.isFinite(raw) || raw < 0) {
+      const st = document.getElementById("confStatus");
+      st.className = "status err";
+      st.textContent = "Podaj poprawną stawkę godzinową w PLN (liczba >= 0).";
+      return;
+    }
+    hourlyRates[getRateKey(selectedMonth, roleTeam)] = raw;
+    localStorage.setItem("balice_hourly_rates_v8", JSON.stringify(hourlyRates));
+    renderHoursSummary();
+    const st = document.getElementById("confStatus");
+    st.className = "status ok";
+    st.textContent = `Zatwierdzono stawkę ${raw.toFixed(2)} PLN/h dla: ${roleTeam} (${selectedMonth}).`;
+  };
+
   function updateRevertButtonState() {
     const btn = document.getElementById("revertSelectedEntryBtn");
     const count = selectedEntryIds.size;
@@ -1052,11 +1125,44 @@
 
     const monthConfs = confirmations.filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth);
 
-    document.getElementById("hoursSummaryBody").innerHTML = ROLES_TEAMS.map(rt => {
+    let totalHoursAll = 0;
+    let totalAmountAll = 0;
+
+    const rowsHtml = ROLES_TEAMS.map(rt => {
       const rows = monthConfs.filter(c => c.stanowiskoZespol === rt);
       const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
-      return `<tr><td><strong>${rt}</strong></td><td class="center">${rows.length}</td><td class="center"><strong>${sumH} godz.</strong></td></tr>`;
+      const rate = getRateValue(selectedMonth, rt);
+      const amount = sumH * rate;
+      totalHoursAll += sumH;
+      totalAmountAll += amount;
+
+      return `
+        <tr>
+          <td><strong>${rt}</strong></td>
+          <td class="center">${rows.length}</td>
+          <td class="center"><strong>${sumH} godz.</strong></td>
+          <td class="center">
+            <div class="rate-inline-wrap">
+              <input type="number" step="0.01" min="0" class="rate-input" data-rate-role="${rt}" value="${rate}" aria-label="Stawka godzinowa PLN dla ${rt}" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="saveHourlyRate('${rt}')">Zatwierdź</button>
+            </div>
+          </td>
+          <td class="right"><strong>${amount.toFixed(2)} PLN</strong></td>
+        </tr>
+      `;
     }).join("");
+
+    const summaryRow = `
+      <tr class="team-banner">
+        <td><strong>Razem</strong></td>
+        <td class="center">${monthConfs.length}</td>
+        <td class="center"><strong>${totalHoursAll} godz.</strong></td>
+        <td class="center">—</td>
+        <td class="right"><strong>${totalAmountAll.toFixed(2)} PLN</strong></td>
+      </tr>
+    `;
+
+    document.getElementById("hoursSummaryBody").innerHTML = rowsHtml + summaryRow;
 
     const entriesBox = document.getElementById("hoursEntriesList");
     if (!monthConfs.length) {
@@ -1092,7 +1198,7 @@
     if (!selectedEntryIds.size) return;
     const toRemove = confirmations.filter(c => selectedEntryIds.has(c.id));
     confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
-    localStorage.setItem("balice_confirmations_v7", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v8", JSON.stringify(confirmations));
     selectedEntryIds.clear();
     renderHoursSummary();
 
@@ -1109,7 +1215,7 @@
 
     const st = document.getElementById("confStatus");
     st.className = "status warn";
-    st.textContent = `Cofnięto zaznaczone wpisy (${toRemove.length}) i przeliczono sumę godzin.`;
+    st.textContent = `Cofnięto zaznaczone wpisy (${toRemove.length}) i przeliczono godziny oraz kwotę.`;
   });
 
   document.getElementById("addConfirmBtn").addEventListener("click", async () => {
@@ -1127,7 +1233,7 @@
       stanowiskoZespol
     };
     confirmations.push(entry);
-    localStorage.setItem("balice_confirmations_v7", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v8", JSON.stringify(confirmations));
     renderHoursSummary();
     await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
     const st = document.getElementById("confStatus");
@@ -1192,36 +1298,39 @@
   function renderPermsTable() {
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
     const body = document.getElementById("permsTableBody");
-    body.innerHTML = list.map(u => `
-      <tr>
-        <td class="center">${u.nr}</td>
-        <td><strong>${u.imie} ${u.nazwisko}</strong></td>
-        <td>${u.email}</td>
-        <td>
-          <select data-perm-email="${u.email}">
-            <option value="rat/piel" ${u.funkcja === "rat/piel" ? "selected" : ""}>rat/piel</option>
-            <option value="rat/piel/kier" ${u.funkcja === "rat/piel/kier" ? "selected" : ""}>rat/piel/kier</option>
-            <option value="lekarz" ${u.funkcja === "lekarz" ? "selected" : ""}>lekarz</option>
-          </select>
-        </td>
-        <td class="center">
-          <button type="button" class="btn btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="saveUserFunc('${u.email}')">Zapisz</button>
-        </td>
-      </tr>
-    `).join("") || `<tr><td colspan="5" class="center">Brak zarejestrowanych kont.</td></tr>`;
+    body.innerHTML = list.map(u => {
+      const role = sanitizeFunction(u.funkcja);
+      return `
+        <tr>
+          <td class="center">${u.nr}</td>
+          <td><strong>${u.imie} ${u.nazwisko}</strong></td>
+          <td>${u.email}</td>
+          <td>
+            <select data-perm-email="${u.email}">
+              <option value="rat/piel" ${role === "rat/piel" ? "selected" : ""}>rat/piel</option>
+              <option value="rat/piel/kier" ${role === "rat/piel/kier" ? "selected" : ""}>rat/piel/kier</option>
+              <option value="lekarz" ${role === "lekarz" ? "selected" : ""}>lekarz</option>
+            </select>
+          </td>
+          <td class="center">
+            <button type="button" class="btn btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="saveUserFunc('${u.email}')">Zapisz</button>
+          </td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="5" class="center">Brak zarejestrowanych kont.</td></tr>`;
   }
 
   window.saveUserFunc = function(email) {
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
-    usersStore[email].funkcja = sel.value;
-    localStorage.setItem("balice_users_v7", JSON.stringify(usersStore));
+    usersStore[email].funkcja = sanitizeFunction(sel.value);
+    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
     if (currentUser && currentUser.email === email) {
       applySession(usersStore[email]);
     }
     const msg = document.getElementById("permsMsg");
     msg.className = "status ok";
-    msg.textContent = `Zapisano funkcję "${sel.value}" dla ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
+    msg.textContent = `Zapisano funkcję "${usersStore[email].funkcja}" dla ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
   };
 
   function renderStaffTable() {
@@ -1232,7 +1341,7 @@
         <td class="center">${u.nr}</td>
         <td><strong>${u.imie} ${u.nazwisko}</strong></td>
         <td>${u.email}</td>
-        <td>${u.funkcja || "rat/piel"}</td>
+        <td>${sanitizeFunction(u.funkcja)}</td>
         <td class="center">
           <button type="button" class="btn btn-danger" onclick="deleteStaffUser('${u.email}')">Usuń</button>
         </td>
@@ -1245,7 +1354,7 @@
     const nazwisko = document.getElementById("staffLast").value.trim();
     const email = document.getElementById("staffEmail").value.trim().toLowerCase();
     const starterPass = document.getElementById("staffStarterPass").value;
-    const funkcja = document.getElementById("staffFunc").value;
+    const funkcja = sanitizeFunction(document.getElementById("staffFunc").value);
     const msg = document.getElementById("staffMsg");
 
     if (!imie || !nazwisko || !email || !starterPass || starterPass.length < 4) {
@@ -1264,7 +1373,7 @@
       funkcja,
       mustChangePass: true
     };
-    localStorage.setItem("balice_users_v7", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
@@ -1289,7 +1398,7 @@
     }
     const removed = usersStore[email];
     delete usersStore[email];
-    localStorage.setItem("balice_users_v7", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v8", JSON.stringify(usersStore));
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
@@ -1313,10 +1422,47 @@
     if (nextPass.length < 4) return;
     await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
     PLANNER_PIN = nextPass;
-    localStorage.setItem("balice_planner_pin_v7", nextPass);
+    localStorage.setItem("balice_planner_pin_v8", nextPass);
     document.getElementById("newPlannerPassInput").value = "";
     alert("Zmieniono hasło planisty.");
   });
+
+  window.requestUnlockProposal = async function(encodedKey, personName, monthStr) {
+    const reqKey = decodeURIComponent(encodedKey);
+    unlockRequests[reqKey] = {
+      requestedAt: new Date().toLocaleString("pl-PL"),
+      personName,
+      monthStr,
+      status: "pending"
+    };
+    localStorage.setItem("balice_unlock_reqs_v8", JSON.stringify(unlockRequests));
+    renderPlannerOverview();
+    await postApi({ type: "unlock_request", reqKey, personName, monthStr });
+    const st = document.getElementById("unlockRequestStatus");
+    st.className = "status warn";
+    st.textContent = `Wysłano prośbę o odblokowanie propozycji dla: ${personName} (${monthStr}).`;
+  };
+
+  window.approveUnlockProposal = async function(encodedKey, personName, monthStr) {
+    if (!isPlannerAuth) return;
+    const reqKey = decodeURIComponent(encodedKey);
+    if (submittedLocks[reqKey]) {
+      delete submittedLocks[reqKey];
+      localStorage.setItem("balice_locks_v8", JSON.stringify(submittedLocks));
+    }
+    if (unlockRequests[reqKey]) {
+      delete unlockRequests[reqKey];
+      localStorage.setItem("balice_unlock_reqs_v8", JSON.stringify(unlockRequests));
+    }
+    if (currentUser && makeMonthPersonKey(`${MONTHS[formMonth.value]} ${formYear.value}`, currentUser) === reqKey) {
+      syncLockState();
+    }
+    renderPlannerOverview();
+    await postApi({ type: "unlock_approved", pin: PLANNER_PIN, reqKey, personName, monthStr });
+    const st = document.getElementById("unlockRequestStatus");
+    st.className = "status ok";
+    st.textContent = `Odblokowano edycję propozycji dla: ${personName} (${monthStr}). Pracownik może poprawić i ponownie wysłać propozycję.`;
+  };
 
   function renderPlannerOverview() {
     if (!isPlannerAuth) return;
@@ -1327,9 +1473,10 @@
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
-    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th>`;
+    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Edycja / Odblokowanie</th>`;
     for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
     html += `</tr></thead><tbody>`;
+
     list.forEach(u => {
       const decl = myDeclarations.find(x =>
         x.miesiac === mStr &&
@@ -1338,10 +1485,27 @@
           String(x.nazwisko).trim().toLowerCase() === String(u.nazwisko).trim().toLowerCase()))
       );
       const det = decl ? (decl.dniSzczegoly || {}) : {};
-      html += `<tr><td class="center">${u.nr}</td><td><strong>${u.imie} ${u.nazwisko}</strong></td><td>${u.funkcja || ""}</td>`;
+      const role = sanitizeFunction((decl && decl.funkcja) || u.funkcja);
+      const personKey = makeMonthPersonKey(mStr, u);
+      const encKey = encodeURIComponent(personKey);
+      const fullName = `${u.imie} ${u.nazwisko}`;
+      const isLocked = Boolean(submittedLocks[personKey] || decl);
+      const hasReq = Boolean(unlockRequests[personKey]);
+
+      let actionCell = "";
+      if (hasReq) {
+        actionCell = `<span class="badge badge-req">Prośba oczekuje</span> <button type="button" class="btn btn-accent btn-sm" onclick="approveUnlockProposal('${encKey}', '${fullName.replace(/'/g, "\\'")}', '${mStr}')">Odblokuj</button>`;
+      } else if (isLocked) {
+        actionCell = `<button type="button" class="btn btn-outline btn-sm" onclick="requestUnlockProposal('${encKey}', '${fullName.replace(/'/g, "\\'")}', '${mStr}')">Poproś o odblokowanie</button> <button type="button" class="btn btn-primary btn-sm" onclick="approveUnlockProposal('${encKey}', '${fullName.replace(/'/g, "\\'")}', '${mStr}')">Odblokuj</button>`;
+      } else {
+        actionCell = `<span class="badge badge-k">Edycja otwarta</span>`;
+      }
+
+      html += `<tr><td class="center">${u.nr}</td><td><strong>${fullName}</strong></td><td>${role}</td><td>${actionCell}</td>`;
       for (let d = 1; d <= days; d++) html += `<td class="center">${(det[String(d)] || []).join("") || "·"}</td>`;
       html += `</tr>`;
     });
+
     html += `</tbody>`;
     document.getElementById("monthlyAvailTable").innerHTML = html;
   }
@@ -1375,7 +1539,7 @@
     html += `</tbody>`;
     document.getElementById("rosterTable").innerHTML = html;
     document.getElementById("assignedCountsBox").innerHTML =
-      "<strong>Osoby w puli grafiku:</strong> " + people.map(p => `#${p.nr} ${p.imie} ${p.nazwisko} (${p.funkcja || "rat/piel"})`).join(" • ");
+      "<strong>Osoby w puli grafiku:</strong> " + people.map(p => `#${p.nr} ${p.imie} ${p.nazwisko} (${sanitizeFunction(p.funkcja)})`).join(" • ");
   });
 
   const params = new URLSearchParams(window.location.search);

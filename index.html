@@ -45,6 +45,11 @@
     }
     h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
     .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
+    .user-box {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+    }
+    .user-name-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .user-role-sub { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
     .auth-card {
       max-width: 680px; margin: 18px auto; background: var(--card); border-radius: 16px;
       padding: 24px; box-shadow: 0 6px 24px rgba(0,0,0,0.07); border: 1px solid var(--border);
@@ -76,7 +81,7 @@
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
       font-size: 15px; background: #fff;
     }
-    input:disabled, select:disabled { background: #f1f5f9; color: var(--muted); cursor: not-allowed; }
+    input:disabled, select:disabled, input[readonly] { background: #f1f5f9; color: var(--muted); }
     .days-locked { pointer-events: none; opacity: 0.72; }
     .month-bar {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
@@ -105,6 +110,7 @@
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 0.8rem; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
     .btn-sent, .btn-sent:disabled { background: #16a34a !important; color: #fff !important; opacity: 1 !important; cursor: not-allowed !important; }
     .btn-undo { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
@@ -113,8 +119,8 @@
     .status.warn { display: block; background: var(--warn); color: var(--warn-text); }
     .status.err { display: block; background: var(--err); color: var(--err-text); }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-    th, td { border: 1px solid #94a3b8; padding: 5px 6px; text-align: left; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; }
     th { background: #f1f5f9; font-weight: 700; }
     .center { text-align: center; }
     .team-banner td { background: #e2e8f0; font-weight: 800; }
@@ -140,7 +146,7 @@
       📌 Propozycje dyżurów zbierane są
       <span class="highlight">do 23. dnia każdego miesiąca</span>, a w <span class="highlight">lutym do 21. dnia</span>.
     </div>
-    <div>Planista: <strong>Henryk Wiertek</strong></div>
+    <div>Planista / Administrator: <strong>Henryk Wiertek</strong></div>
   </div>
 
   <div class="topbar">
@@ -148,9 +154,12 @@
       <h1>🚑 Deklaracje Dyżurów i Grafik — MPL Balice</h1>
       <p class="subtitle">Zespoły „S”, „P” oraz „Lekarze” • Dzień (7:00–19:00), Noc (19:00–7:00), Całodobowy (7:00–7:00)</p>
     </div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <span id="loggedUserBadge" class="badge badge-k">Niezalogowany</span>
-      <button type="button" class="btn btn-outline" id="logoutBtn" style="display:none; padding:6px 12px; font-size:0.82rem;">Wyloguj</button>
+    <div class="user-box">
+      <div class="user-name-line">
+        <span id="loggedUserBadge" class="badge badge-k">Niezalogowany</span>
+        <button type="button" class="btn btn-outline" id="logoutBtn" style="display:none; padding:6px 12px; font-size:0.82rem;">Wyloguj</button>
+      </div>
+      <div id="loggedUserRole" class="user-role-sub" style="display:none;"></div>
     </div>
   </div>
 
@@ -158,7 +167,7 @@
   <div id="authScreen" class="auth-card">
     <h2 style="margin:0 0 6px;">Logowanie lub utworzenie konta</h2>
     <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">
-      Aby uzyskać dostęp do systemu, utwórz konto przy pierwszym wejściu lub zaloguj się na swoje konto.
+      Przy pierwszym wejściu utwórz konto (numer porządkowy przydzielany jest kolejno od 1) lub zaloguj się na istniejące konto.
     </p>
 
     <div class="auth-tabs">
@@ -170,7 +179,7 @@
       <div class="grid-2">
         <div>
           <label class="field-label" for="loginEmail">Adres e-mail *</label>
-          <input type="email" id="loginEmail" placeholder="imie.nazwisko@domena.pl" />
+          <input type="email" id="loginEmail" placeholder="jan.nowak@domena.pl" />
         </div>
         <div>
           <label class="field-label" for="loginPass">Hasło *</label>
@@ -186,22 +195,22 @@
     <div id="registerBox" style="display:none;">
       <div class="grid-3">
         <div>
-          <label class="field-label" for="regNr">Numer porządkowy *</label>
-          <input type="number" id="regNr" min="1" />
+          <label class="field-label" for="regNr">Numer porządkowy (od 1)</label>
+          <input type="number" id="regNr" min="1" readonly />
         </div>
         <div>
           <label class="field-label" for="regFirst">Imię *</label>
-          <input type="text" id="regFirst" placeholder="np. Mariusz" />
+          <input type="text" id="regFirst" placeholder="np. Jan" />
         </div>
         <div>
           <label class="field-label" for="regLast">Nazwisko *</label>
-          <input type="text" id="regLast" placeholder="np. Andrulewicz" />
+          <input type="text" id="regLast" placeholder="np. Nowak" />
         </div>
       </div>
       <div class="grid-2">
         <div>
           <label class="field-label" for="regEmail">Adres e-mail (lista mailingowa) *</label>
-          <input type="email" id="regEmail" placeholder="imie.nazwisko@domena.pl" />
+          <input type="email" id="regEmail" placeholder="jan.nowak@domena.pl" />
         </div>
         <div>
           <label class="field-label" for="regPass">Utwórz hasło *</label>
@@ -210,18 +219,15 @@
       </div>
       <div class="grid-2">
         <div>
-          <label class="field-label" for="regDriver">Uprawnienia Kierowca (Rat/Piel/Kier)</label>
-          <select id="regDriver">
-            <option value="NIE">NIE</option>
-            <option value="TAK">TAK</option>
+          <label class="field-label" for="regFunction">Wybór funkcji *</label>
+          <select id="regFunction">
+            <option value="rat/piel">rat/piel</option>
+            <option value="rat/piel/kier">rat/piel/kier</option>
+            <option value="lekarz">lekarz</option>
           </select>
         </div>
-        <div>
-          <label class="field-label" for="regDoctor">Funkcja Lekarz (Zespół S)</label>
-          <select id="regDoctor">
-            <option value="NIE">NIE</option>
-            <option value="TAK">TAK</option>
-          </select>
+        <div style="display:flex; align-items:flex-end; font-size:0.82rem; color:var(--muted);">
+          Wybrana funkcja będzie widoczna po zalogowaniu w prawym górnym rogu pod nazwiskiem.
         </div>
       </div>
       <button type="button" class="btn btn-accent" id="doRegisterBtn">Utwórz konto i wejdź</button>
@@ -249,18 +255,18 @@
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-planner">
-        <div class="tile-title"><span>4. Funkcje Planisty</span><span class="badge badge-lock" id="plannerBadge">🔒 Hasło 270781</span></div>
+        <div class="tile-title"><span>4. Funkcje Planisty</span><span class="badge badge-lock" id="plannerBadge">🔒 Hasło wymagane</span></div>
         <div class="tile-desc">Tabela zbiorcza miesiąca, generator draftu grafiku (S, P, Lekarze), zaproszenia i zmiana hasła planisty.</div>
       </button>
 
-      <button type="button" class="tile-btn" data-tab="tab-person">
-        <div class="tile-title"><span>5. Kartoteka i uprawnienia</span><span class="badge badge-d">Kwalifikacje</span></div>
-        <div class="tile-desc">Aktualizacja funkcji Kierowcy / Lekarza na swoim koncie lub dopisanie nowej osoby.</div>
+      <button type="button" class="tile-btn" data-tab="tab-perms">
+        <div class="tile-title"><span>5. Uprawnienia</span><span class="badge badge-lock" id="permsBadge">🔒 Tylko Planista</span></div>
+        <div class="tile-desc">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła — zmiana funkcji pracowników.</div>
       </button>
 
-      <button type="button" class="tile-btn" data-tab="tab-rodo">
-        <div class="tile-title"><span>6. RODO i Kalendarze</span><span class="badge badge-k">Informacje</span></div>
-        <div class="tile-desc">Zasady przetwarzania danych oraz obsługa Apple Calendar, Google Calendar i Microsoft Outlook.</div>
+      <button type="button" class="tile-btn" data-tab="tab-staff">
+        <div class="tile-title"><span>6. Dodaj/usuń pracownika</span><span class="badge badge-lock" id="staffBadge">🔒 Tylko Planista</span></div>
+        <div class="tile-desc">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła — dodawanie i usuwanie pracowników.</div>
       </button>
     </div>
 
@@ -279,11 +285,11 @@
         <div class="grid-3">
           <div>
             <label class="field-label" for="firstName">Imię</label>
-            <input type="text" id="firstName" readonly />
+            <input type="text" id="firstName" placeholder="np. Jan" readonly />
           </div>
           <div>
             <label class="field-label" for="lastName">Nazwisko</label>
-            <input type="text" id="lastName" readonly />
+            <input type="text" id="lastName" placeholder="np. Nowak" readonly />
           </div>
           <div>
             <label class="field-label" for="dutyCount">Liczba dyżurów w miesiącu *</label>
@@ -370,8 +376,8 @@
     <!-- 4. FUNKCJE PLANISTY -->
     <section id="tab-planner" class="panel">
       <div id="plannerLockBox" class="box">
-        <h3>Funkcje Planisty (hasło domyślne: 270781)</h3>
-        <p style="color:var(--muted); font-size:0.88rem;">Administrator / Planista główny: <strong>Henryk Wiertek</strong> (henryk.wiertek@gmail.com).</p>
+        <h3>Funkcje Planisty</h3>
+        <p style="color:var(--muted); font-size:0.88rem;">Wpisz hasło Planisty/Administratora, aby odblokować funkcje planisty.</p>
         <div style="display:flex; gap:10px; max-width:420px;">
           <input type="password" id="plannerPassInput" placeholder="Wpisz hasło planisty" />
           <button type="button" class="btn btn-primary" id="unlockPlannerBtn">Odblokuj</button>
@@ -394,17 +400,17 @@
         <div class="box no-print">
           <h4 style="margin:0 0 8px;">Wyślij link aktywacyjny do nowego pracownika</h4>
           <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:520px;">
-            <input type="email" id="inviteEmailInput" placeholder="Adres e-mail nowego pracownika" style="flex:1;" />
+            <input type="email" id="inviteEmailInput" placeholder="jan.nowak@domena.pl" style="flex:1;" />
             <button type="button" class="btn btn-outline" id="sendInviteBtn">Wygeneruj / wyślij link</button>
           </div>
           <div id="inviteGeneratedLink" style="margin-top:8px; font-size:0.84rem; color:var(--primary-dark); word-break:break-all;"></div>
         </div>
 
         <div class="box no-print">
-          <h4 style="margin:0 0 8px;">Zmiana hasła planisty</h4>
+          <h4 style="margin:0 0 8px;">Zmień hasło planisty</h4>
           <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:420px;">
             <input type="password" id="newPlannerPassInput" placeholder="Nowe hasło planisty" style="flex:1;" />
-            <button type="button" class="btn btn-outline" id="changePlannerPassBtn">Zapisz nowe hasło</button>
+            <button type="button" class="btn btn-outline" id="changePlannerPassBtn">Zmień hasło</button>
           </div>
         </div>
 
@@ -417,46 +423,95 @@
       </div>
     </section>
 
-    <!-- 5. KARTOTEKA I UPRAWNIENIA -->
-    <section id="tab-person" class="panel">
-      <h3>Uprawnienia zalogowanego użytkownika</h3>
-      <div class="grid-2">
-        <div>
-          <label class="field-label" for="profileDriver">Kierowca pojazdu uprzywilejowanego</label>
-          <select id="profileDriver">
-            <option value="NIE">NIE</option>
-            <option value="TAK">TAK</option>
-          </select>
+    <!-- 5. UPRAWNIENIA (TYLKO PLANISTA / ADMINISTRATOR PO HASŁE) -->
+    <section id="tab-perms" class="panel">
+      <h3>Uprawnienia pracowników</h3>
+      <div id="permsLockBox" class="box">
+        <p style="color:var(--muted); font-size:0.88rem; margin-top:0;">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła.</p>
+        <div style="display:flex; gap:10px; max-width:420px;">
+          <input type="password" id="permsPassInput" placeholder="Wpisz hasło planisty" />
+          <button type="button" class="btn btn-primary" id="unlockPermsBtn">Odblokuj uprawnienia</button>
         </div>
-        <div>
-          <label class="field-label" for="profileDoctor">Lekarz (Zespół S)</label>
-          <select id="profileDoctor">
-            <option value="NIE">NIE</option>
-            <option value="TAK">TAK</option>
-          </select>
-        </div>
+        <div id="permsAuthStatus" class="status"></div>
       </div>
-      <button type="button" class="btn btn-accent" id="saveProfileQualsBtn">Zapisz moje uprawnienia</button>
-      <div id="qualStatus" class="status"></div>
+
+      <div id="permsContentBox" style="display:none;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nr</th>
+                <th>Imię i nazwisko</th>
+                <th>E-mail</th>
+                <th>Funkcja</th>
+                <th class="center">Zapisz</th>
+              </tr>
+            </thead>
+            <tbody id="permsTableBody"></tbody>
+          </table>
+        </div>
+        <div id="permsMsg" class="status"></div>
+      </div>
     </section>
 
-    <!-- 6. RODO I KALENDARZE -->
-    <section id="tab-rodo" class="panel">
-      <h3>RODO i kompatybilność z kalendarzami</h3>
-      <div class="box">
-        <p style="margin:0; font-size:0.88rem; line-height:1.5;">
-          Dane osobowe i deklaracje przetwarzane są wyłącznie na potrzeby organizacji zabezpieczenia medycznego i grafików dyżurów,
-          zgodnie z RODO. Plik <code>.ics</code> z zakładki <strong>Moje dyspozycje</strong> można otworzyć w Apple Calendar (iPhone),
-          Google Calendar (Android) oraz Microsoft Outlook.
-        </p>
+    <!-- 6. DODAJ/USUŃ PRACOWNIKA (TYLKO PLANISTA / ADMINISTRATOR PO HASŁE) -->
+    <section id="tab-staff" class="panel">
+      <h3>Dodaj/usuń pracownika</h3>
+      <div id="staffLockBox" class="box">
+        <p style="color:var(--muted); font-size:0.88rem; margin-top:0;">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła.</p>
+        <div style="display:flex; gap:10px; max-width:420px;">
+          <input type="password" id="staffPassInput" placeholder="Wpisz hasło planisty" />
+          <button type="button" class="btn btn-primary" id="unlockStaffBtn">Odblokuj zarządzanie</button>
+        </div>
+        <div id="staffAuthStatus" class="status"></div>
+      </div>
+
+      <div id="staffContentBox" style="display:none;">
+        <div class="box">
+          <h4 style="margin:0 0 10px;">Dodaj pracownika</h4>
+          <div class="grid-3">
+            <div><label class="field-label" for="staffFirst">Imię *</label><input type="text" id="staffFirst" placeholder="np. Jan" /></div>
+            <div><label class="field-label" for="staffLast">Nazwisko *</label><input type="text" id="staffLast" placeholder="np. Nowak" /></div>
+            <div><label class="field-label" for="staffEmail">E-mail *</label><input type="email" id="staffEmail" placeholder="jan.nowak@domena.pl" /></div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="staffFunc">Funkcja</label>
+              <select id="staffFunc">
+                <option value="rat/piel">rat/piel</option>
+                <option value="rat/piel/kier">rat/piel/kier</option>
+                <option value="lekarz">lekarz</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="button" class="btn btn-accent" id="addStaffBtn">+ Dodaj pracownika</button>
+            </div>
+          </div>
+          <div id="staffMsg" class="status"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nr</th>
+                <th>Imię i nazwisko</th>
+                <th>E-mail</th>
+                <th>Funkcja</th>
+                <th class="center">Akcja</th>
+              </tr>
+            </thead>
+            <tbody id="staffListBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
 </div>
 
 <script>
-  const API_URL = "WKLEJ_TUTAJ_SWOJ_ADRES_APPS_SCRIPT_EXEC";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v2") || "270781";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzlsBZUPb1JQRdqEWkPnG70Pp_4SrddkfYQ1vW26Sgh7fxiE3nW1IutrM2OmhZjZuQ/exec";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v3") || "270781";
   const UNDO_WINDOW_MS = 30000;
 
   const MONTHS = [
@@ -466,53 +521,25 @@
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
   const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
-  const BASE_PEOPLE = [
-    { nr: 1, nazwisko: "Andrulewicz", imie: "Mariusz" },
-    { nr: 2, nazwisko: "Brandys", imie: "Anna" },
-    { nr: 3, nazwisko: "Bieńka", imie: "Bartosz" },
-    { nr: 4, nazwisko: "Bołoz", imie: "Bartosz" },
-    { nr: 5, nazwisko: "Barnowska", imie: "Jolanta" },
-    { nr: 6, nazwisko: "Bugajska", imie: "Katarzyna" },
-    { nr: 7, nazwisko: "Duda", imie: "Grzegorz" },
-    { nr: 8, nazwisko: "Drąg", imie: "Jakub" },
-    { nr: 9, nazwisko: "Gajewska", imie: "Justyna" },
-    { nr: 10, nazwisko: "Haber", imie: "Łukasz" },
-    { nr: 11, nazwisko: "Janik", imie: "Przemysław" },
-    { nr: 12, nazwisko: "Klimkowski", imie: "Piotr" },
-    { nr: 13, nazwisko: "Kulig", imie: "Sławomir" },
-    { nr: 14, nazwisko: "Kutrzeba", imie: "Wawrzyniec" },
-    { nr: 15, nazwisko: "Lulko", imie: "Artur" },
-    { nr: 16, nazwisko: "Lis", imie: "Mateusz" },
-    { nr: 17, nazwisko: "Moskalik", imie: "Maksymilian" },
-    { nr: 18, nazwisko: "Majerczyk", imie: "Tomasz" },
-    { nr: 19, nazwisko: "Piasecki", imie: "Marcin" },
-    { nr: 20, nazwisko: "Polak", imie: "Michał" },
-    { nr: 21, nazwisko: "Proszkowiec", imie: "Michał" },
-    { nr: 22, nazwisko: "Rozkładaj", imie: "Bartłomiej" },
-    { nr: 23, nazwisko: "Sudoł", imie: "Sylwia" },
-    { nr: 24, nazwisko: "Szarzyńska", imie: "Paulina" },
-    { nr: 25, nazwisko: "Starnawski", imie: "Grzegorz" },
-    { nr: 26, nazwisko: "Szreniawski", imie: "Kamil" },
-    { nr: 27, nazwisko: "Szumiec", imie: "Karolina" },
-    { nr: 28, nazwisko: "Sulej-Niemiec", imie: "Małgorzata" },
-    { nr: 29, nazwisko: "Słapak", imie: "Piotr" },
-    { nr: 30, nazwisko: "Walczak", imie: "Tomasz" },
-    { nr: 31, nazwisko: "Wiertek", imie: "Henryk" },
-    { nr: 32, nazwisko: "Zgrzeblak", imie: "Krzysztof" },
-    { nr: 33, nazwisko: "Zyguła", imie: "Łukasz" }
-  ];
-
-  let usersStore = JSON.parse(localStorage.getItem("balice_users_v2") || "{}");
-  let currentUser = JSON.parse(localStorage.getItem("balice_session_v2") || "null");
-  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v2") || "[]");
-  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v2") || "{}");
-  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v2") || "[]");
+  let usersStore = JSON.parse(localStorage.getItem("balice_users_v3") || "{}");
+  let currentUser = JSON.parse(localStorage.getItem("balice_session_v3") || "null");
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v3") || "[]");
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v3") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v3") || "[]");
   let isPlannerAuth = false;
   let undoTimer = null;
 
-  document.getElementById("regNr").value = BASE_PEOPLE.length + 1;
+  function getNextOrderNumber() {
+    const existing = Object.values(usersStore).map(u => Number(u.nr) || 0);
+    const maxNr = existing.length ? Math.max(...existing) : 0;
+    return maxNr + 1;
+  }
 
-  // Przełącznik logowanie / utworzenie konta
+  function refreshNextRegNr() {
+    document.getElementById("regNr").value = getNextOrderNumber();
+  }
+  refreshNextRegNr();
+
   document.getElementById("tabLoginBtn").addEventListener("click", () => {
     document.getElementById("tabLoginBtn").classList.add("active");
     document.getElementById("tabRegisterBtn").classList.remove("active");
@@ -521,6 +548,7 @@
   });
 
   document.getElementById("tabRegisterBtn").addEventListener("click", () => {
+    refreshNextRegNr();
     document.getElementById("tabRegisterBtn").classList.add("active");
     document.getElementById("tabLoginBtn").classList.remove("active");
     document.getElementById("registerBox").style.display = "block";
@@ -529,26 +557,26 @@
 
   function applySession(user) {
     currentUser = user;
-    localStorage.setItem("balice_session_v2", JSON.stringify(user));
+    localStorage.setItem("balice_session_v3", JSON.stringify(user));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
-    document.getElementById("loggedUserBadge").textContent = `Zalogowany: ${user.imie} ${user.nazwisko} (#${user.nr})`;
+    document.getElementById("loggedUserBadge").textContent = `${user.imie} ${user.nazwisko} (#${user.nr})`;
+    const roleEl = document.getElementById("loggedUserRole");
+    roleEl.style.display = "block";
+    roleEl.textContent = `Funkcja: ${user.funkcja || "rat/piel"}`;
     document.getElementById("firstName").value = user.imie;
     document.getElementById("lastName").value = user.nazwisko;
-    document.getElementById("profileDriver").value = user.kierowca || "NIE";
-    document.getElementById("profileDoctor").value = user.lekarz || "NIE";
     renderDays();
   }
 
   document.getElementById("doRegisterBtn").addEventListener("click", () => {
-    const nr = parseInt(document.getElementById("regNr").value, 10) || 1;
+    const nr = getNextOrderNumber();
     const imie = document.getElementById("regFirst").value.trim();
     const nazwisko = document.getElementById("regLast").value.trim();
     const email = document.getElementById("regEmail").value.trim().toLowerCase();
     const pass = document.getElementById("regPass").value;
-    const kierowca = document.getElementById("regDriver").value;
-    const lekarz = document.getElementById("regDoctor").value;
+    const funkcja = document.getElementById("regFunction").value;
     const st = document.getElementById("authStatus");
 
     if (!imie || !nazwisko || !email || pass.length < 4) {
@@ -557,9 +585,9 @@
       return;
     }
 
-    const userObj = { nr, imie, nazwisko, email, pass, kierowca, lekarz };
+    const userObj = { nr, imie, nazwisko, email, pass, funkcja };
     usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v2", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
     applySession(userObj);
   });
 
@@ -588,19 +616,18 @@
     const newPass = prompt("Podaj nowe hasło dla konta " + email + ":");
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
-      localStorage.setItem("balice_users_v2", JSON.stringify(usersStore));
+      localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("balice_session_v2");
+    localStorage.removeItem("balice_session_v3");
     currentUser = null;
     location.reload();
   });
 
-  // Kafelki główne
   document.querySelectorAll(".tile-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
@@ -758,8 +785,7 @@
       imie: currentUser.imie,
       nazwisko: currentUser.nazwisko,
       liczbaDyzurow,
-      kierowca: currentUser.kierowca || "NIE",
-      lekarz: currentUser.lekarz || "NIE",
+      funkcja: currentUser.funkcja || "rat/piel",
       email: currentUser.email,
       wybraneZmiany: selected.join("; "),
       dniSzczegoly: details
@@ -767,11 +793,11 @@
 
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
     myDeclarations.push(payload);
-    localStorage.setItem("balice_my_decl_v2", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v3", JSON.stringify(myDeclarations));
     await postApi(payload);
 
     submittedLocks[key] = { submittedAt: Date.now(), payload };
-    localStorage.setItem("balice_locks_v2", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v3", JSON.stringify(submittedLocks));
     syncLockState();
 
     const st = document.getElementById("formStatus");
@@ -784,9 +810,9 @@
     const rec = key ? submittedLocks[key] : null;
     if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
     delete submittedLocks[key];
-    localStorage.setItem("balice_locks_v2", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v3", JSON.stringify(submittedLocks));
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
-    localStorage.setItem("balice_my_decl_v2", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v3", JSON.stringify(myDeclarations));
     await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
     syncLockState();
     const st = document.getElementById("formStatus");
@@ -804,13 +830,13 @@
       return;
     }
     const last = list[list.length - 1];
-    box.innerHTML = `<strong>${last.nazwisko} ${last.imie}</strong> — ${last.miesiac} | Liczba dyżurów: <strong>${last.liczbaDyzurow}</strong><br>Zmiany: ${last.wybraneZmiany || "brak"}`;
+    box.innerHTML = `<strong>${last.nazwisko} ${last.imie}</strong> (${last.funkcja || "rat/piel"}) — ${last.miesiac} | Liczba dyżurów: <strong>${last.liczbaDyzurow}</strong><br>Zmiany: ${last.wybraneZmiany || "brak"}`;
   });
 
   document.getElementById("indExportCsvBtn").addEventListener("click", () => {
-    let csv = "\uFEFFMiesiąc;Nr;Imię;Nazwisko;Liczba dyżurów;Wybrane zmiany\n";
+    let csv = "\uFEFFMiesiąc;Nr;Imię;Nazwisko;Funkcja;Liczba dyżurów;Wybrane zmiany\n";
     myDeclarations.forEach(d => {
-      csv += `"${d.miesiac}";"${d.nr}";"${d.imie}";"${d.nazwisko}";"${d.liczbaDyzurow}";"${d.wybraneZmiany}"\n`;
+      csv += `"${d.miesiac}";"${d.nr}";"${d.imie}";"${d.nazwisko}";"${d.funkcja || ""}";"${d.liczbaDyzurow}";"${d.wybraneZmiany}"\n`;
     });
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
@@ -859,7 +885,7 @@
     const stanowiskoZespol = document.getElementById("confRoleTeam").value;
     const entry = { dzien, godziny, godzinLiczba, stanowiskoZespol };
     confirmations.push(entry);
-    localStorage.setItem("balice_confirmations_v2", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v3", JSON.stringify(confirmations));
     renderHoursSummary();
     await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
     const st = document.getElementById("confStatus");
@@ -867,36 +893,151 @@
     st.textContent = `Dodano potwierdzenie: dzień ${dzien}, ${godziny} (${godzinLiczba}h) — ${stanowiskoZespol}.`;
   });
 
-  document.getElementById("saveProfileQualsBtn").addEventListener("click", () => {
-    if (!currentUser) return;
-    currentUser.kierowca = document.getElementById("profileDriver").value;
-    currentUser.lekarz = document.getElementById("profileDoctor").value;
-    usersStore[currentUser.email] = currentUser;
-    localStorage.setItem("balice_users_v2", JSON.stringify(usersStore));
-    localStorage.setItem("balice_session_v2", JSON.stringify(currentUser));
-    const st = document.getElementById("qualStatus");
-    st.className = "status ok";
-    st.textContent = "Zapisano zaktualizowane uprawnienia na Twoim koncie.";
-  });
-
-  // Planista
-  document.getElementById("unlockPlannerBtn").addEventListener("click", () => {
-    const pass = document.getElementById("plannerPassInput").value.trim();
-    const st = document.getElementById("plannerAuthStatus");
-    if (pass !== PLANNER_PIN) {
-      st.className = "status err";
-      st.textContent = "Nieprawidłowe hasło planisty.";
-      return;
-    }
+  function unlockPlannerAll(pin) {
+    if (pin !== PLANNER_PIN) return false;
     isPlannerAuth = true;
-    document.getElementById("plannerBadge").className = "badge badge-k";
-    document.getElementById("plannerBadge").textContent = "🔓 Odblokowane";
+    ["plannerBadge", "permsBadge", "staffBadge"].forEach(id => {
+      const el = document.getElementById(id);
+      el.className = "badge badge-k";
+      el.textContent = "🔓 Odblokowane";
+    });
     document.getElementById("plannerLockBox").style.display = "none";
     document.getElementById("plannerPanelBody").style.display = "block";
+    document.getElementById("permsLockBox").style.display = "none";
+    document.getElementById("permsContentBox").style.display = "block";
+    document.getElementById("staffLockBox").style.display = "none";
+    document.getElementById("staffContentBox").style.display = "block";
+
     const sel = document.getElementById("planMonthSelect");
     sel.innerHTML = MONTHS.map((m, i) => `<option value="${m} ${defY}" ${i === defM ? "selected" : ""}>${m} ${defY}</option>`).join("");
     renderPlannerOverview();
+    renderPermsTable();
+    renderStaffTable();
+    return true;
+  }
+
+  document.getElementById("unlockPlannerBtn").addEventListener("click", () => {
+    const ok = unlockPlannerAll(document.getElementById("plannerPassInput").value.trim());
+    if (!ok) {
+      const st = document.getElementById("plannerAuthStatus");
+      st.className = "status err";
+      st.textContent = "Nieprawidłowe hasło.";
+    }
   });
+
+  document.getElementById("unlockPermsBtn").addEventListener("click", () => {
+    const ok = unlockPlannerAll(document.getElementById("permsPassInput").value.trim());
+    if (!ok) {
+      const st = document.getElementById("permsAuthStatus");
+      st.className = "status err";
+      st.textContent = "Nieprawidłowe hasło.";
+    }
+  });
+
+  document.getElementById("unlockStaffBtn").addEventListener("click", () => {
+    const ok = unlockPlannerAll(document.getElementById("staffPassInput").value.trim());
+    if (!ok) {
+      const st = document.getElementById("staffAuthStatus");
+      st.className = "status err";
+      st.textContent = "Nieprawidłowe hasło.";
+    }
+  });
+
+  function renderPermsTable() {
+    const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
+    const body = document.getElementById("permsTableBody");
+    body.innerHTML = list.map(u => `
+      <tr>
+        <td class="center">${u.nr}</td>
+        <td><strong>${u.imie} ${u.nazwisko}</strong></td>
+        <td>${u.email}</td>
+        <td>
+          <select data-perm-email="${u.email}">
+            <option value="rat/piel" ${u.funkcja === "rat/piel" ? "selected" : ""}>rat/piel</option>
+            <option value="rat/piel/kier" ${u.funkcja === "rat/piel/kier" ? "selected" : ""}>rat/piel/kier</option>
+            <option value="lekarz" ${u.funkcja === "lekarz" ? "selected" : ""}>lekarz</option>
+          </select>
+        </td>
+        <td class="center">
+          <button type="button" class="btn btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="saveUserFunc('${u.email}')">Zapisz</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="5" class="center">Brak zarejestrowanych kont.</td></tr>`;
+  }
+
+  window.saveUserFunc = function(email) {
+    const sel = document.querySelector(`select[data-perm-email="${email}"]`);
+    if (!sel || !usersStore[email]) return;
+    usersStore[email].funkcja = sel.value;
+    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+    if (currentUser && currentUser.email === email) {
+      applySession(usersStore[email]);
+    }
+    const msg = document.getElementById("permsMsg");
+    msg.className = "status ok";
+    msg.textContent = `Zapisano funkcję "${sel.value}" dla ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
+  };
+
+  function renderStaffTable() {
+    const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
+    const body = document.getElementById("staffListBody");
+    body.innerHTML = list.map(u => `
+      <tr>
+        <td class="center">${u.nr}</td>
+        <td><strong>${u.imie} ${u.nazwisko}</strong></td>
+        <td>${u.email}</td>
+        <td>${u.funkcja || "rat/piel"}</td>
+        <td class="center">
+          <button type="button" class="btn btn-danger" onclick="deleteStaffUser('${u.email}')">Usuń</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="5" class="center">Brak pracowników na liście.</td></tr>`;
+  }
+
+  document.getElementById("addStaffBtn").addEventListener("click", () => {
+    const imie = document.getElementById("staffFirst").value.trim();
+    const nazwisko = document.getElementById("staffLast").value.trim();
+    const email = document.getElementById("staffEmail").value.trim().toLowerCase();
+    const funkcja = document.getElementById("staffFunc").value;
+    const msg = document.getElementById("staffMsg");
+
+    if (!imie || !nazwisko || !email) {
+      msg.className = "status err";
+      msg.textContent = "Wpisz imię, nazwisko oraz adres e-mail.";
+      return;
+    }
+
+    const nr = getNextOrderNumber();
+    usersStore[email] = {
+      nr,
+      imie,
+      nazwisko,
+      email,
+      pass: usersStore[email] ? usersStore[email].pass : "start123",
+      funkcja
+    };
+    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+    refreshNextRegNr();
+    document.getElementById("staffFirst").value = "";
+    document.getElementById("staffLast").value = "";
+    document.getElementById("staffEmail").value = "";
+    renderStaffTable();
+    renderPermsTable();
+    renderPlannerOverview();
+
+    msg.className = "status ok";
+    msg.textContent = `Dodano pracownika #${nr}: ${imie} ${nazwisko} (${funkcja}).`;
+  });
+
+  window.deleteStaffUser = function(email) {
+    if (!usersStore[email]) return;
+    delete usersStore[email];
+    localStorage.setItem("balice_users_v3", JSON.stringify(usersStore));
+    refreshNextRegNr();
+    renderStaffTable();
+    renderPermsTable();
+    renderPlannerOverview();
+  };
 
   document.getElementById("sendInviteBtn").addEventListener("click", async () => {
     const mail = document.getElementById("inviteEmailInput").value.trim();
@@ -911,9 +1052,9 @@
     if (nextPass.length < 4) return;
     await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
     PLANNER_PIN = nextPass;
-    localStorage.setItem("balice_planner_pin_v2", nextPass);
+    localStorage.setItem("balice_planner_pin_v3", nextPass);
     document.getElementById("newPlannerPassInput").value = "";
-    alert("Zapisano nowe hasło planisty.");
+    alert("Zmieniono hasło planisty.");
   });
 
   function renderPlannerOverview() {
@@ -923,15 +1064,15 @@
     const mIdx = Math.max(0, MONTHS.indexOf(mName));
     const yVal = parseInt(yStr, 10) || defY;
     const days = new Date(yVal, mIdx + 1, 0).getDate();
-    const list = Object.values(usersStore);
+    const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
-    let html = `<thead><tr><th>Nr</th><th>Nazwisko i Imię</th><th>Kier.</th><th>Lek.</th>`;
+    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th>`;
     for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
     html += `</tr></thead><tbody>`;
     list.forEach(u => {
       const decl = myDeclarations.find(x => x.miesiac === mStr && x.email === u.email);
       const det = decl ? (decl.dniSzczegoly || {}) : {};
-      html += `<tr><td class="center">${u.nr}</td><td><strong>${u.nazwisko}</strong> ${u.imie}</td><td class="center">${u.kierowca}</td><td class="center">${u.lekarz}</td>`;
+      html += `<tr><td class="center">${u.nr}</td><td><strong>${u.imie} ${u.nazwisko}</strong></td><td>${u.funkcja || ""}</td>`;
       for (let d = 1; d <= days; d++) html += `<td class="center">${(det[String(d)] || []).join("") || "·"}</td>`;
       html += `</tr>`;
     });
@@ -946,7 +1087,12 @@
     const mIdx = Math.max(0, MONTHS.indexOf(mName));
     const yVal = parseInt(yStr, 10) || defY;
     const days = new Date(yVal, mIdx + 1, 0).getDate();
-    const people = Object.values(usersStore).length ? Object.values(usersStore) : BASE_PEOPLE;
+    const people = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
+
+    if (!people.length) {
+      document.getElementById("rosterTable").innerHTML = `<tbody><tr><td>Brak kont pracowników w systemie.</td></tr></tbody>`;
+      return;
+    }
 
     let html = `<tbody><tr class="team-banner"><td colspan="${days + 2}">Draft grafiku — ${mStr} (Zespół S / Zespół P / Lekarze)</td></tr>`;
     ["Zespół S", "Zespół P", "Lekarze"].forEach(sec => {
@@ -963,7 +1109,7 @@
     html += `</tbody>`;
     document.getElementById("rosterTable").innerHTML = html;
     document.getElementById("assignedCountsBox").innerHTML =
-      "<strong>Osoby w puli grafiku:</strong> " + people.map(p => `#${p.nr} ${p.nazwisko} ${p.imie}`).join(" • ");
+      "<strong>Osoby w puli grafiku:</strong> " + people.map(p => `#${p.nr} ${p.imie} ${p.nazwisko} (${p.funkcja || "rat/piel"})`).join(" • ");
   });
 
   const params = new URLSearchParams(window.location.search);

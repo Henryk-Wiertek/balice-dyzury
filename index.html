@@ -79,6 +79,27 @@
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
       font-size: 15px; background: #fff;
     }
+    input.phone-input {
+      min-width: 150px;
+      padding: 6px 9px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+    .contact-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-wa {
+      background: #16a34a;
+      color: #fff;
+      text-decoration: none;
+    }
+    .btn-wa:hover {
+      background: #15803d;
+    }
     input[type="checkbox"] { width: auto; padding: 0; margin: 0; transform: scale(1.15); cursor: pointer; }
     input:disabled, select:disabled, input[readonly] { background: #f1f5f9; color: var(--muted); }
     .days-locked { pointer-events: none; opacity: 0.72; }
@@ -153,11 +174,28 @@
     .rate-inline-wrap { display: inline-flex; align-items: center; gap: 5px; }
     .rate-input { width: 82px; padding: 5px 7px; font-size: 0.82rem; text-align: right; }
     .sub-calc-note { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
+    .roster-compact th, .roster-compact td {
+      padding: 3px 4px !important;
+      font-size: 0.72rem !important;
+      line-height: 1.15;
+    }
     @media print {
       body { background: #fff; padding: 0; }
-      .deadline-banner, .topbar, .home-grid, .no-print { display: none !important; }
-      .panel { box-shadow: none; padding: 0; margin: 0; }
-      @page { size: A4 landscape; margin: 6mm; }
+      .deadline-banner, .topbar, .home-grid, .no-print, #tab-planner h4:first-of-type, #monthlyAvailTable { display: none !important; }
+      .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; }
+      .table-wrap { border: none; margin-top: 4px; overflow: visible; }
+      .roster-compact th, .roster-compact td {
+        padding: 2px 3px !important;
+        font-size: 9px !important;
+        line-height: 1.1 !important;
+      }
+      #assignedCountsBox {
+        margin-top: 6px;
+        padding: 6px 8px;
+        font-size: 9px !important;
+        line-height: 1.25;
+      }
+      @page { size: A4 landscape; margin: 5mm; }
     }
   </style>
 </head>
@@ -217,7 +255,7 @@
     <div id="registerBox" style="display:none;">
       <div class="grid-3">
         <div>
-          <label class="field-label" for="regNr">Numer porządkowy (od 1)</label>
+          <label class="field-label" for="regNr">Pierwszy wolny numer porządkowy</label>
           <input type="number" id="regNr" min="1" readonly />
         </div>
         <div>
@@ -249,7 +287,7 @@
           </select>
         </div>
         <div style="display:flex; align-items:flex-end; font-size:0.82rem; color:var(--muted);">
-          Wybrana funkcja będzie widoczna po zalogowaniu w prawym górnym rogu pod nazwiskiem.
+          System przydziela pierwszy wolny numer porządkowy, używany też na grafiku.
         </div>
       </div>
       <button type="button" class="btn btn-accent" id="doRegisterBtn">Utwórz konto i wejdź</button>
@@ -306,6 +344,11 @@
       <button type="button" class="tile-btn" data-tab="tab-requests">
         <div class="tile-title"><span>7. Prośby o odblokowanie</span><span class="badge badge-req" id="requestsCountBadge">0 oczekujących</span></div>
         <div class="tile-desc">Zgłoszenia pracowników o odblokowanie propozycji grafiku i zatwierdzanie odblokowania przez Planistę.</div>
+      </button>
+
+      <button type="button" class="tile-btn" data-tab="tab-phone-list">
+        <div class="tile-title"><span>8. Lista osób z numerem telefonu</span><span class="badge badge-d">Kontakt</span></div>
+        <div class="tile-desc">Osoby z utworzonymi kontami, edytowalny numer telefonu, szybkie kopiowanie i WhatsApp.</div>
       </button>
     </div>
 
@@ -474,8 +517,8 @@
         <div id="unlockRequestStatus" class="status no-print"></div>
         <div class="table-wrap no-print"><table id="monthlyAvailTable"></table></div>
 
-        <h4>Draft grafiku miesięcznego (Zespół S / Zespół P / Lekarze)</h4>
-        <div class="table-wrap"><table id="rosterTable"></table></div>
+        <h4>Draft grafiku miesięcznego — numery porządkowe (Zespół S / Zespół P / Lekarze)</h4>
+        <div class="table-wrap"><table id="rosterTable" class="roster-compact"></table></div>
         <div id="assignedCountsBox" class="box"></div>
       </div>
     </section>
@@ -601,11 +644,41 @@
         </div>
       </div>
     </section>
+
+    <section id="tab-phone-list" class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h3 style="margin:0;">Lista osób z numerem telefonu</h3>
+          <p class="subtitle" style="margin:4px 0 0;">
+            Kontakt między pracownikami w celu zamiany lub oddania dyżuru. Każdy może samodzielnie zaktualizować swój numer telefonu.
+          </p>
+        </div>
+        <button type="button" class="btn btn-outline" id="refreshPhoneListBtn">↻ Odśwież listę</button>
+      </div>
+
+      <div id="phoneListMsg" class="status"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Nr</th>
+              <th>Imię i nazwisko</th>
+              <th>Funkcja</th>
+              <th>E-mail</th>
+              <th>Numer telefonu</th>
+              <th class="center">Akcja</th>
+            </tr>
+          </thead>
+          <tbody id="phoneListBody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbzrnk4zQW241TPSwN863u8cmPfthfGEdxithPpEwjfLbgP6jP68A901F5OR82iJROk/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzVVlBaTl_9yxv7KVU1MkednCCxLwUBS3934E9kX5Xq6C7r-yox8DRQTzc8rEuMKy8/exec";
   let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v10") || "270781";
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
@@ -614,6 +687,181 @@
     const clean = String(val || "").trim();
     if (ALLOWED_FUNCTIONS.has(clean)) return clean;
     return "rat/piel";
+  }
+
+  function sanitizePhone(val) {
+    return String(val || "").replace(/[^\d+\-\s()]/g, "").trim();
+  }
+
+  function formatWhatsAppNumber(rawPhone) {
+    let digits = String(rawPhone || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("00")) {
+      digits = digits.slice(2);
+    } else if (digits.length === 9) {
+      digits = "48" + digits;
+    }
+    return digits;
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (_) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function getUserIdentityKey(u) {
+    if (!u) return "";
+    const email = String(u.email || "").trim().toLowerCase();
+    if (email) return email;
+    return `${String(u.imie || "").trim()}_${String(u.nazwisko || "").trim()}`.toLowerCase();
+  }
+
+  function normalizeNameKey(imie, nazwisko) {
+    return `${String(imie || "").trim()}_${String(nazwisko || "").trim()}`.toLowerCase();
+  }
+
+  let deletedStaffStore = JSON.parse(localStorage.getItem("balice_deleted_staff_v10") || "{}");
+
+  function saveDeletedStaffStore() {
+    localStorage.setItem("balice_deleted_staff_v10", JSON.stringify(deletedStaffStore));
+  }
+
+  function isPermanentlyDeleted(person) {
+    if (!person) return false;
+    const email = String(person.email || "").trim().toLowerCase();
+    const nameKey = normalizeNameKey(person.imie, person.nazwisko);
+    return Boolean(
+      (email && deletedStaffStore[email]) ||
+      (nameKey && nameKey !== "_" && deletedStaffStore[nameKey])
+    );
+  }
+
+  function markPermanentlyDeleted(person) {
+    if (!person) return;
+    const email = String(person.email || "").trim().toLowerCase();
+    const nameKey = normalizeNameKey(person.imie, person.nazwisko);
+    if (email) deletedStaffStore[email] = { deletedAt: Date.now(), email, imie: person.imie || "", nazwisko: person.nazwisko || "" };
+    if (nameKey && nameKey !== "_") deletedStaffStore[nameKey] = { deletedAt: Date.now(), email, imie: person.imie || "", nazwisko: person.nazwisko || "" };
+    saveDeletedStaffStore();
+  }
+
+  function clearDeletedMark(person) {
+    if (!person) return;
+    const email = String(person.email || "").trim().toLowerCase();
+    const nameKey = normalizeNameKey(person.imie, person.nazwisko);
+    if (email && deletedStaffStore[email]) delete deletedStaffStore[email];
+    if (nameKey && deletedStaffStore[nameKey]) delete deletedStaffStore[nameKey];
+    saveDeletedStaffStore();
+  }
+
+  function pruneDeletedUsersFromStores() {
+    let changed = false;
+    Object.entries(usersStore).forEach(([key, u]) => {
+      if (isPermanentlyDeleted(u) || isPermanentlyDeleted({ email: key })) {
+        delete usersStore[key];
+        changed = true;
+      }
+    });
+    const prevDeclLen = myDeclarations.length;
+    myDeclarations = myDeclarations.filter(d => !isPermanentlyDeleted(d));
+    if (myDeclarations.length !== prevDeclLen) {
+      localStorage.setItem("balice_my_decl_v10", JSON.stringify(myDeclarations));
+    }
+    const prevLocksCount = Object.keys(submittedLocks).length;
+    Object.entries(submittedLocks).forEach(([lKey, rec]) => {
+      const payload = rec && rec.payload ? rec.payload : null;
+      if (payload && isPermanentlyDeleted(payload)) {
+        delete submittedLocks[lKey];
+      }
+    });
+    if (Object.keys(submittedLocks).length !== prevLocksCount) {
+      localStorage.setItem("balice_locks_v10", JSON.stringify(submittedLocks));
+    }
+    if (changed) {
+      localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+    }
+  }
+
+  function getFirstFreeNumber(excludeKey = "") {
+    const used = new Set();
+    Object.entries(usersStore).forEach(([key, u]) => {
+      if (!u || isPermanentlyDeleted(u)) return;
+      if (excludeKey && key === excludeKey) return;
+      const num = Number(u.nr);
+      if (Number.isInteger(num) && num >= 1) {
+        used.add(num);
+      }
+    });
+    let candidate = 1;
+    while (used.has(candidate)) {
+      candidate++;
+    }
+    return candidate;
+  }
+
+  function ensureUniqueNumbersAndSync() {
+    pruneDeletedUsersFromStores();
+    const used = new Set();
+    const entries = Object.entries(usersStore).sort((a, b) => {
+      const nrA = Number(a[1] && a[1].nr) || Number.MAX_SAFE_INTEGER;
+      const nrB = Number(b[1] && b[1].nr) || Number.MAX_SAFE_INTEGER;
+      if (nrA !== nrB) return nrA - nrB;
+      return String(a[1] && a[1].nazwisko || "").localeCompare(String(b[1] && b[1].nazwisko || ""), "pl");
+    });
+
+    entries.forEach(([key, u]) => {
+      if (!u) return;
+      u.phone = sanitizePhone(u.phone);
+      const currentNr = Number(u.nr);
+      if (Number.isInteger(currentNr) && currentNr >= 1 && !used.has(currentNr)) {
+        u.nr = currentNr;
+        used.add(currentNr);
+      } else {
+        let freeNr = 1;
+        while (used.has(freeNr)) freeNr++;
+        u.nr = freeNr;
+        used.add(freeNr);
+      }
+      usersStore[key] = u;
+    });
+
+    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+
+    if (currentUser) {
+      const curKey = getUserIdentityKey(currentUser);
+      const matched = usersStore[curKey] || Object.values(usersStore).find(
+        x => String(x.email || "").toLowerCase() === String(currentUser.email || "").toLowerCase()
+      );
+      if (matched && Number(matched.nr) >= 1) {
+        currentUser.nr = Number(matched.nr);
+        currentUser.phone = sanitizePhone(matched.phone);
+        localStorage.setItem("balice_session_v10", JSON.stringify(currentUser));
+        const badge = document.getElementById("loggedUserBadge");
+        if (badge && document.getElementById("mainApp").style.display !== "none") {
+          badge.textContent = `${currentUser.imie} ${currentUser.nazwisko} (#${currentUser.nr})`;
+        }
+      }
+    }
   }
 
   function getAllowedRoleTeamsForUser() {
@@ -648,10 +896,16 @@
   let usersStore = JSON.parse(localStorage.getItem("balice_users_v10") || "{}");
   Object.keys(usersStore).forEach(k => {
     usersStore[k].funkcja = sanitizeFunction(usersStore[k].funkcja);
+    usersStore[k].phone = sanitizePhone(usersStore[k].phone);
   });
 
   let currentUser = JSON.parse(localStorage.getItem("balice_session_v10") || "null");
-  if (currentUser) currentUser.funkcja = sanitizeFunction(currentUser.funkcja);
+  if (currentUser) {
+    currentUser.funkcja = sanitizeFunction(currentUser.funkcja);
+    currentUser.phone = sanitizePhone(currentUser.phone);
+  }
+
+  ensureUniqueNumbersAndSync();
 
   let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v10") || "[]").map(d => ({
     ...d,
@@ -706,24 +960,146 @@
     renderHoursSummary();
   });
 
-  function getNextOrderNumber() {
-    const existing = Object.values(usersStore).map(u => Number(u.nr) || 0);
-    const maxNr = existing.length ? Math.max(...existing) : 0;
-    return maxNr + 1;
+  function getNextOrderNumber(excludeKey = "") {
+    return getFirstFreeNumber(excludeKey);
   }
 
   function refreshNextRegNr() {
-    document.getElementById("regNr").value = getNextOrderNumber();
+    ensureUniqueNumbersAndSync();
+    const draftEmail = String(document.getElementById("regEmail").value || "").trim().toLowerCase();
+    document.getElementById("regNr").value = getNextOrderNumber(draftEmail);
   }
   refreshNextRegNr();
+  document.getElementById("regEmail").addEventListener("input", refreshNextRegNr);
 
   function reloadUsersFromStorage() {
+    deletedStaffStore = JSON.parse(localStorage.getItem("balice_deleted_staff_v10") || "{}");
     const freshUsers = JSON.parse(localStorage.getItem("balice_users_v10") || "{}");
     Object.keys(freshUsers).forEach(k => {
       freshUsers[k].funkcja = sanitizeFunction(freshUsers[k].funkcja);
+      freshUsers[k].phone = sanitizePhone(freshUsers[k].phone);
     });
     usersStore = freshUsers;
+    ensureUniqueNumbersAndSync();
   }
+
+  function renderPhoneListTable() {
+    ensureUniqueNumbersAndSync();
+    const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
+    const body = document.getElementById("phoneListBody");
+    if (!body) return;
+
+    const curKey = currentUser ? getUserIdentityKey(currentUser) : "";
+
+    if (!list.length) {
+      body.innerHTML = `<tr><td colspan="6" class="center">Brak kont pracowników w systemie.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = list.map((u, idx) => {
+      const key = getUserIdentityKey(u);
+      const canEdit = isPlannerAuth || (curKey && curKey === key);
+      const phoneVal = sanitizePhone(u.phone);
+      const waDigits = formatWhatsAppNumber(phoneVal);
+      const safeKey = encodeURIComponent(key);
+
+      return `
+        <tr>
+          <td class="center"><strong>${u.nr}</strong></td>
+          <td><strong>${u.imie} ${u.nazwisko}</strong></td>
+          <td>${sanitizeFunction(u.funkcja)}</td>
+          <td>${u.email || "—"}</td>
+          <td>
+            <input
+              type="tel"
+              class="phone-input"
+              data-phone-idx="${idx}"
+              value="${phoneVal}"
+              placeholder="np. 600 123 456"
+              ${canEdit ? "" : "disabled"}
+            />
+          </td>
+          <td class="center">
+            <div class="contact-actions">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                data-save-phone-idx="${idx}"
+                onclick="saveUserPhone('${safeKey}', ${idx})"
+                ${canEdit ? "" : "disabled"}
+              >Zapisz</button>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                onclick="copyPhoneNumber(${idx}, '${String(u.imie + " " + u.nazwisko).replace(/'/g, "\\'")}')"
+              >Kopiuj</button>
+              ${waDigits
+                ? `<a class="btn btn-wa btn-sm" href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+                : `<button type="button" class="btn btn-wa btn-sm" disabled>WhatsApp</button>`
+              }
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  window.copyPhoneNumber = async function(idx, fullName) {
+    const inp = document.querySelector(`input[data-phone-idx="${idx}"]`);
+    const rawVal = inp ? sanitizePhone(inp.value) : "";
+    const msg = document.getElementById("phoneListMsg");
+
+    if (!rawVal) {
+      msg.className = "status warn";
+      msg.textContent = `Brak numeru telefonu do skopiowania dla: ${fullName}.`;
+      return;
+    }
+
+    const copied = await copyTextToClipboard(rawVal);
+    if (copied) {
+      msg.className = "status ok";
+      msg.textContent = `Skopiowano numer ${rawVal} (${fullName}) do schowka.`;
+    } else {
+      msg.className = "status err";
+      msg.textContent = `Nie udało się automatycznie skopiować numeru ${rawVal}. Skopiuj go ręcznie z pola.`;
+    }
+  };
+
+  window.saveUserPhone = async function(encodedKey, idx) {
+    const key = decodeURIComponent(encodedKey);
+    const userObj = usersStore[key];
+    if (!userObj) return;
+
+    const curKey = currentUser ? getUserIdentityKey(currentUser) : "";
+    if (!isPlannerAuth && curKey !== key) {
+      const msg = document.getElementById("phoneListMsg");
+      msg.className = "status err";
+      msg.textContent = "Możesz edytować tylko własny numer telefonu (lub jako Planista po odblokowaniu).";
+      return;
+    }
+
+    const inp = document.querySelector(`input[data-phone-idx="${idx}"]`);
+    if (!inp) return;
+    const cleanPhone = sanitizePhone(inp.value);
+    inp.value = cleanPhone;
+
+    userObj.phone = cleanPhone;
+    usersStore[key] = userObj;
+    ensureUniqueNumbersAndSync();
+    renderPhoneListTable();
+
+    await postApi({
+      type: "phone_update",
+      email: userObj.email,
+      imie: userObj.imie,
+      nazwisko: userObj.nazwisko,
+      phone: cleanPhone
+    });
+
+    const msg = document.getElementById("phoneListMsg");
+    msg.className = "status ok";
+    msg.textContent = `Zapisano numer telefonu (${cleanPhone || "brak"}) dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`;
+  };
 
   async function refreshStaffList(showFeedback = false) {
     reloadUsersFromStorage();
@@ -735,24 +1111,29 @@
         if (resp.ok) {
           const data = await resp.json();
           if (data && Array.isArray(data.users)) {
-            data.users.forEach((u, idx) => {
+            data.users.forEach((u) => {
+              if (isPermanentlyDeleted(u)) return;
               const email = String(u.email || "").trim().toLowerCase();
               const imie = String(u.imie || "").trim();
               const nazwisko = String(u.nazwisko || "").trim();
               if (!email && !imie && !nazwisko) return;
               const key = email || `${imie}.${nazwisko}`.toLowerCase();
               const existing = usersStore[key];
+              const assignedNr = existing
+                ? existing.nr
+                : getNextOrderNumber(key);
               usersStore[key] = {
-                nr: existing ? existing.nr : (Number(u.nr) || idx + 1),
+                nr: assignedNr,
                 imie: imie || (existing ? existing.imie : ""),
                 nazwisko: nazwisko || (existing ? existing.nazwisko : ""),
                 email: email || (existing ? existing.email : ""),
                 pass: u.pass || (existing ? existing.pass : ""),
                 funkcja: sanitizeFunction(u.funkcja || (existing && existing.funkcja)),
+                phone: sanitizePhone(u.phone || (existing && existing.phone)),
                 mustChangePass: existing ? Boolean(existing.mustChangePass) : false
               };
             });
-            localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+            ensureUniqueNumbersAndSync();
             syncedRemote = true;
           }
           if (data && Array.isArray(data.declarations)) {
@@ -767,6 +1148,7 @@
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
+    renderPhoneListTable();
     if (isPlannerAuth) {
       renderPlannerOverview();
     }
@@ -776,14 +1158,21 @@
       if (msg) {
         msg.className = "status ok";
         msg.textContent = syncedRemote
-          ? `Odświeżono listę pracowników z arkusza Google (łącznie: ${Object.keys(usersStore).length} osób).`
-          : `Odświeżono listę pracowników (łącznie: ${Object.keys(usersStore).length} osób).`;
+          ? `Odświeżono listę pracowników (bez trwale usuniętych) i przydzielono wolne numery porządkowe (łącznie: ${Object.keys(usersStore).length} osób).`
+          : `Odświeżono listę pracowników (bez trwale usuniętych) i przydzielono wolne numery porządkowe (łącznie: ${Object.keys(usersStore).length} osób).`;
       }
     }
   }
 
   document.getElementById("refreshStaffBtn").addEventListener("click", () => {
     refreshStaffList(true);
+  });
+
+  document.getElementById("refreshPhoneListBtn").addEventListener("click", async () => {
+    await refreshStaffList(false);
+    const msg = document.getElementById("phoneListMsg");
+    msg.className = "status ok";
+    msg.textContent = `Odświeżono listę osób z numerem telefonu (${Object.keys(usersStore).length} osób).`;
   });
 
   document.getElementById("tabLoginBtn").addEventListener("click", () => {
@@ -803,22 +1192,34 @@
 
   function applySession(user) {
     user.funkcja = sanitizeFunction(user.funkcja);
-    currentUser = user;
-    localStorage.setItem("balice_session_v10", JSON.stringify(user));
+    user.phone = sanitizePhone(user.phone);
+    clearDeletedMark(user);
+    const key = getUserIdentityKey(user);
+    if (!usersStore[key]) {
+      usersStore[key] = {
+        ...user,
+        nr: Number(user.nr) >= 1 ? Number(user.nr) : getNextOrderNumber(key)
+      };
+    }
+    ensureUniqueNumbersAndSync();
+    const syncedUser = usersStore[key] || user;
+    currentUser = { ...syncedUser };
+    localStorage.setItem("balice_session_v10", JSON.stringify(currentUser));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
-    document.getElementById("loggedUserBadge").textContent = `${user.imie} ${user.nazwisko} (#${user.nr})`;
+    document.getElementById("loggedUserBadge").textContent = `${currentUser.imie} ${currentUser.nazwisko} (#${currentUser.nr})`;
     const roleEl = document.getElementById("loggedUserRole");
     roleEl.style.display = "block";
-    roleEl.textContent = `Funkcja: ${user.funkcja}`;
-    document.getElementById("firstName").value = user.imie;
-    document.getElementById("lastName").value = user.nazwisko;
-    document.getElementById("changeStarterPassBox").style.display = user.mustChangePass ? "block" : "none";
+    roleEl.textContent = `Funkcja: ${currentUser.funkcja}`;
+    document.getElementById("firstName").value = currentUser.imie;
+    document.getElementById("lastName").value = currentUser.nazwisko;
+    document.getElementById("changeStarterPassBox").style.display = currentUser.mustChangePass ? "block" : "none";
     syncRoleSelectorsToUser();
     renderDays();
     renderHoursSummary();
     renderUnlockRequestsTab();
+    renderPhoneListTable();
   }
 
   document.getElementById("saveOwnPassBtn").addEventListener("click", () => {
@@ -830,18 +1231,17 @@
       st.textContent = "Wpisz własne hasło (min. 4 znaki).";
       return;
     }
+    const key = getUserIdentityKey(currentUser);
     currentUser.pass = nextPass;
     currentUser.mustChangePass = false;
-    usersStore[currentUser.email] = currentUser;
-    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
-    localStorage.setItem("balice_session_v10", JSON.stringify(currentUser));
+    usersStore[key] = { ...currentUser };
+    ensureUniqueNumbersAndSync();
     document.getElementById("ownNewPassInput").value = "";
     document.getElementById("changeStarterPassBox").style.display = "none";
     alert("Hasło startowe zostało zmienione na własne.");
   });
 
   document.getElementById("doRegisterBtn").addEventListener("click", async () => {
-    const nr = getNextOrderNumber();
     const imie = document.getElementById("regFirst").value.trim();
     const nazwisko = document.getElementById("regLast").value.trim();
     const email = document.getElementById("regEmail").value.trim().toLowerCase();
@@ -855,11 +1255,18 @@
       return;
     }
 
-    const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
-    usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
-    await postApi({ type: "register", ...userObj });
-    applySession(userObj);
+    const key = email;
+    const existingNr = usersStore[key] && Number.isInteger(Number(usersStore[key].nr)) && Number(usersStore[key].nr) >= 1
+      ? Number(usersStore[key].nr)
+      : getNextOrderNumber(key);
+    const existingPhone = usersStore[key] ? sanitizePhone(usersStore[key].phone) : "";
+
+    const userObj = { nr: existingNr, imie, nazwisko, email, pass, funkcja, phone: existingPhone, mustChangePass: false };
+    clearDeletedMark(userObj);
+    usersStore[key] = userObj;
+    ensureUniqueNumbersAndSync();
+    await postApi({ type: "register", ...usersStore[key] });
+    applySession(usersStore[key]);
   });
 
   document.getElementById("doLoginBtn").addEventListener("click", () => {
@@ -888,7 +1295,7 @@
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
       usersStore[email].mustChangePass = false;
-      localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+      ensureUniqueNumbersAndSync();
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
@@ -915,6 +1322,9 @@
       } else if (btn.dataset.tab === "tab-staff") {
         reloadUsersFromStorage();
         renderStaffTable();
+      } else if (btn.dataset.tab === "tab-phone-list") {
+        reloadUsersFromStorage();
+        renderPhoneListTable();
       }
     });
   });
@@ -1052,36 +1462,41 @@
       const mergedDecls = [...myDeclarations];
       data.declarations.forEach(remote => {
         if (!remote.miesiac || (!remote.imie && !remote.nazwisko)) return;
+        if (isPermanentlyDeleted(remote)) return;
         const cleanFunc = sanitizeFunction(remote.funkcja);
-        const key = `${remote.miesiac}__${remote.imie}__${remote.nazwisko}`.toLowerCase();
-        const idx = mergedDecls.findIndex(x => `${x.miesiac}__${x.imie}__${x.nazwisko}`.toLowerCase() === key);
-        const item = { ...remote, funkcja: cleanFunc };
-        if (idx >= 0) mergedDecls[idx] = { ...mergedDecls[idx], ...item };
-        else mergedDecls.push(item);
-
         const personKey = (remote.email || `${remote.imie}.${remote.nazwisko}`).toLowerCase();
         if (!usersStore[personKey]) {
           usersStore[personKey] = {
-            nr: remote.nr || getNextOrderNumber(),
+            nr: getNextOrderNumber(personKey),
             imie: remote.imie,
             nazwisko: remote.nazwisko,
             email: remote.email || "",
             pass: "",
             funkcja: cleanFunc,
+            phone: "",
             mustChangePass: false
           };
         } else {
           usersStore[personKey].funkcja = cleanFunc;
         }
+        ensureUniqueNumbersAndSync();
+        const syncedNr = usersStore[personKey].nr;
+
+        const key = `${remote.miesiac}__${remote.imie}__${remote.nazwisko}`.toLowerCase();
+        const idx = mergedDecls.findIndex(x => `${x.miesiac}__${x.imie}__${x.nazwisko}`.toLowerCase() === key);
+        const item = { ...remote, nr: syncedNr, funkcja: cleanFunc };
+        if (idx >= 0) mergedDecls[idx] = { ...mergedDecls[idx], ...item };
+        else mergedDecls.push(item);
       });
 
-      myDeclarations = mergedDecls;
+      myDeclarations = mergedDecls.filter(d => !isPermanentlyDeleted(d));
       localStorage.setItem("balice_my_decl_v10", JSON.stringify(myDeclarations));
-      localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+      ensureUniqueNumbersAndSync();
       refreshNextRegNr();
       renderPlannerOverview();
       renderPermsTable();
       renderStaffTable();
+      renderPhoneListTable();
       renderUnlockRequestsTab();
       return true;
     } catch (_) {
@@ -1094,6 +1509,7 @@
   document.getElementById("dutyForm").addEventListener("submit", async e => {
     e.preventDefault();
     if (!currentUser) return;
+    ensureUniqueNumbersAndSync();
     const key = getLockKey();
     if (key && submittedLocks[key]) return;
 
@@ -1170,7 +1586,7 @@
       return;
     }
     const last = list[list.length - 1];
-    box.innerHTML = `<strong>${last.nazwisko} ${last.imie}</strong> (${sanitizeFunction(last.funkcja)}) — ${last.miesiac} | Liczba dyżurów: <strong>${last.liczbaDyzurow}</strong><br>Zmiany: ${last.wybraneZmiany || "brak"}`;
+    box.innerHTML = `<strong>#${last.nr || (currentUser && currentUser.nr) || "—"} ${last.nazwisko} ${last.imie}</strong> (${sanitizeFunction(last.funkcja)}) — ${last.miesiac} | Liczba dyżurów: <strong>${last.liczbaDyzurow}</strong><br>Zmiany: ${last.wybraneZmiany || "brak"}`;
   });
 
   document.getElementById("indExportCsvBtn").addEventListener("click", () => {
@@ -1494,6 +1910,7 @@
 
   async function unlockPlannerAll(pin) {
     if (pin !== PLANNER_PIN) return false;
+    ensureUniqueNumbersAndSync();
     isPlannerAuth = true;
     ["plannerBadge", "permsBadge", "staffBadge"].forEach(id => {
       const el = document.getElementById(id);
@@ -1521,6 +1938,7 @@
     renderPlannerOverview();
     renderPermsTable();
     renderStaffTable();
+    renderPhoneListTable();
     renderUnlockRequestsTab();
     await refreshStaffList(false);
     return true;
@@ -1559,6 +1977,7 @@
   });
 
   function renderPermsTable() {
+    ensureUniqueNumbersAndSync();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
     const body = document.getElementById("permsTableBody");
     body.innerHTML = list.map(u => {
@@ -1571,7 +1990,7 @@
           `;
       return `
         <tr>
-          <td class="center">${u.nr}</td>
+          <td class="center"><strong>${u.nr}</strong></td>
           <td><strong>${u.imie} ${u.nazwisko}</strong></td>
           <td>${u.email}</td>
           <td>
@@ -1591,26 +2010,27 @@
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sanitizeFunction(sel.value);
-    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+    ensureUniqueNumbersAndSync();
     if (currentUser && currentUser.email === email) {
       applySession(usersStore[email]);
     }
     const msg = document.getElementById("permsMsg");
     msg.className = "status ok";
-    msg.textContent = `Zapisano funkcję "${usersStore[email].funkcja}" dla ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
+    msg.textContent = `Zapisano funkcję "${usersStore[email].funkcja}" dla #${usersStore[email].nr} ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
   };
 
   function renderStaffTable() {
+    ensureUniqueNumbersAndSync();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
     const body = document.getElementById("staffListBody");
     body.innerHTML = list.map(u => `
       <tr>
-        <td class="center">${u.nr}</td>
+        <td class="center"><strong>${u.nr}</strong></td>
         <td><strong>${u.imie} ${u.nazwisko}</strong></td>
         <td>${u.email}</td>
         <td>${sanitizeFunction(u.funkcja)}</td>
         <td class="center">
-          <button type="button" class="btn btn-danger" onclick="deleteStaffUser('${u.email}')">Usuń</button>
+          <button type="button" class="btn btn-danger" onclick="deleteStaffUser('${encodeURIComponent(getUserIdentityKey(u))}')">Usuń</button>
         </td>
       </tr>
     `).join("") || `<tr><td colspan="5" class="center">Brak pracowników na liście.</td></tr>`;
@@ -1630,7 +2050,15 @@
       return;
     }
 
-    const nr = usersStore[email] ? usersStore[email].nr : getNextOrderNumber();
+    const key = email;
+    const tempPerson = { email, imie, nazwisko };
+    clearDeletedMark(tempPerson);
+
+    const nr = usersStore[key] && Number.isInteger(Number(usersStore[key].nr)) && Number(usersStore[key].nr) >= 1
+      ? Number(usersStore[key].nr)
+      : getNextOrderNumber(key);
+    const existingPhone = usersStore[key] ? sanitizePhone(usersStore[key].phone) : "";
+
     const newUser = {
       nr,
       imie,
@@ -1638,11 +2066,12 @@
       email,
       pass: starterPass,
       funkcja,
+      phone: existingPhone,
       mustChangePass: true
     };
-    usersStore[email] = newUser;
-    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
-    await postApi({ type: "staff_add", ...newUser });
+    usersStore[key] = newUser;
+    ensureUniqueNumbersAndSync();
+    await postApi({ type: "staff_add", ...usersStore[key] });
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
@@ -1650,33 +2079,66 @@
     document.getElementById("staffStarterPass").value = "";
     renderStaffTable();
     renderPermsTable();
+    renderPhoneListTable();
     renderPlannerOverview();
 
     msg.className = "status ok";
     msg.textContent = `Utworzono konto dla #${nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym. Pracownik może od razu zalogować się i zmienić hasło startowe na własne.`;
   });
 
-  window.deleteStaffUser = async function(email) {
-    if (!usersStore[email]) return;
-    const enteredPin = prompt("Aby usunąć pracownika, wpisz hasło Planisty/Administratora:");
+  window.deleteStaffUser = async function(encodedKey) {
+    const key = decodeURIComponent(encodedKey);
+    const removed = usersStore[key] || Object.values(usersStore).find(u => getUserIdentityKey(u) === key);
+    if (!removed) return;
+
+    const enteredPin = prompt("Aby trwale usunąć pracownika, wpisz hasło Planisty/Administratora:");
     if (enteredPin !== PLANNER_PIN) {
       const msg = document.getElementById("staffMsg");
       msg.className = "status err";
       msg.textContent = "Nieprawidłowe hasło Planisty/Administratora — pracownik nie został usunięty.";
       return;
     }
-    const removed = usersStore[email];
-    delete usersStore[email];
-    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
-    await postApi({ type: "staff_delete", email: removed.email, imie: removed.imie, nazwisko: removed.nazwisko });
+
+    const freedNr = removed.nr;
+    markPermanentlyDeleted(removed);
+
+    Object.keys(usersStore).forEach(k => {
+      if (k === key || isPermanentlyDeleted(usersStore[k])) {
+        delete usersStore[k];
+      }
+    });
+
+    myDeclarations = myDeclarations.filter(d => !isPermanentlyDeleted(d));
+    localStorage.setItem("balice_my_decl_v10", JSON.stringify(myDeclarations));
+
+    Object.keys(submittedLocks).forEach(lKey => {
+      const rec = submittedLocks[lKey];
+      if (rec && rec.payload && isPermanentlyDeleted(rec.payload)) {
+        delete submittedLocks[lKey];
+      }
+    });
+    localStorage.setItem("balice_locks_v10", JSON.stringify(submittedLocks));
+
+    ensureUniqueNumbersAndSync();
+
+    await postApi({
+      type: "staff_delete",
+      pin: PLANNER_PIN,
+      nr: freedNr,
+      email: removed.email,
+      imie: removed.imie,
+      nazwisko: removed.nazwisko
+    });
+
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
+    renderPhoneListTable();
     renderPlannerOverview();
 
     const msg = document.getElementById("staffMsg");
     msg.className = "status warn";
-    msg.textContent = `Usunięto pracownika: ${removed.imie} ${removed.nazwisko} (${removed.email}).`;
+    msg.textContent = `Trwale usunięto pracownika: #${freedNr} ${removed.imie} ${removed.nazwisko} (${removed.email}). Numer #${freedNr} jest wolny dla kolejnej osoby.`;
   };
 
   document.getElementById("sendInviteBtn").addEventListener("click", async () => {
@@ -1746,6 +2208,7 @@
 
   function renderPlannerOverview() {
     if (!isPlannerAuth) return;
+    ensureUniqueNumbersAndSync();
     const mStr = document.getElementById("planMonthSelect").value;
     const [mName, yStr] = mStr.split(/\s+/);
     const mIdx = Math.max(0, MONTHS.indexOf(mName));
@@ -1781,7 +2244,7 @@
         actionCell = `<span class="badge badge-k">Edycja otwarta</span>`;
       }
 
-      html += `<tr><td class="center">${u.nr}</td><td><strong>${fullName}</strong></td><td>${role}</td><td>${actionCell}</td>`;
+      html += `<tr><td class="center"><strong>${u.nr}</strong></td><td><strong>${fullName}</strong></td><td>${role}</td><td>${actionCell}</td>`;
       for (let d = 1; d <= days; d++) html += `<td class="center">${(det[String(d)] || []).join("") || "·"}</td>`;
       html += `</tr>`;
     });
@@ -1792,6 +2255,7 @@
 
   document.getElementById("genDraftBtn").addEventListener("click", () => {
     if (!isPlannerAuth) return;
+    ensureUniqueNumbersAndSync();
     const mStr = document.getElementById("planMonthSelect").value;
     const [mName, yStr] = mStr.split(/\s+/);
     const mIdx = Math.max(0, MONTHS.indexOf(mName));
@@ -1804,14 +2268,14 @@
       return;
     }
 
-    let html = `<tbody><tr class="team-banner"><td colspan="${days + 2}">Draft grafiku — ${mStr} (Zespół S / Zespół P / Lekarze)</td></tr>`;
+    let html = `<tbody><tr class="team-banner"><td colspan="${days + 2}">Draft grafiku (Nr porządkowe) — ${mStr} (Zespół S / Zespół P / Lekarze)</td></tr>`;
     ["Zespół S", "Zespół P", "Lekarze"].forEach(sec => {
       ["Dzień (7:00–19:00)", "Noc (19:00–7:00)"].forEach((sh, idx) => {
         html += `<tr><td><strong>${sec}</strong></td><td>${sh}</td>`;
         for (let d = 1; d <= days; d++) {
           const pA = people[(d * 2 + idx) % people.length];
           const pB = people[(d * 2 + idx + 1) % people.length];
-          html += `<td class="center">${pA.nr}, ${pB.nr}</td>`;
+          html += `<td class="center"><strong>${pA.nr}, ${pB.nr}</strong></td>`;
         }
         html += `</tr>`;
       });
@@ -1819,7 +2283,7 @@
     html += `</tbody>`;
     document.getElementById("rosterTable").innerHTML = html;
     document.getElementById("assignedCountsBox").innerHTML =
-      "<strong>Osoby w puli grafiku:</strong> " + people.map(p => `#${p.nr} ${p.imie} ${p.nazwisko} (${sanitizeFunction(p.funkcja)})`).join(" • ");
+      "<strong>Legenda numerów porządkowych:</strong> " + people.map(p => `<strong>#${p.nr}</strong> ${p.imie} ${p.nazwisko} (${sanitizeFunction(p.funkcja)})`).join(" • ");
   });
 
   const params = new URLSearchParams(window.location.search);
@@ -1830,6 +2294,7 @@
 
   renderHoursSummary();
   renderUnlockRequestsTab();
+  renderPhoneListTable();
   if (currentUser) {
     applySession(currentUser);
   }

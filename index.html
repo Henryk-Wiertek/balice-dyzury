@@ -511,7 +511,11 @@
     </section>
 
     <section id="tab-staff" class="panel">
-      <h3>Dodaj/usuń pracownika</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">Dodaj/usuń pracownika</h3>
+        <button type="button" class="btn btn-outline" id="refreshStaffBtn" style="display:none;">↻ Odśwież listę pracowników</button>
+      </div>
+
       <div id="staffLockBox" class="box">
         <p style="color:var(--muted); font-size:0.88rem; margin-top:0;">Dostępne wyłącznie dla Planisty/Administratora po wpisaniu hasła.</p>
         <div style="display:flex; gap:10px; max-width:420px;">
@@ -601,7 +605,7 @@
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbxePEbKk5SZ5YObfeNmgAp77x3s4ViOkgBjSW5oN2hYqq0MoxG65Gb2w8OkNy6xozM/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzrnk4zQW241TPSwN863u8cmPfthfGEdxithPpEwjfLbgP6jP68A901F5OR82iJROk/exec";
   let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v10") || "270781";
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
@@ -713,6 +717,75 @@
   }
   refreshNextRegNr();
 
+  function reloadUsersFromStorage() {
+    const freshUsers = JSON.parse(localStorage.getItem("balice_users_v10") || "{}");
+    Object.keys(freshUsers).forEach(k => {
+      freshUsers[k].funkcja = sanitizeFunction(freshUsers[k].funkcja);
+    });
+    usersStore = freshUsers;
+  }
+
+  async function refreshStaffList(showFeedback = false) {
+    reloadUsersFromStorage();
+    let syncedRemote = false;
+
+    if (API_URL && !API_URL.startsWith("WKLEJ_")) {
+      try {
+        const resp = await fetch(API_URL, { method: "GET" });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && Array.isArray(data.users)) {
+            data.users.forEach((u, idx) => {
+              const email = String(u.email || "").trim().toLowerCase();
+              const imie = String(u.imie || "").trim();
+              const nazwisko = String(u.nazwisko || "").trim();
+              if (!email && !imie && !nazwisko) return;
+              const key = email || `${imie}.${nazwisko}`.toLowerCase();
+              const existing = usersStore[key];
+              usersStore[key] = {
+                nr: existing ? existing.nr : (Number(u.nr) || idx + 1),
+                imie: imie || (existing ? existing.imie : ""),
+                nazwisko: nazwisko || (existing ? existing.nazwisko : ""),
+                email: email || (existing ? existing.email : ""),
+                pass: u.pass || (existing ? existing.pass : ""),
+                funkcja: sanitizeFunction(u.funkcja || (existing && existing.funkcja)),
+                mustChangePass: existing ? Boolean(existing.mustChangePass) : false
+              };
+            });
+            localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+            syncedRemote = true;
+          }
+          if (data && Array.isArray(data.declarations)) {
+            await syncFromGoogleSheet();
+          }
+        }
+      } catch (_) {
+        syncedRemote = false;
+      }
+    }
+
+    refreshNextRegNr();
+    renderStaffTable();
+    renderPermsTable();
+    if (isPlannerAuth) {
+      renderPlannerOverview();
+    }
+
+    if (showFeedback) {
+      const msg = document.getElementById("staffMsg");
+      if (msg) {
+        msg.className = "status ok";
+        msg.textContent = syncedRemote
+          ? `Odświeżono listę pracowników z arkusza Google (łącznie: ${Object.keys(usersStore).length} osób).`
+          : `Odświeżono listę pracowników (łącznie: ${Object.keys(usersStore).length} osób).`;
+      }
+    }
+  }
+
+  document.getElementById("refreshStaffBtn").addEventListener("click", () => {
+    refreshStaffList(true);
+  });
+
   document.getElementById("tabLoginBtn").addEventListener("click", () => {
     document.getElementById("tabLoginBtn").classList.add("active");
     document.getElementById("tabRegisterBtn").classList.remove("active");
@@ -767,7 +840,7 @@
     alert("Hasło startowe zostało zmienione na własne.");
   });
 
-  document.getElementById("doRegisterBtn").addEventListener("click", () => {
+  document.getElementById("doRegisterBtn").addEventListener("click", async () => {
     const nr = getNextOrderNumber();
     const imie = document.getElementById("regFirst").value.trim();
     const nazwisko = document.getElementById("regLast").value.trim();
@@ -785,6 +858,7 @@
     const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
     usersStore[email] = userObj;
     localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+    await postApi({ type: "register", ...userObj });
     applySession(userObj);
   });
 
@@ -838,6 +912,9 @@
         syncLockState();
       } else if (btn.dataset.tab === "tab-requests") {
         renderUnlockRequestsTab();
+      } else if (btn.dataset.tab === "tab-staff") {
+        reloadUsersFromStorage();
+        renderStaffTable();
       }
     });
   });
@@ -1423,6 +1500,7 @@
       el.className = "badge badge-k";
       el.textContent = "🔓 Odblokowane";
     });
+    document.getElementById("refreshStaffBtn").style.display = "inline-flex";
     document.getElementById("plannerLockBox").style.display = "none";
     document.getElementById("plannerPanelBody").style.display = "block";
     document.getElementById("permsLockBox").style.display = "none";
@@ -1444,7 +1522,7 @@
     renderPermsTable();
     renderStaffTable();
     renderUnlockRequestsTab();
-    await syncFromGoogleSheet();
+    await refreshStaffList(false);
     return true;
   }
 
@@ -1538,7 +1616,7 @@
     `).join("") || `<tr><td colspan="5" class="center">Brak pracowników na liście.</td></tr>`;
   }
 
-  document.getElementById("addStaffBtn").addEventListener("click", () => {
+  document.getElementById("addStaffBtn").addEventListener("click", async () => {
     const imie = document.getElementById("staffFirst").value.trim();
     const nazwisko = document.getElementById("staffLast").value.trim();
     const email = document.getElementById("staffEmail").value.trim().toLowerCase();
@@ -1553,7 +1631,7 @@
     }
 
     const nr = usersStore[email] ? usersStore[email].nr : getNextOrderNumber();
-    usersStore[email] = {
+    const newUser = {
       nr,
       imie,
       nazwisko,
@@ -1562,7 +1640,9 @@
       funkcja,
       mustChangePass: true
     };
+    usersStore[email] = newUser;
     localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+    await postApi({ type: "staff_add", ...newUser });
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
@@ -1576,7 +1656,7 @@
     msg.textContent = `Utworzono konto dla #${nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym. Pracownik może od razu zalogować się i zmienić hasło startowe na własne.`;
   });
 
-  window.deleteStaffUser = function(email) {
+  window.deleteStaffUser = async function(email) {
     if (!usersStore[email]) return;
     const enteredPin = prompt("Aby usunąć pracownika, wpisz hasło Planisty/Administratora:");
     if (enteredPin !== PLANNER_PIN) {
@@ -1588,6 +1668,7 @@
     const removed = usersStore[email];
     delete usersStore[email];
     localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+    await postApi({ type: "staff_delete", email: removed.email, imie: removed.imie, nazwisko: removed.nazwisko });
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();

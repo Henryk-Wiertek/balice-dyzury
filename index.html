@@ -680,6 +680,7 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbzVVlBaTl_9yxv7KVU1MkednCCxLwUBS3934E9kX5Xq6C7r-yox8DRQTzc8rEuMKy8/exec";
   let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v10") || "270781";
+  const ADMIN_EMAIL = "henryk.wiertek@gmail.com";
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
 
@@ -770,7 +771,7 @@
     const email = String(person.email || "").trim().toLowerCase();
     const nameKey = normalizeNameKey(person.imie, person.nazwisko);
     if (email && deletedStaffStore[email]) delete deletedStaffStore[email];
-    if (nameKey && deletedStaffStore[nameKey]) delete deletedStaffStore[nameKey];
+    if (nameKey && nameKey !== "_" && deletedStaffStore[nameKey]) delete deletedStaffStore[nameKey];
     saveDeletedStaffStore();
   }
 
@@ -1101,48 +1102,47 @@
     msg.textContent = `Zapisano numer telefonu (${cleanPhone || "brak"}) dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`;
   };
 
+  async function fetchRemoteUsers() {
+    if (!API_URL || API_URL.startsWith("WKLEJ_")) return false;
+    try {
+      const resp = await fetch(API_URL, { method: "GET" });
+      if (!resp.ok) return false;
+      const data = await resp.json();
+      if (data && Array.isArray(data.users)) {
+        data.users.forEach((u) => {
+          if (isPermanentlyDeleted(u)) return;
+          const email = String(u.email || "").trim().toLowerCase();
+          const imie = String(u.imie || "").trim();
+          const nazwisko = String(u.nazwisko || "").trim();
+          if (!email && !imie && !nazwisko) return;
+          const key = email || `${imie}.${nazwisko}`.toLowerCase();
+          const existing = usersStore[key];
+          const assignedNr = existing ? existing.nr : getNextOrderNumber(key);
+          usersStore[key] = {
+            nr: assignedNr,
+            imie: imie || (existing ? existing.imie : ""),
+            nazwisko: nazwisko || (existing ? existing.nazwisko : ""),
+            email: email || (existing ? existing.email : ""),
+            pass: String(u.pass ?? u.haslo ?? (existing ? existing.pass : "")).trim(),
+            funkcja: sanitizeFunction(u.funkcja || (existing && existing.funkcja)),
+            phone: sanitizePhone(u.phone || (existing && existing.phone)),
+            mustChangePass: existing ? Boolean(existing.mustChangePass) : false
+          };
+        });
+        ensureUniqueNumbersAndSync();
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function refreshStaffList(showFeedback = false) {
     reloadUsersFromStorage();
-    let syncedRemote = false;
-
-    if (API_URL && !API_URL.startsWith("WKLEJ_")) {
-      try {
-        const resp = await fetch(API_URL, { method: "GET" });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && Array.isArray(data.users)) {
-            data.users.forEach((u) => {
-              if (isPermanentlyDeleted(u)) return;
-              const email = String(u.email || "").trim().toLowerCase();
-              const imie = String(u.imie || "").trim();
-              const nazwisko = String(u.nazwisko || "").trim();
-              if (!email && !imie && !nazwisko) return;
-              const key = email || `${imie}.${nazwisko}`.toLowerCase();
-              const existing = usersStore[key];
-              const assignedNr = existing
-                ? existing.nr
-                : getNextOrderNumber(key);
-              usersStore[key] = {
-                nr: assignedNr,
-                imie: imie || (existing ? existing.imie : ""),
-                nazwisko: nazwisko || (existing ? existing.nazwisko : ""),
-                email: email || (existing ? existing.email : ""),
-                pass: u.pass || (existing ? existing.pass : ""),
-                funkcja: sanitizeFunction(u.funkcja || (existing && existing.funkcja)),
-                phone: sanitizePhone(u.phone || (existing && existing.phone)),
-                mustChangePass: existing ? Boolean(existing.mustChangePass) : false
-              };
-            });
-            ensureUniqueNumbersAndSync();
-            syncedRemote = true;
-          }
-          if (data && Array.isArray(data.declarations)) {
-            await syncFromGoogleSheet();
-          }
-        }
-      } catch (_) {
-        syncedRemote = false;
-      }
+    const syncedRemote = await fetchRemoteUsers();
+    if (syncedRemote) {
+      await syncFromGoogleSheet();
     }
 
     refreshNextRegNr();
@@ -1157,9 +1157,7 @@
       const msg = document.getElementById("staffMsg");
       if (msg) {
         msg.className = "status ok";
-        msg.textContent = syncedRemote
-          ? `Odświeżono listę pracowników (bez trwale usuniętych) i przydzielono wolne numery porządkowe (łącznie: ${Object.keys(usersStore).length} osób).`
-          : `Odświeżono listę pracowników (bez trwale usuniętych) i przydzielono wolne numery porządkowe (łącznie: ${Object.keys(usersStore).length} osób).`;
+        msg.textContent = `Odświeżono listę pracowników (bez trwale usuniętych) i przydzielono wolne numery porządkowe (łącznie: ${Object.keys(usersStore).length} osób).`;
       }
     }
   }
@@ -1245,7 +1243,7 @@
     const imie = document.getElementById("regFirst").value.trim();
     const nazwisko = document.getElementById("regLast").value.trim();
     const email = document.getElementById("regEmail").value.trim().toLowerCase();
-    const pass = document.getElementById("regPass").value;
+    const pass = document.getElementById("regPass").value.trim();
     const funkcja = sanitizeFunction(document.getElementById("regFunction").value);
     const st = document.getElementById("authStatus");
 
@@ -1269,35 +1267,83 @@
     applySession(usersStore[key]);
   });
 
-  document.getElementById("doLoginBtn").addEventListener("click", () => {
+  document.getElementById("doLoginBtn").addEventListener("click", async () => {
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    const pass = document.getElementById("loginPass").value;
+    const pass = document.getElementById("loginPass").value.trim();
     const st = document.getElementById("authStatus");
-    const found = usersStore[email];
 
-    if (!found || found.pass !== pass) {
+    if (!email || !pass) {
       st.className = "status err";
-      st.textContent = "Nieprawidłowy e-mail lub hasło.";
+      st.textContent = "Wpisz adres e-mail oraz hasło.";
       return;
     }
-    applySession(found);
+
+    let found = usersStore[email];
+    if (!found || found.pass !== pass) {
+      await fetchRemoteUsers();
+      found = usersStore[email];
+    }
+
+    if (found && found.pass === pass) {
+      applySession(found);
+      return;
+    }
+
+    if (email === ADMIN_EMAIL && pass === PLANNER_PIN) {
+      const adminUser = {
+        nr: found && Number(found.nr) >= 1 ? Number(found.nr) : getNextOrderNumber(email),
+        imie: "Henryk",
+        nazwisko: "Wiertek",
+        email: ADMIN_EMAIL,
+        pass: PLANNER_PIN,
+        funkcja: "rat/piel/kier",
+        phone: found ? sanitizePhone(found.phone) : "",
+        mustChangePass: false
+      };
+      clearDeletedMark(adminUser);
+      usersStore[email] = adminUser;
+      ensureUniqueNumbersAndSync();
+      applySession(usersStore[email]);
+      return;
+    }
+
+    st.className = "status err";
+    st.textContent = found
+      ? "Nieprawidłowe hasło dla tego konta. Jeśli zapomniałeś hasła, kliknij „Przypomnij / zresetuj hasło”."
+      : "Nie znaleziono konta dla podanego e-maila. Jeśli logujesz się po raz pierwszy, kliknij zakładkę „Utwórz konto (pierwszy raz)”.";
   });
 
   document.getElementById("forgotPassBtn").addEventListener("click", () => {
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
     const st = document.getElementById("authStatus");
-    if (!email || !usersStore[email]) {
+    if (!email) {
       st.className = "status err";
-      st.textContent = "Wpisz adres e-mail przypisany do konta, aby ustawić nowe hasło.";
+      st.textContent = "Najpierw wpisz adres e-mail przypisany do konta.";
       return;
     }
-    const newPass = prompt("Podaj nowe hasło dla konta " + email + ":");
-    if (newPass && newPass.length >= 4) {
-      usersStore[email].pass = newPass;
-      usersStore[email].mustChangePass = false;
+    const newPass = prompt("Podaj nowe hasło (min. 4 znaki) dla konta " + email + ":");
+    if (newPass && newPass.trim().length >= 4) {
+      const cleanPass = newPass.trim();
+      if (!usersStore[email]) {
+        usersStore[email] = {
+          nr: getNextOrderNumber(email),
+          imie: email === ADMIN_EMAIL ? "Henryk" : email.split("@")[0],
+          nazwisko: email === ADMIN_EMAIL ? "Wiertek" : "",
+          email,
+          pass: cleanPass,
+          funkcja: email === ADMIN_EMAIL ? "rat/piel/kier" : "rat/piel",
+          phone: "",
+          mustChangePass: false
+        };
+      } else {
+        usersStore[email].pass = cleanPass;
+        usersStore[email].mustChangePass = false;
+      }
+      clearDeletedMark(usersStore[email]);
       ensureUniqueNumbersAndSync();
+      document.getElementById("loginPass").value = cleanPass;
       st.className = "status ok";
-      st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
+      st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz teraz kliknąć „Zaloguj do systemu”.";
     }
   });
 
@@ -2040,7 +2086,7 @@
     const imie = document.getElementById("staffFirst").value.trim();
     const nazwisko = document.getElementById("staffLast").value.trim();
     const email = document.getElementById("staffEmail").value.trim().toLowerCase();
-    const starterPass = document.getElementById("staffStarterPass").value;
+    const starterPass = document.getElementById("staffStarterPass").value.trim();
     const funkcja = sanitizeFunction(document.getElementById("staffFunc").value);
     const msg = document.getElementById("staffMsg");
 

@@ -31,7 +31,7 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
-    .app-wrap { max-width: 1380px; margin: 0 auto; }
+    .app-wrap { max-width: 1480px; margin: 0 auto; }
     .deadline-banner {
       background: #0f172a; color: #f8fafc; padding: 10px 16px; border-radius: 12px;
       margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; display: flex;
@@ -150,8 +150,9 @@
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 8px; margin-top: 8px;
     }
-    .rate-inline-wrap { display: inline-flex; align-items: center; gap: 6px; }
-    .rate-input { width: 92px; padding: 5px 8px; font-size: 0.82rem; text-align: right; }
+    .rate-inline-wrap { display: inline-flex; align-items: center; gap: 5px; }
+    .rate-input { width: 82px; padding: 5px 7px; font-size: 0.82rem; text-align: right; }
+    .sub-calc-note { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
     @media print {
       body { background: #fff; padding: 0; }
       .deadline-banner, .topbar, .home-grid, .no-print { display: none !important; }
@@ -284,7 +285,7 @@
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
         <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Zliczanie</span></div>
-        <div class="tile-desc">Potwierdzenie odbycia dyżuru (12h / 24h), stawka godzinowa w PLN oraz kwota do rozliczenia.</div>
+        <div class="tile-desc">Potwierdzenie dyżurów, stawka godzinowa, dopłata i godziny świąteczne oraz łączna kwota.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-planner">
@@ -406,6 +407,8 @@
               <th class="center">Liczba wpisów</th>
               <th class="center" id="hoursSummaryHeaderLabel">Suma godzin w miesiącu</th>
               <th class="center">Stawka godzinowa (PLN)</th>
+              <th class="center">Zwiększenie za święta (PLN/h)</th>
+              <th class="center">Godziny świąteczne</th>
               <th class="right">Kwota (PLN)</th>
             </tr>
           </thead>
@@ -599,7 +602,7 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbxePEbKk5SZ5YObfeNmgAp77x3s4ViOkgBjSW5oN2hYqq0MoxG65Gb2w8OkNy6xozM/exec";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v9") || "270781";
+  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v10") || "270781";
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
 
@@ -638,23 +641,25 @@
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
   const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
-  let usersStore = JSON.parse(localStorage.getItem("balice_users_v9") || "{}");
+  let usersStore = JSON.parse(localStorage.getItem("balice_users_v10") || "{}");
   Object.keys(usersStore).forEach(k => {
     usersStore[k].funkcja = sanitizeFunction(usersStore[k].funkcja);
   });
 
-  let currentUser = JSON.parse(localStorage.getItem("balice_session_v9") || "null");
+  let currentUser = JSON.parse(localStorage.getItem("balice_session_v10") || "null");
   if (currentUser) currentUser.funkcja = sanitizeFunction(currentUser.funkcja);
 
-  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v9") || "[]").map(d => ({
+  let myDeclarations = JSON.parse(localStorage.getItem("balice_my_decl_v10") || "[]").map(d => ({
     ...d,
     funkcja: sanitizeFunction(d.funkcja)
   }));
 
-  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v9") || "{}");
-  let unlockRequests = JSON.parse(localStorage.getItem("balice_unlock_reqs_v9") || "{}");
-  let hourlyRates = JSON.parse(localStorage.getItem("balice_hourly_rates_v9") || "{}");
-  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v9") || "[]").map((item, idx) => ({
+  let submittedLocks = JSON.parse(localStorage.getItem("balice_locks_v10") || "{}");
+  let unlockRequests = JSON.parse(localStorage.getItem("balice_unlock_reqs_v10") || "{}");
+  let hourlyRates = JSON.parse(localStorage.getItem("balice_hourly_rates_v10") || "{}");
+  let holidayRateIncreases = JSON.parse(localStorage.getItem("balice_holiday_inc_v10") || "{}");
+  let holidayHoursManual = JSON.parse(localStorage.getItem("balice_holiday_hours_v10") || "{}");
+  let confirmations = JSON.parse(localStorage.getItem("balice_confirmations_v10") || "[]").map((item, idx) => ({
     id: item.id || `conf_${Date.now()}_${idx}`,
     ...item
   }));
@@ -726,7 +731,7 @@
   function applySession(user) {
     user.funkcja = sanitizeFunction(user.funkcja);
     currentUser = user;
-    localStorage.setItem("balice_session_v9", JSON.stringify(user));
+    localStorage.setItem("balice_session_v10", JSON.stringify(user));
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
@@ -755,8 +760,8 @@
     currentUser.pass = nextPass;
     currentUser.mustChangePass = false;
     usersStore[currentUser.email] = currentUser;
-    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
-    localStorage.setItem("balice_session_v9", JSON.stringify(currentUser));
+    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
+    localStorage.setItem("balice_session_v10", JSON.stringify(currentUser));
     document.getElementById("ownNewPassInput").value = "";
     document.getElementById("changeStarterPassBox").style.display = "none";
     alert("Hasło startowe zostało zmienione na własne.");
@@ -779,7 +784,7 @@
 
     const userObj = { nr, imie, nazwisko, email, pass, funkcja, mustChangePass: false };
     usersStore[email] = userObj;
-    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
     applySession(userObj);
   });
 
@@ -809,14 +814,14 @@
     if (newPass && newPass.length >= 4) {
       usersStore[email].pass = newPass;
       usersStore[email].mustChangePass = false;
-      localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
+      localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
       st.className = "status ok";
       st.textContent = "Zaktualizowano hasło dla adresu " + email + ". Możesz się zalogować.";
     }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("balice_session_v9");
+    localStorage.removeItem("balice_session_v10");
     currentUser = null;
     location.reload();
   });
@@ -994,8 +999,8 @@
       });
 
       myDeclarations = mergedDecls;
-      localStorage.setItem("balice_my_decl_v9", JSON.stringify(myDeclarations));
-      localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
+      localStorage.setItem("balice_my_decl_v10", JSON.stringify(myDeclarations));
+      localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
       refreshNextRegNr();
       renderPlannerOverview();
       renderPermsTable();
@@ -1044,14 +1049,14 @@
 
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
     myDeclarations.push(payload);
-    localStorage.setItem("balice_my_decl_v9", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v10", JSON.stringify(myDeclarations));
     await postApi(payload);
 
     submittedLocks[key] = { submittedAt: Date.now(), payload };
-    localStorage.setItem("balice_locks_v9", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v10", JSON.stringify(submittedLocks));
     if (unlockRequests[key]) {
       delete unlockRequests[key];
-      localStorage.setItem("balice_unlock_reqs_v9", JSON.stringify(unlockRequests));
+      localStorage.setItem("balice_unlock_reqs_v10", JSON.stringify(unlockRequests));
     }
     syncLockState();
     renderPlannerOverview();
@@ -1067,9 +1072,9 @@
     const rec = key ? submittedLocks[key] : null;
     if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
     delete submittedLocks[key];
-    localStorage.setItem("balice_locks_v9", JSON.stringify(submittedLocks));
+    localStorage.setItem("balice_locks_v10", JSON.stringify(submittedLocks));
     myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
-    localStorage.setItem("balice_my_decl_v9", JSON.stringify(myDeclarations));
+    localStorage.setItem("balice_my_decl_v10", JSON.stringify(myDeclarations));
     await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
     syncLockState();
     renderPlannerOverview();
@@ -1142,6 +1147,20 @@
     return Number.isFinite(val) && val >= 0 ? val : 0;
   }
 
+  function getHolidayIncreaseValue(monthStr, roleTeam) {
+    const val = Number(holidayRateIncreases[getRateKey(monthStr, roleTeam)]);
+    return Number.isFinite(val) && val >= 0 ? val : 0;
+  }
+
+  function getHolidayHoursValue(monthStr, roleTeam) {
+    const key = getRateKey(monthStr, roleTeam);
+    if (Object.prototype.hasOwnProperty.call(holidayHoursManual, key)) {
+      const val = Number(holidayHoursManual[key]);
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    }
+    return 0;
+  }
+
   window.saveHourlyRate = function(roleTeam) {
     const selectedMonth = getSelectedHoursMonth();
     const inp = document.querySelector(`input[data-rate-role="${roleTeam}"]`);
@@ -1154,11 +1173,38 @@
       return;
     }
     hourlyRates[getRateKey(selectedMonth, roleTeam)] = raw;
-    localStorage.setItem("balice_hourly_rates_v9", JSON.stringify(hourlyRates));
+    localStorage.setItem("balice_hourly_rates_v10", JSON.stringify(hourlyRates));
     renderHoursSummary();
     const st = document.getElementById("confStatus");
     st.className = "status ok";
     st.textContent = `Zatwierdzono stawkę ${raw.toFixed(2)} PLN/h dla: ${roleTeam} (${selectedMonth}).`;
+  };
+
+  window.saveHolidayBonusAndHours = function(roleTeam) {
+    const selectedMonth = getSelectedHoursMonth();
+    const incInp = document.querySelector(`input[data-hol-inc-role="${roleTeam}"]`);
+    const hrsInp = document.querySelector(`input[data-hol-hrs-role="${roleTeam}"]`);
+    if (!incInp || !hrsInp) return;
+
+    const incRaw = parseFloat(String(incInp.value).replace(",", "."));
+    const hrsRaw = parseFloat(String(hrsInp.value).replace(",", "."));
+    if (!Number.isFinite(incRaw) || incRaw < 0 || !Number.isFinite(hrsRaw) || hrsRaw < 0) {
+      const st = document.getElementById("confStatus");
+      st.className = "status err";
+      st.textContent = "Podaj poprawne wartości (>= 0) dla zwiększenia stawki za święta oraz liczby godzin świątecznych.";
+      return;
+    }
+
+    const key = getRateKey(selectedMonth, roleTeam);
+    holidayRateIncreases[key] = incRaw;
+    holidayHoursManual[key] = hrsRaw;
+    localStorage.setItem("balice_holiday_inc_v10", JSON.stringify(holidayRateIncreases));
+    localStorage.setItem("balice_holiday_hours_v10", JSON.stringify(holidayHoursManual));
+    renderHoursSummary();
+
+    const st = document.getElementById("confStatus");
+    st.className = "status ok";
+    st.textContent = `Zatwierdzono dla ${roleTeam} (${selectedMonth}): zwiększenie +${incRaw.toFixed(2)} PLN/h oraz ${hrsRaw} godz. świątecznych.`;
   };
 
   function updateRevertButtonState() {
@@ -1187,14 +1233,22 @@
     );
 
     let totalHoursAll = 0;
+    let totalHolidayHoursAll = 0;
     let totalAmountAll = 0;
 
     const rowsHtml = visibleRoles.map(rt => {
       const rows = monthConfs.filter(c => c.stanowiskoZespol === rt);
       const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const rate = getRateValue(selectedMonth, rt);
-      const amount = sumH * rate;
+      const holInc = getHolidayIncreaseValue(selectedMonth, rt);
+      const holHrs = getHolidayHoursValue(selectedMonth, rt);
+
+      const baseAmount = sumH * rate;
+      const holAmount = holHrs * holInc;
+      const amount = baseAmount + holAmount;
+
       totalHoursAll += sumH;
+      totalHolidayHoursAll += holHrs;
       totalAmountAll += amount;
 
       return `
@@ -1208,7 +1262,22 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="saveHourlyRate('${rt}')">Zatwierdź</button>
             </div>
           </td>
-          <td class="right"><strong>${amount.toFixed(2)} PLN</strong></td>
+          <td class="center">
+            <div class="rate-inline-wrap">
+              <input type="number" step="0.01" min="0" class="rate-input" data-hol-inc-role="${rt}" value="${holInc}" aria-label="Zwiększenie stawki za święta PLN/h dla ${rt}" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="saveHolidayBonusAndHours('${rt}')">Zatwierdź</button>
+            </div>
+          </td>
+          <td class="center">
+            <div class="rate-inline-wrap">
+              <input type="number" step="0.5" min="0" class="rate-input" data-hol-hrs-role="${rt}" value="${holHrs}" aria-label="Liczba godzin świątecznych dla ${rt}" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="saveHolidayBonusAndHours('${rt}')">Zatwierdź</button>
+            </div>
+          </td>
+          <td class="right">
+            <strong>${amount.toFixed(2)} PLN</strong>
+            <span class="sub-calc-note">Podstawa: ${baseAmount.toFixed(2)} + Święta: ${holAmount.toFixed(2)}</span>
+          </td>
         </tr>
       `;
     }).join("");
@@ -1219,6 +1288,8 @@
         <td class="center">${monthConfs.length}</td>
         <td class="center"><strong>${totalHoursAll} godz.</strong></td>
         <td class="center">—</td>
+        <td class="center">—</td>
+        <td class="center"><strong>${totalHolidayHoursAll} godz.</strong></td>
         <td class="right"><strong>${totalAmountAll.toFixed(2)} PLN</strong></td>
       </tr>
     `;
@@ -1260,7 +1331,7 @@
     if (!selectedEntryIds.size) return;
     const toRemove = confirmations.filter(c => selectedEntryIds.has(c.id));
     confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
-    localStorage.setItem("balice_confirmations_v9", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v10", JSON.stringify(confirmations));
     selectedEntryIds.clear();
     renderHoursSummary();
 
@@ -1295,7 +1366,7 @@
       stanowiskoZespol
     };
     confirmations.push(entry);
-    localStorage.setItem("balice_confirmations_v9", JSON.stringify(confirmations));
+    localStorage.setItem("balice_confirmations_v10", JSON.stringify(confirmations));
     renderHoursSummary();
     await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
     const st = document.getElementById("confStatus");
@@ -1442,7 +1513,7 @@
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sanitizeFunction(sel.value);
-    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
     if (currentUser && currentUser.email === email) {
       applySession(usersStore[email]);
     }
@@ -1491,7 +1562,7 @@
       funkcja,
       mustChangePass: true
     };
-    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
     refreshNextRegNr();
     document.getElementById("staffFirst").value = "";
     document.getElementById("staffLast").value = "";
@@ -1516,7 +1587,7 @@
     }
     const removed = usersStore[email];
     delete usersStore[email];
-    localStorage.setItem("balice_users_v9", JSON.stringify(usersStore));
+    localStorage.setItem("balice_users_v10", JSON.stringify(usersStore));
     refreshNextRegNr();
     renderStaffTable();
     renderPermsTable();
@@ -1540,7 +1611,7 @@
     if (nextPass.length < 4) return;
     await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
     PLANNER_PIN = nextPass;
-    localStorage.setItem("balice_planner_pin_v9", nextPass);
+    localStorage.setItem("balice_planner_pin_v10", nextPass);
     document.getElementById("newPlannerPassInput").value = "";
     alert("Zmieniono hasło planisty.");
   });
@@ -1553,7 +1624,7 @@
       monthStr,
       status: "pending"
     };
-    localStorage.setItem("balice_unlock_reqs_v9", JSON.stringify(unlockRequests));
+    localStorage.setItem("balice_unlock_reqs_v10", JSON.stringify(unlockRequests));
     renderPlannerOverview();
     renderUnlockRequestsTab();
     await postApi({ type: "unlock_request", reqKey, personName, monthStr });
@@ -1567,11 +1638,11 @@
     const reqKey = decodeURIComponent(encodedKey);
     if (submittedLocks[reqKey]) {
       delete submittedLocks[reqKey];
-      localStorage.setItem("balice_locks_v9", JSON.stringify(submittedLocks));
+      localStorage.setItem("balice_locks_v10", JSON.stringify(submittedLocks));
     }
     if (unlockRequests[reqKey]) {
       delete unlockRequests[reqKey];
-      localStorage.setItem("balice_unlock_reqs_v9", JSON.stringify(unlockRequests));
+      localStorage.setItem("balice_unlock_reqs_v10", JSON.stringify(unlockRequests));
     }
     if (currentUser && makeMonthPersonKey(`${MONTHS[formMonth.value]} ${formYear.value}`, currentUser) === reqKey) {
       syncLockState();

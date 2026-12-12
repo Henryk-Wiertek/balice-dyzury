@@ -215,11 +215,11 @@
       .calendar-weekdays { display: none; }
     }
     .cal-empty {
-      min-height: 92px; border-radius: 10px; background: var(--soft-bg);
+      min-height: 78px; border-radius: 10px; background: var(--soft-bg);
       border: 1px dashed var(--border); opacity: 0.5;
     }
     .cal-day-btn {
-      min-height: 96px; width: 100%; padding: 6px 8px; border-radius: 10px;
+      min-height: 82px; width: 100%; padding: 6px 8px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--card); color: var(--text);
       cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
       align-items: flex-start; text-align: left; transition: all 0.14s ease; gap: 4px;
@@ -259,27 +259,19 @@
       background: #16a34a; color: #fff;
     }
     .cal-day-sub { font-size: 0.7rem; line-height: 1.2; font-weight: 600; opacity: 0.92; word-break: break-word; }
-    .cal-satire-box {
+    .cal-holiday-name {
       width: 100%;
-      margin-top: 2px;
-      padding: 4px 6px;
-      border-radius: 7px;
-      background: rgba(254, 243, 199, 0.85);
-      border: 1px dashed #e11d48;
-      color: #881337;
-      font-size: 0.68rem;
-      line-height: 1.22;
-      font-weight: 600;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: rgba(225, 29, 72, 0.14);
+      color: #9f1239;
+      font-size: 0.7rem;
+      font-weight: 800;
+      line-height: 1.2;
     }
-    body.dark-mode .cal-satire-box {
-      background: rgba(136, 19, 55, 0.35);
-      border-color: #fb7185;
+    body.dark-mode .cal-holiday-name {
+      background: rgba(251, 113, 133, 0.22);
       color: #ffe4e6;
-    }
-    .cal-satire-joke {
-      display: block;
-      margin-top: 2px;
-      font-style: italic;
     }
     .holiday-month-banner {
       margin-top: 10px;
@@ -342,6 +334,14 @@
     .badge-k { background: var(--ok); color: var(--ok-text); }
     .badge-req { background: var(--warn); color: var(--warn-text); }
     .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--soft-bg); margin-top: 12px; }
+    .confirm-delete-box {
+      border: 2px solid #dc2626;
+      background: var(--err);
+      color: var(--err-text);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
     .starter-pass-box {
       border: 2px solid #f59e0b; background: var(--warn); color: var(--warn-text); border-radius: 12px;
       padding: 14px; margin-bottom: 14px;
@@ -357,8 +357,7 @@
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 8px; margin-top: 8px;
     }
-    .rate-inline-wrap { display: inline-flex; align-items: center; gap: 5px; }
-    .rate-input { width: 82px; padding: 5px 7px; font-size: 0.82rem; text-align: right; }
+    .rate-input { width: 88px; padding: 5px 7px; font-size: 0.82rem; text-align: right; }
     .sub-calc-note { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
     .roster-compact th, .roster-compact td { padding: 3px 4px !important; font-size: 0.72rem !important; line-height: 1.15; }
     .roster-cell-input {
@@ -533,7 +532,7 @@
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
         <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Kalendarz</span></div>
-        <div class="tile-desc">Dni wolne ustawowo + sentencje 😂, zaznaczanie wielu dni, szybki wybór stanowiska i godzin (12h/24h).</div>
+        <div class="tile-desc">Dni ustawowo wolne, automatyczne godziny świąteczne, stawki początkowe i jeden przycisk „Zatwierdź stawki”.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
@@ -553,7 +552,7 @@
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-staff" style="display:none;">
         <div class="tile-title"><span>7. Dodaj/usuń pracownika</span><span class="badge badge-k">Planista</span></div>
-        <div class="tile-desc">Dodawanie z hasłem startowym, zaproszenia e-mail oraz trwałe usuwanie pracowników.</div>
+        <div class="tile-desc">Dodawanie z hasłem startowym, zaproszenia e-mail oraz zaznaczanie i usuwanie pracowników z hasłem.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-requests" style="display:none;">
@@ -642,7 +641,7 @@
           <strong>Kalendarz miesiąca — zaznacz jeden lub kilka dni (kliknięciem lub przeciągnięciem)</strong>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-outline btn-sm" id="clearSelectedDaysBtn">Wyczyść zaznaczone dni</button>
-            <span style="font-size:0.8rem; color:var(--muted);">Zielone = potwierdzone • Czerwona ramka = święto ustawowe (😂)</span>
+            <span style="font-size:0.8rem; color:var(--muted);">Zielone = potwierdzone • Czerwona ramka = dzień ustawowo wolny</span>
           </div>
         </div>
         <div id="monthHolidaysSummaryBox" class="holiday-month-banner" style="display:none;"></div>
@@ -698,6 +697,10 @@
           </thead>
           <tbody id="hoursSummaryBody"></tbody>
         </table>
+      </div>
+
+      <div style="margin-top:10px; display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn btn-accent" id="approveAllRatesBtn">✓ Zatwierdź stawki</button>
       </div>
 
       <div class="box" style="margin-top:14px;">
@@ -838,7 +841,6 @@
               <button type="button" class="btn btn-accent" id="addStaffBtn">+ Dodaj pracownika</button>
             </div>
           </div>
-          <div id="staffMsg" class="status"></div>
         </div>
 
         <div class="box no-print">
@@ -857,16 +859,41 @@
           <table>
             <thead>
               <tr>
+                <th class="center">Wybierz</th>
                 <th>Nr</th>
                 <th>Imię i nazwisko</th>
                 <th>E-mail</th>
                 <th>Funkcja</th>
-                <th class="center">Akcja</th>
               </tr>
             </thead>
             <tbody id="staffListBody"></tbody>
           </table>
         </div>
+
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-danger" id="openDeleteSelectedStaffBtn" disabled>Usuń zaznaczonych pracowników</button>
+          <button type="button" class="btn btn-outline btn-sm" id="clearStaffSelectionBtn">Odznacz wszystkich</button>
+        </div>
+
+        <div id="deleteStaffConfirmBox" class="confirm-delete-box" style="display:none;">
+          <div style="font-weight:800; font-size:0.95rem; margin-bottom:8px;">
+            Czy na pewno chcesz usunąć zaznaczonych pracowników?
+          </div>
+          <div id="deleteStaffSelectedSummary" style="font-size:0.84rem; margin-bottom:10px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button type="button" class="btn btn-danger" id="confirmDeleteYesBtn">Tak</button>
+            <button type="button" class="btn btn-outline" id="confirmDeleteNoBtn">Nie</button>
+          </div>
+          <div id="deleteStaffPinStep" style="display:none; max-width:440px;">
+            <label class="field-label" for="deleteStaffPlannerPinInput">Wpisz hasło Planisty / Administratora, aby potwierdzić usunięcie:</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="password" id="deleteStaffPlannerPinInput" placeholder="Hasło Planisty / Administratora" style="flex:1;" />
+              <button type="button" class="btn btn-danger" id="executeDeleteWithPinBtn">Potwierdź i usuń</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="staffMsg" class="status"></div>
       </div>
     </section>
 
@@ -933,15 +960,14 @@
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
 
-  const HOLIDAY_SATIRES = [
-    "Wszyscy świętują, a my sprawdzamy, czy syrena nadal działa.",
-    "Dzień wolny ustawowo: w kalendarzu czerwono, w dyżurce standardowo.",
-    "Święto państwowe: w bazie i na dyżurze czas płynie według własnych praw fizyki.",
-    "Ustawa mówi „wolne”, a grafik mówi „ktoś musi pilnować porządku”.",
-    "Dzień wolny dla reszty świata — dla nas dodatkowa okazja do przetestowania cierpliwości.",
-    "Święto w kalendarzu: kawa smakuje tak samo, tylko koledzy częściej dzwonią z życzeniami.",
-    "Wolne ustawowe w toku: szanse na spokojny dyżur rosną odwrotnie proporcjonalnie do liczby wolnych dni."
-  ];
+  const DEFAULT_ROLE_RATES = {
+    "Ratownik P": 60,
+    "Kierowca P": 58,
+    "Ratownik S": 56,
+    "Kierowca S": 56,
+    "Lekarz": 0
+  };
+  const DEFAULT_HOLIDAY_RATE_INCREASE = 15;
 
   function safeJsonParse(key, fallback) {
     try {
@@ -1053,7 +1079,6 @@
     const items = [
       { offset: 0, name: "Wielkanoc" },
       { offset: 1, name: "Poniedziałek Wielkanocny" },
-      { offset: 49, name: "Zielone Świątki" },
       { offset: 60, name: "Boże Ciało" }
     ];
     const map = new Map();
@@ -1066,15 +1091,30 @@
 
   const FIXED_HOLIDAY_NAMES = {
     "01-01": "Nowy Rok",
-    "01-06": "Trzech Króli",
+    "01-06": "Święto Trzech Króli",
     "05-01": "Święto Pracy",
     "05-03": "Święto Konstytucji 3 Maja",
-    "08-15": "Wniebowzięcie NMP / Święto WP",
+    "08-15": "Wniebowzięcie NMP",
     "11-01": "Wszystkich Świętych",
     "11-11": "Narodowe Święto Niepodległości",
-    "12-25": "Boże Narodzenie (1. dzień)",
-    "12-26": "Boże Narodzenie (2. dzień)"
+    "12-24": "Wigilia",
+    "12-25": "Boże Narodzenie",
+    "12-26": "Boże Narodzenie",
+    "12-31": "Sylwester"
   };
+
+  const BONUS_RATE_HOLIDAY_NAMES = new Set([
+    "Nowy Rok",
+    "Święto Trzech Króli",
+    "Wielkanoc",
+    "Poniedziałek Wielkanocny",
+    "Święto Pracy",
+    "Święto Konstytucji 3 Maja",
+    "Boże Ciało",
+    "Wigilia",
+    "Boże Narodzenie",
+    "Sylwester"
+  ]);
 
   function getHolidayName(year, mIdx, day) {
     const mmdd = `${String(mIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -1083,9 +1123,33 @@
     return movable.get(mmdd) || "";
   }
 
-  function getHolidaySatire(year, mIdx, day) {
-    const seed = year * 372 + (mIdx + 1) * 31 + day;
-    return HOLIDAY_SATIRES[Math.abs(seed) % HOLIDAY_SATIRES.length];
+  function isBonusRateHoliday(year, mIdx, day) {
+    const hName = getHolidayName(year, mIdx, day);
+    return Boolean(hName && BONUS_RATE_HOLIDAY_NAMES.has(hName));
+  }
+
+  function calcHolidayHoursForEntry(year, mIdx, day, sysMode, rangeStr, hoursCount) {
+    const h = Number(hoursCount) || 0;
+    if (h <= 0) return 0;
+
+    if (sysMode === "24") {
+      return isBonusRateHoliday(year, mIdx, day) ? h : 0;
+    }
+
+    if (rangeStr === "7:00-19:00") {
+      return isBonusRateHoliday(year, mIdx, day) ? h : 0;
+    }
+
+    if (rangeStr === "19:00-7:00") {
+      const startHol = isBonusRateHoliday(year, mIdx, day);
+      const nextDt = new Date(year, mIdx, day + 1);
+      const endHol = isBonusRateHoliday(nextDt.getFullYear(), nextDt.getMonth(), nextDt.getDate());
+      if (startHol && endHol) return h;
+      if (startHol || endHol) return Math.round((h / 2) * 100) / 100;
+      return 0;
+    }
+
+    return isBonusRateHoliday(year, mIdx, day) ? h : 0;
   }
 
   let deletedStaffStore = safeJsonParse("balice_deleted_staff_v13", {});
@@ -1138,7 +1202,6 @@
   let unlockRequests = safeJsonParse("balice_unlock_reqs_v13", {});
   let hourlyRates = safeJsonParse("balice_hourly_rates_v13", {});
   let holidayRateIncreases = safeJsonParse("balice_holiday_inc_v13", {});
-  let holidayHoursManual = safeJsonParse("balice_holiday_hours_v13", {});
   let confirmations = safeJsonParse("balice_confirmations_v13", []).map((item, idx) => ({
     id: item.id || `conf_${Date.now()}_${idx}`,
     userKey: item.userKey || "",
@@ -1153,6 +1216,7 @@
   let isDraggingCalendar = false;
   let dragTargetSelectState = true;
   let selectedRoleChips = new Set();
+  let selectedStaffKeysForDelete = new Set();
   let isPlannerAuth = false;
   let undoTimer = null;
 
@@ -1328,7 +1392,6 @@
     "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"
   ];
   const WEEKDAYS_FULL = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
-  const FIXED_PL_HOLIDAYS = new Set(["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"]);
 
   const now = new Date();
   const curM = now.getMonth();
@@ -1781,10 +1844,6 @@
     msg.textContent = `Zapisano numer telefonu (${cleanPhone || "brak"}) dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`;
   };
 
-  function isHoliday(y, mIdx, d) {
-    return Boolean(getHolidayName(y, mIdx, d));
-  }
-
   function makeMonthPersonKey(monthStr, user) {
     const ident = (user.email || `${user.imie}_${user.nazwisko}`).toLowerCase();
     return `${monthStr}__${ident}`;
@@ -1877,60 +1936,38 @@
   }
 
   function getRateValue(monthStr, roleTeam) {
-    const val = Number(hourlyRates[getRateKey(monthStr, roleTeam)]);
-    return Number.isFinite(val) && val >= 0 ? val : 0;
+    const key = getRateKey(monthStr, roleTeam);
+    if (hourlyRates[key] !== undefined) {
+      const val = Number(hourlyRates[key]);
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    }
+    return DEFAULT_ROLE_RATES[roleTeam] !== undefined ? DEFAULT_ROLE_RATES[roleTeam] : 0;
   }
 
   function getHolidayIncreaseValue(monthStr, roleTeam) {
-    const val = Number(holidayRateIncreases[getRateKey(monthStr, roleTeam)]);
-    return Number.isFinite(val) && val >= 0 ? val : 0;
+    const key = getRateKey(monthStr, roleTeam);
+    if (holidayRateIncreases[key] !== undefined) {
+      const val = Number(holidayRateIncreases[key]);
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    }
+    return DEFAULT_HOLIDAY_RATE_INCREASE;
   }
 
-  function getHolidayHoursValue(monthStr, roleTeam) {
-    const val = Number(holidayHoursManual[getRateKey(monthStr, roleTeam)]);
-    return Number.isFinite(val) && val >= 0 ? val : 0;
+  function getEntryHolidayHours(entry, selectedMonth) {
+    if (entry.godzinySwiateczne !== undefined) {
+      const stored = Number(entry.godzinySwiateczne);
+      if (Number.isFinite(stored) && stored >= 0) return stored;
+    }
+    const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
+    return calcHolidayHoursForEntry(
+      yVal,
+      mIdx,
+      Number(entry.dzien),
+      entry.systemGodzin || (Number(entry.godzinLiczba) === 24 ? "24" : "12"),
+      entry.godziny || "",
+      entry.godzinLiczba || 0
+    );
   }
-
-  window.saveHourlyRate = function(roleTeam) {
-    const selectedMonth = getSelectedHoursMonth();
-    const inp = document.querySelector(`input[data-rate-role="${roleTeam}"]`);
-    if (!inp) return;
-    const raw = parseFloat(String(inp.value).replace(",", "."));
-    const st = document.getElementById("confStatus");
-    if (!Number.isFinite(raw) || raw < 0) {
-      st.className = "status err";
-      st.textContent = "Podaj poprawną stawkę godzinową w PLN (liczba >= 0).";
-      return;
-    }
-    hourlyRates[getRateKey(selectedMonth, roleTeam)] = raw;
-    localStorage.setItem("balice_hourly_rates_v13", JSON.stringify(hourlyRates));
-    renderHoursSummary();
-    st.className = "status ok";
-    st.textContent = `Zatwierdzono stawkę ${raw.toFixed(2)} PLN/h dla: ${roleTeam} (${selectedMonth}).`;
-  };
-
-  window.saveHolidayBonusAndHours = function(roleTeam) {
-    const selectedMonth = getSelectedHoursMonth();
-    const incInp = document.querySelector(`input[data-hol-inc-role="${roleTeam}"]`);
-    const hrsInp = document.querySelector(`input[data-hol-hrs-role="${roleTeam}"]`);
-    if (!incInp || !hrsInp) return;
-    const incRaw = parseFloat(String(incInp.value).replace(",", "."));
-    const hrsRaw = parseFloat(String(hrsInp.value).replace(",", "."));
-    const st = document.getElementById("confStatus");
-    if (!Number.isFinite(incRaw) || incRaw < 0 || !Number.isFinite(hrsRaw) || hrsRaw < 0) {
-      st.className = "status err";
-      st.textContent = "Podaj poprawne wartości (>= 0) dla zwiększenia stawki za święta oraz liczby godzin świątecznych.";
-      return;
-    }
-    const key = getRateKey(selectedMonth, roleTeam);
-    holidayRateIncreases[key] = incRaw;
-    holidayHoursManual[key] = hrsRaw;
-    localStorage.setItem("balice_holiday_inc_v13", JSON.stringify(holidayRateIncreases));
-    localStorage.setItem("balice_holiday_hours_v13", JSON.stringify(holidayHoursManual));
-    renderHoursSummary();
-    st.className = "status ok";
-    st.textContent = `Zatwierdzono dla ${roleTeam} (${selectedMonth}): zwiększenie +${incRaw.toFixed(2)} PLN/h oraz ${hrsRaw} godz. świątecznych.`;
-  };
 
   function updateRevertButtonState() {
     const btn = document.getElementById("revertSelectedEntryBtn");
@@ -2005,7 +2042,11 @@
     for (let d = 1; d <= daysInMonth; d++) {
       const hName = getHolidayName(yVal, mIdx, d);
       if (hName) {
-        holidaysInMonth.push({ day: d, name: hName, joke: getHolidaySatire(yVal, mIdx, d) });
+        holidaysInMonth.push({
+          day: d,
+          name: hName,
+          hasBonus: BONUS_RATE_HOLIDAY_NAMES.has(hName)
+        });
       }
     }
 
@@ -2014,8 +2055,10 @@
       if (holidaysInMonth.length) {
         summaryBox.style.display = "block";
         summaryBox.innerHTML =
-          `<strong>📅 Dni wolne ustawowo w miesiącu (${escapeHtml(selectedMonth)}):</strong> ` +
-          holidaysInMonth.map(h => `<strong>${String(h.day).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}</strong> — ${escapeHtml(h.name)}`).join(" • ");
+          `<strong>📅 Dni ustawowo wolne w miesiącu (${escapeHtml(selectedMonth)}):</strong> ` +
+          holidaysInMonth.map(h =>
+            `<strong>${String(h.day).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}</strong> — ${escapeHtml(h.name)}${h.hasBonus ? " <em>(dodatek świąteczny)</em>" : ""}`
+          ).join(" • ");
       } else {
         summaryBox.style.display = "none";
         summaryBox.innerHTML = "";
@@ -2035,7 +2078,6 @@
       const isWk = dow === 0 || dow === 6;
       const holName = getHolidayName(yVal, mIdx, d);
       const isHol = Boolean(holName);
-      const satireTxt = isHol ? getHolidaySatire(yVal, mIdx, d) : "";
       const dayEntries = monthConfs.filter(c => Number(c.dzien) === d);
       const totalDayH = dayEntries.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const hasDuty = dayEntries.length > 0;
@@ -2057,13 +2099,8 @@
         </span>
       `;
 
-      const satireHtml = isHol
-        ? `
-          <div class="cal-satire-box" title="${escapeHtml(holName + ": " + satireTxt)}">
-            <div><strong>😂 ${escapeHtml(holName)}</strong></div>
-            <span class="cal-satire-joke">${escapeHtml(satireTxt)}</span>
-          </div>
-        `
+      const holNameHtml = isHol
+        ? `<div class="cal-holiday-name">${escapeHtml(holName)}</div>`
         : "";
 
       html += `
@@ -2072,8 +2109,8 @@
             <span>${d} <span style="font-size:0.7rem;font-weight:600;opacity:0.75;">(${WEEKDAYS_FULL[dow].slice(0, 2)})</span></span>
             ${badgesHtml}
           </div>
+          ${holNameHtml}
           <div class="cal-day-sub">${hasDuty ? escapeHtml(shortRoles) : (isWk ? "Weekend" : "")}</div>
-          ${satireHtml}
         </button>
       `;
     }
@@ -2123,7 +2160,7 @@
       const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const rate = getRateValue(selectedMonth, rt);
       const holInc = getHolidayIncreaseValue(selectedMonth, rt);
-      const holHrs = getHolidayHoursValue(selectedMonth, rt);
+      const holHrs = rows.reduce((acc, r) => acc + getEntryHolidayHours(r, selectedMonth), 0);
       const baseAmount = sumH * rate;
       const holAmount = holHrs * holInc;
       const amount = baseAmount + holAmount;
@@ -2138,23 +2175,12 @@
           <td class="center">${rows.length}</td>
           <td class="center"><strong>${sumH} godz.</strong></td>
           <td class="center">
-            <div class="rate-inline-wrap">
-              <input type="number" step="0.01" min="0" class="rate-input" data-rate-role="${escapeHtml(rt)}" value="${rate}" />
-              <button type="button" class="btn btn-outline btn-sm" onclick="saveHourlyRate('${escapeHtml(rt)}')">Zatwierdź</button>
-            </div>
+            <input type="number" step="0.01" min="0" class="rate-input" data-rate-role="${escapeHtml(rt)}" value="${rate}" />
           </td>
           <td class="center">
-            <div class="rate-inline-wrap">
-              <input type="number" step="0.01" min="0" class="rate-input" data-hol-inc-role="${escapeHtml(rt)}" value="${holInc}" />
-              <button type="button" class="btn btn-outline btn-sm" onclick="saveHolidayBonusAndHours('${escapeHtml(rt)}')">Zatwierdź</button>
-            </div>
+            <input type="number" step="0.01" min="0" class="rate-input" data-hol-inc-role="${escapeHtml(rt)}" value="${holInc}" />
           </td>
-          <td class="center">
-            <div class="rate-inline-wrap">
-              <input type="number" step="0.5" min="0" class="rate-input" data-hol-hrs-role="${escapeHtml(rt)}" value="${holHrs}" />
-              <button type="button" class="btn btn-outline btn-sm" onclick="saveHolidayBonusAndHours('${escapeHtml(rt)}')">Zatwierdź</button>
-            </div>
-          </td>
+          <td class="center"><strong>${holHrs} godz.</strong></td>
           <td class="right">
             <strong>${amount.toFixed(2)} PLN</strong>
             <span class="sub-calc-note">Podstawa: ${baseAmount.toFixed(2)} + Święta: ${holAmount.toFixed(2)}</span>
@@ -2183,10 +2209,11 @@
     } else {
       entriesBox.innerHTML = monthConfs.map(c => {
         const checked = selectedEntryIds.has(c.id);
+        const holH = getEntryHolidayHours(c, selectedMonth);
         return `
           <label class="entry-item ${checked ? "checked" : ""}">
             <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleEntrySelection('${escapeHtml(c.id)}')" />
-            <span>Dzień ${escapeHtml(c.dzien)}: ${escapeHtml(c.godziny)} (${escapeHtml(c.godzinLiczba)}h) • ${escapeHtml(c.stanowiskoZespol)}</span>
+            <span>Dzień ${escapeHtml(c.dzien)}: ${escapeHtml(c.godziny)} (${escapeHtml(c.godzinLiczba)}h${holH > 0 ? `, w tym ${holH}h świąteczne` : ""}) • ${escapeHtml(c.stanowiskoZespol)}</span>
           </label>
         `;
       }).join("");
@@ -2272,63 +2299,55 @@
     msg.textContent = `Zapisano funkcję "${usersStore[email].funkcja}" dla #${usersStore[email].nr} ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
   };
 
+  function updateStaffDeleteActionState() {
+    const openBtn = document.getElementById("openDeleteSelectedStaffBtn");
+    const count = selectedStaffKeysForDelete.size;
+    if (openBtn) {
+      openBtn.disabled = count === 0;
+      openBtn.textContent = count > 0
+        ? `Usuń zaznaczonych pracowników (${count})`
+        : "Usuń zaznaczonych pracowników";
+    }
+    if (count === 0) {
+      document.getElementById("deleteStaffConfirmBox").style.display = "none";
+      document.getElementById("deleteStaffPinStep").style.display = "none";
+    }
+  }
+
+  window.toggleStaffDeleteSelection = function(encodedKey, checked) {
+    const key = decodeURIComponent(encodedKey);
+    if (checked) selectedStaffKeysForDelete.add(key);
+    else selectedStaffKeysForDelete.delete(key);
+    updateStaffDeleteActionState();
+  };
+
   function renderStaffTable() {
     ensureUniqueNumbersAndSync();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
+    const validKeys = new Set(list.map(u => getUserIdentityKey(u)));
+    Array.from(selectedStaffKeysForDelete).forEach(k => {
+      if (!validKeys.has(k)) selectedStaffKeysForDelete.delete(k);
+    });
+
     const body = document.getElementById("staffListBody");
-    body.innerHTML = list.map(u => `
-      <tr>
-        <td class="center"><strong>${escapeHtml(u.nr)}</strong></td>
-        <td><strong>${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}</strong></td>
-        <td>${escapeHtml(u.email)}</td>
-        <td>${escapeHtml(sanitizeFunction(u.funkcja))}</td>
-        <td class="center">
-          <button type="button" class="btn btn-danger" onclick="deleteStaffUser('${encodeURIComponent(getUserIdentityKey(u))}')">Usuń</button>
-        </td>
-      </tr>
-    `).join("") || `<tr><td colspan="5" class="center">Brak pracowników na liście.</td></tr>`;
+    body.innerHTML = list.map(u => {
+      const key = getUserIdentityKey(u);
+      const isChecked = selectedStaffKeysForDelete.has(key);
+      return `
+        <tr>
+          <td class="center">
+            <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleStaffDeleteSelection('${encodeURIComponent(key)}', this.checked)" />
+          </td>
+          <td class="center"><strong>${escapeHtml(u.nr)}</strong></td>
+          <td><strong>${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}</strong></td>
+          <td>${escapeHtml(u.email)}</td>
+          <td>${escapeHtml(sanitizeFunction(u.funkcja))}</td>
+        </tr>
+      `;
+    }).join("") || `<tr><td colspan="5" class="center">Brak pracowników na liście.</td></tr>`;
+
+    updateStaffDeleteActionState();
   }
-
-  window.deleteStaffUser = async function(encodedKey) {
-    if (!isPlannerAuth) return;
-    const key = decodeURIComponent(encodedKey);
-    const removed = usersStore[key] || Object.values(usersStore).find(u => getUserIdentityKey(u) === key);
-    if (!removed) return;
-    if (isAdminEmail(removed.email)) {
-      const msg = document.getElementById("staffMsg");
-      msg.className = "status err";
-      msg.textContent = "Nie można usunąć konta Planisty / Administratora.";
-      return;
-    }
-
-    const freedNr = removed.nr;
-    markPermanentlyDeleted(removed);
-
-    Object.keys(usersStore).forEach(k => {
-      if (k === key || isPermanentlyDeleted(usersStore[k])) delete usersStore[k];
-    });
-    myDeclarations = myDeclarations.filter(d => !isPermanentlyDeleted(d));
-    localStorage.setItem("balice_my_decl_v13", JSON.stringify(myDeclarations));
-
-    Object.keys(submittedLocks).forEach(lKey => {
-      const rec = submittedLocks[lKey];
-      if (rec && rec.payload && isPermanentlyDeleted(rec.payload)) delete submittedLocks[lKey];
-    });
-    localStorage.setItem("balice_locks_v13", JSON.stringify(submittedLocks));
-
-    ensureUniqueNumbersAndSync();
-    await postApi({ type: "staff_delete", pin: PLANNER_PIN, nr: freedNr, email: removed.email, imie: removed.imie, nazwisko: removed.nazwisko });
-
-    refreshNextRegNr();
-    renderStaffTable();
-    renderPermsTable();
-    renderPhoneListTable();
-    renderPlannerOverview();
-
-    const msg = document.getElementById("staffMsg");
-    msg.className = "status warn";
-    msg.textContent = `Trwale usunięto pracownika: #${freedNr} ${removed.imie} ${removed.nazwisko} (${removed.email}). Numer #${freedNr} jest wolny dla kolejnej osoby.`;
-  };
 
   window.requestUnlockProposal = async function(encodedKey, personName, monthStr) {
     const reqKey = decodeURIComponent(encodedKey);
@@ -2453,6 +2472,42 @@
     });
     document.getElementById("confShiftSystem").addEventListener("change", () => {
       renderRoleTeamChips();
+    });
+
+    document.getElementById("approveAllRatesBtn").addEventListener("click", () => {
+      const selectedMonth = getSelectedHoursMonth();
+      const st = document.getElementById("confStatus");
+      const rateInputs = Array.from(document.querySelectorAll("input[data-rate-role]"));
+
+      for (const rInp of rateInputs) {
+        const roleTeam = rInp.dataset.rateRole;
+        const incInp = document.querySelector(`input[data-hol-inc-role="${roleTeam}"]`);
+        const rateVal = parseFloat(String(rInp.value).replace(",", "."));
+        const incVal = incInp ? parseFloat(String(incInp.value).replace(",", ".")) : 0;
+
+        if (!Number.isFinite(rateVal) || rateVal < 0 || !Number.isFinite(incVal) || incVal < 0) {
+          st.className = "status err";
+          st.textContent = "Podaj poprawne wartości (>= 0) dla stawek godzinowych oraz zwiększenia za święta.";
+          return;
+        }
+      }
+
+      rateInputs.forEach(rInp => {
+        const roleTeam = rInp.dataset.rateRole;
+        const incInp = document.querySelector(`input[data-hol-inc-role="${roleTeam}"]`);
+        const rateVal = parseFloat(String(rInp.value).replace(",", "."));
+        const incVal = incInp ? parseFloat(String(incInp.value).replace(",", ".")) : 0;
+        const key = getRateKey(selectedMonth, roleTeam);
+        hourlyRates[key] = rateVal;
+        holidayRateIncreases[key] = incVal;
+      });
+
+      localStorage.setItem("balice_hourly_rates_v13", JSON.stringify(hourlyRates));
+      localStorage.setItem("balice_holiday_inc_v13", JSON.stringify(holidayRateIncreases));
+      renderHoursSummary();
+
+      st.className = "status ok";
+      st.textContent = `Zatwierdzono stawki godzinowe i dodatki świąteczne dla miesiąca: ${selectedMonth}.`;
     });
 
     document.getElementById("emailAllStaffBtn").addEventListener("click", async () => {
@@ -2987,6 +3042,8 @@
         if (sysMode === "24" && chosenRoles.length === 2) {
           chosenRoles.forEach((roleName, idx) => {
             const partRange = idx === 0 ? "7:00-19:00 (24h cz. 1)" : "19:00-7:00 (24h cz. 2)";
+            const basePartRange = idx === 0 ? "7:00-19:00" : "19:00-7:00";
+            const holH = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "24", basePartRange, 12);
             newEntries.push({
               id: `conf_${Date.now()}_${dayNum}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
               userKey: getCurrentUserKey(),
@@ -2994,19 +3051,23 @@
               dzien: dayNum,
               godziny: partRange,
               godzinLiczba: 12,
+              godzinySwiateczne: holH,
               systemGodzin: "24",
               stanowiskoZespol: roleName
             });
           });
         } else {
           const singleRole = chosenRoles[0] || allowedRoles[0];
+          const hoursNum = sysMode === "24" ? 24 : 12;
+          const holH = calcHolidayHoursForEntry(yVal, mIdx, dayNum, sysMode, rangeStr, hoursNum);
           newEntries.push({
             id: `conf_${Date.now()}_${dayNum}_${Math.random().toString(36).slice(2, 7)}`,
             userKey: getCurrentUserKey(),
             miesiac,
             dzien: dayNum,
             godziny: rangeStr,
-            godzinLiczba: sysMode === "24" ? 24 : 12,
+            godzinLiczba: hoursNum,
+            godzinySwiateczne: holH,
             systemGodzin: sysMode,
             stanowiskoZespol: singleRole
           });
@@ -3077,6 +3138,113 @@
 
       msg.className = "status ok";
       msg.textContent = `Utworzono konto dla #${nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym.`;
+    });
+
+    document.getElementById("clearStaffSelectionBtn").addEventListener("click", () => {
+      selectedStaffKeysForDelete.clear();
+      renderStaffTable();
+    });
+
+    document.getElementById("openDeleteSelectedStaffBtn").addEventListener("click", () => {
+      if (!isPlannerAuth || !selectedStaffKeysForDelete.size) return;
+      const chosenPeople = Array.from(selectedStaffKeysForDelete)
+        .map(k => usersStore[k] || Object.values(usersStore).find(u => getUserIdentityKey(u) === k))
+        .filter(Boolean);
+      if (!chosenPeople.length) return;
+
+      const summaryEl = document.getElementById("deleteStaffSelectedSummary");
+      summaryEl.innerHTML = "Zaznaczeni: " + chosenPeople
+        .map(p => `<strong>#${escapeHtml(p.nr)} ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)}</strong> (${escapeHtml(p.email)})`)
+        .join(", ");
+
+      document.getElementById("deleteStaffConfirmBox").style.display = "block";
+      document.getElementById("deleteStaffPinStep").style.display = "none";
+      document.getElementById("deleteStaffPlannerPinInput").value = "";
+    });
+
+    document.getElementById("confirmDeleteNoBtn").addEventListener("click", () => {
+      document.getElementById("deleteStaffConfirmBox").style.display = "none";
+      document.getElementById("deleteStaffPinStep").style.display = "none";
+      document.getElementById("deleteStaffPlannerPinInput").value = "";
+    });
+
+    document.getElementById("confirmDeleteYesBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      document.getElementById("deleteStaffPinStep").style.display = "block";
+      const pinInp = document.getElementById("deleteStaffPlannerPinInput");
+      if (pinInp) pinInp.focus();
+    });
+
+    document.getElementById("executeDeleteWithPinBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth || !selectedStaffKeysForDelete.size) return;
+      const pinInp = document.getElementById("deleteStaffPlannerPinInput");
+      const enteredPin = (pinInp ? pinInp.value : "").trim();
+      const adminAccount = usersStore[ADMIN_EMAIL];
+      const validPin = enteredPin && (
+        enteredPin === PLANNER_PIN ||
+        (adminAccount && adminAccount.pass === enteredPin)
+      );
+
+      const msg = document.getElementById("staffMsg");
+      if (!validPin) {
+        msg.className = "status err";
+        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Usuwanie zostało przerwane.";
+        return;
+      }
+
+      const keysToDelete = Array.from(selectedStaffKeysForDelete);
+      const removedNames = [];
+      const skippedAdminNames = [];
+
+      for (const key of keysToDelete) {
+        const removed = usersStore[key] || Object.values(usersStore).find(u => getUserIdentityKey(u) === key);
+        if (!removed) continue;
+        if (isAdminEmail(removed.email)) {
+          skippedAdminNames.push(`${removed.imie} ${removed.nazwisko}`);
+          continue;
+        }
+
+        const freedNr = removed.nr;
+        removedNames.push(`#${freedNr} ${removed.imie} ${removed.nazwisko}`);
+        markPermanentlyDeleted(removed);
+
+        Object.keys(usersStore).forEach(k => {
+          if (k === key || isPermanentlyDeleted(usersStore[k])) delete usersStore[k];
+        });
+        myDeclarations = myDeclarations.filter(d => !isPermanentlyDeleted(d));
+        Object.keys(submittedLocks).forEach(lKey => {
+          const rec = submittedLocks[lKey];
+          if (rec && rec.payload && isPermanentlyDeleted(rec.payload)) delete submittedLocks[lKey];
+        });
+
+        await postApi({ type: "staff_delete", pin: PLANNER_PIN, nr: freedNr, email: removed.email, imie: removed.imie, nazwisko: removed.nazwisko });
+      }
+
+      localStorage.setItem("balice_my_decl_v13", JSON.stringify(myDeclarations));
+      localStorage.setItem("balice_locks_v13", JSON.stringify(submittedLocks));
+      selectedStaffKeysForDelete.clear();
+      ensureUniqueNumbersAndSync();
+
+      document.getElementById("deleteStaffConfirmBox").style.display = "none";
+      document.getElementById("deleteStaffPinStep").style.display = "none";
+      if (pinInp) pinInp.value = "";
+
+      refreshNextRegNr();
+      renderStaffTable();
+      renderPermsTable();
+      renderPhoneListTable();
+      renderPlannerOverview();
+
+      if (removedNames.length && skippedAdminNames.length) {
+        msg.className = "status warn";
+        msg.textContent = `Usunięto: ${removedNames.join(", ")}. Pominięto konto Planisty / Administratora (${skippedAdminNames.join(", ")}).`;
+      } else if (removedNames.length) {
+        msg.className = "status warn";
+        msg.textContent = `Trwale usunięto zaznaczonych pracowników: ${removedNames.join(", ")}.`;
+      } else {
+        msg.className = "status err";
+        msg.textContent = "Nie usunięto żadnego pracownika (nie można usunąć konta Planisty / Administratora).";
+      }
     });
 
     document.getElementById("refreshStaffBtn").addEventListener("click", async () => {

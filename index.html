@@ -81,8 +81,15 @@
     h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
     .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
     .user-box { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .user-name-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-name-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
     .user-role-sub { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
+
+    .planner-guard-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--soft-bg); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 10px; margin-bottom: 12px;
+      justify-content: space-between;
+    }
 
     .theme-switch-wrap {
       display: inline-flex; align-items: center; gap: 7px;
@@ -284,6 +291,16 @@
       font-size: 0.82rem;
       line-height: 1.4;
     }
+    .live-entry-banner {
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(2, 132, 199, 0.10);
+      border: 1px solid rgba(2, 132, 199, 0.35);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
 
     .selected-days-pills {
       display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 30px; align-items: center;
@@ -346,6 +363,13 @@
     .badge-k { background: var(--ok); color: var(--ok-text); }
     .badge-req { background: var(--warn); color: var(--warn-text); }
     .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--soft-bg); margin-top: 12px; }
+    .planner-exec-box {
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px;
+      background: var(--soft-bg);
+      margin-top: 18px;
+    }
     .confirm-delete-box {
       border: 2px solid #dc2626;
       background: var(--err);
@@ -436,6 +460,11 @@
       border-radius: 10px; background: var(--soft-bg); border: 1px solid var(--border);
     }
 
+    /* Kontener do druku PDF zestawienia wykonania (1 pracownik = 1 strona A4 pionowo) */
+    #executionPdfPrintContainer {
+      display: none;
+    }
+
     body.print-single-doc .no-print,
     body.print-single-doc .deadline-banner,
     body.print-single-doc .topbar,
@@ -454,19 +483,75 @@
       display: none !important;
     }
 
+    body.print-execution-pdf .app-wrap {
+      display: none !important;
+    }
+    body.print-execution-pdf #executionPdfPrintContainer {
+      display: block !important;
+      background: #fff;
+      color: #000;
+    }
+
+    .exec-a4-page {
+      page-break-after: always;
+      break-after: page;
+      padding: 10mm 12mm;
+      background: #fff;
+      color: #000;
+    }
+    .exec-a4-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .exec-a4-page h2 {
+      margin: 0 0 4px 0;
+      font-size: 16px;
+      color: #0f172a;
+    }
+    .exec-a4-page .exec-meta {
+      font-size: 12px;
+      margin-bottom: 10px;
+      color: #334155;
+    }
+    .exec-a4-page table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .exec-a4-page th, .exec-a4-page td {
+      border: 1px solid #334155;
+      padding: 5px 7px;
+      color: #000;
+      background: #fff;
+    }
+    .exec-a4-page th {
+      background: #e2e8f0;
+      font-weight: 700;
+    }
+
     @media print {
       body { background: #fff; padding: 0; color: #000; }
-      .deadline-banner, .topbar, .home-grid, .no-print, #tab-planner h4:first-of-type, #monthlyAvailTable { display: none !important; }
-      .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; background: #fff; }
-      .doc-block { margin-top: 0; }
-      .doc-actions { display: none !important; }
-      .table-wrap, .numbers-team-card { border: none; margin-top: 4px; overflow: visible; }
-      .numbers-team-stack { gap: 10px; }
-      .roster-numbers th, .roster-numbers td { padding: 2px 2px !important; font-size: 8.5px !important; line-height: 1.1; }
-      .roster-cell-input { width: 26px !important; font-size: 8.5px !important; padding: 0 !important; border: none !important; background: transparent !important; }
-      #assignedCountsBox, #publicRosterLegendBox { margin-top: 6px; padding: 6px 8px; font-size: 8.5px !important; line-height: 1.25; }
-      @page { size: A4 landscape; margin: 5mm; }
+      body:not(.print-execution-pdf) .deadline-banner,
+      body:not(.print-execution-pdf) .topbar,
+      body:not(.print-execution-pdf) .home-grid,
+      body:not(.print-execution-pdf) .no-print,
+      body:not(.print-execution-pdf) #tab-planner h4:first-of-type,
+      body:not(.print-execution-pdf) #monthlyAvailTable { display: none !important; }
+      body:not(.print-execution-pdf) .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; background: #fff; }
+      body:not(.print-execution-pdf) .doc-block { margin-top: 0; }
+      body:not(.print-execution-pdf) .doc-actions { display: none !important; }
+      body:not(.print-execution-pdf) .table-wrap,
+      body:not(.print-execution-pdf) .numbers-team-card { border: none; margin-top: 4px; overflow: visible; }
+      body:not(.print-execution-pdf) .numbers-team-stack { gap: 10px; }
+      body:not(.print-execution-pdf) .roster-numbers th,
+      body:not(.print-execution-pdf) .roster-numbers td { padding: 2px 2px !important; font-size: 8.5px !important; line-height: 1.1; }
+      body:not(.print-execution-pdf) .roster-cell-input { width: 26px !important; font-size: 8.5px !important; padding: 0 !important; border: none !important; background: transparent !important; }
+      body:not(.print-execution-pdf) #assignedCountsBox,
+      body:not(.print-execution-pdf) #publicRosterLegendBox { margin-top: 6px; padding: 6px 8px; font-size: 8.5px !important; line-height: 1.25; }
     }
+  </style>
+  <style id="dynamicPrintPageOrientationStyle">
+    @page { size: A4 landscape; margin: 5mm; }
   </style>
 </head>
 <body>
@@ -488,6 +573,8 @@
     <div class="user-box">
       <div class="user-name-line">
         <span id="loggedUserBadge" class="badge badge-k">Niezalogowany</span>
+        <button type="button" class="btn btn-outline btn-sm" id="openPlannerUnlockBarBtn" style="display:none;">🔓 Odblokuj funkcje Planisty</button>
+        <button type="button" class="btn btn-danger btn-sm" id="lockPlannerNowBtn" style="display:none;">🔒 Zablokuj funkcje Planisty</button>
         <label class="theme-switch-wrap" title="Przełącz tryb jasny / ciemny">
           <span>🌙 Tryb ciemny</span>
           <span class="theme-switch">
@@ -498,6 +585,17 @@
         <button type="button" class="btn btn-outline" id="logoutBtn" style="display:none; padding:6px 12px; font-size:0.82rem;">Wyloguj</button>
       </div>
       <div id="loggedUserRole" class="user-role-sub" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div id="plannerUnlockModalBar" class="planner-guard-bar no-print" style="display:none;">
+    <div style="font-size:0.86rem; font-weight:700;">
+      🔐 Wpisz hasło Planisty / Administratora, aby odblokować moduły zarządzania (auto-blokada po 5 min bezczynności):
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <input type="password" id="plannerUnlockTopInput" placeholder="Hasło Planisty / Admina" style="width:210px; padding:6px 10px; font-size:0.86rem;" />
+      <button type="button" class="btn btn-primary btn-sm" id="confirmPlannerUnlockTopBtn">Odblokuj</button>
+      <button type="button" class="btn btn-outline btn-sm" id="cancelPlannerUnlockTopBtn">Anuluj</button>
     </div>
   </div>
 
@@ -609,8 +707,8 @@
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
-        <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Kalendarz</span></div>
-        <div class="tile-desc">Dni ustawowo wolne, automatyczne godziny świąteczne, stawki początkowe i jeden przycisk „Zatwierdź stawki”.</div>
+        <div class="tile-title"><span>3. Wykonanie</span><span class="badge badge-k">Kalendarz</span></div>
+        <div class="tile-desc">Wpisuj na bieżąco zrealizowany dyżur. Dni ustawowo wolne, godziny świąteczne oraz zestawienia Planisty.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
@@ -704,7 +802,7 @@
     <section id="tab-hours" class="panel">
       <div class="month-bar" style="margin-top:0;">
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <h3 style="margin:0;">Potwierdzenie odbycia dyżuru i bieżące sumowanie godzin</h3>
+          <h3 style="margin:0;">Wykonanie — potwierdzenie zrealizowanego dyżuru</h3>
           <span class="month-pill" id="hoursActiveMonthLabel">Miesiąc: —</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -712,6 +810,10 @@
           <select id="hoursMonthDropdown" style="width:auto; min-width:190px;"></select>
           <button type="button" class="btn btn-outline btn-sm" id="nextHoursMonthBtn">Następny ▶</button>
         </div>
+      </div>
+
+      <div class="live-entry-banner">
+        ℹ️ <strong>Informacja dla pracowników:</strong> Każdy pracownik zobowiązany jest do wpisywania na bieżąco każdego zrealizowanego dyżuru w kalendarzu poniżej.
       </div>
 
       <div class="box" style="margin-top:0;">
@@ -755,7 +857,7 @@
         </div>
 
         <div style="margin-top:12px;">
-          <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź dyżur dla zaznaczonych dni</button>
+          <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź zrealizowany dyżur</button>
         </div>
         <div id="confStatus" class="status"></div>
       </div>
@@ -791,6 +893,80 @@
           </div>
         </div>
         <div id="hoursEntriesList" class="entry-selectable-list">Brak potwierdzonych dyżurów w tym miesiącu.</div>
+      </div>
+
+      <!-- PANEL PLANISTY / ADMINISTRATORA W KAFLU WYKONANIE (DOSTĘPNY PO WPISANIU HASŁA) -->
+      <div id="plannerExecutionAdminPanel" class="planner-exec-box" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0; color:var(--primary-dark);">🔐 Panel Planisty — Miesięczne zestawienie wykonania i weryfikacja</h3>
+            <p style="margin:4px 0 0; font-size:0.82rem; color:var(--muted);">
+              Podgląd zrealizowanych i potwierdzonych dyżurów pracowników, weryfikacja limitów obsady (rat/piel/kier: max 4/zmianę; Lekarze: max 1/zmianę) oraz osobny eksport do arkusza i PDF (A4 pionowo, 1 pracownik = 1 strona).
+            </p>
+          </div>
+          <span class="badge badge-k" id="execAdminMonthBadge">Miesiąc: —</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label class="field-label" for="execEmployeeSelect">Wybierz pracownika z listy rozwijanej (podgląd indywidualny):</label>
+            <select id="execEmployeeSelect"></select>
+          </div>
+          <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="verifyExecutionRulesBtn">🔍 Weryfikuj obsadę i duplikaty</button>
+          </div>
+        </div>
+
+        <div id="execValidationResultBox" class="status" style="margin-bottom:12px;"></div>
+
+        <!-- Osobne narzędzie 1: rat/piel oraz rat/piel/kier -->
+        <div class="box" style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>1. Zestawienie miesięczne: rat/piel oraz rat/piel/kier</strong>
+              <div style="font-size:0.78rem; color:var(--muted);">Reguła weryfikacji: maks. 4 osoby na zmianę Dzień oraz maks. 4 osoby na zmianę Noc (bez duplikatów).</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="exportExecSpSheetBtn">📊 Eksport arkusz (Excel/Numbers/Sheets)</button>
+              <button type="button" class="btn btn-accent btn-sm" id="exportExecSpPdfBtn">🖨️ PDF A4 pionowo (1 pracownik = 1 strona)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Osobne narzędzie 2: Lekarze -->
+        <div class="box" style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>2. Zestawienie miesięczne: Lekarze</strong>
+              <div style="font-size:0.78rem; color:var(--muted);">Reguła weryfikacji: maks. 1 lekarz na zmianę Dzień oraz maks. 1 lekarz na zmianę Noc (bez duplikatów).</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="exportExecDocSheetBtn">📊 Eksport arkusz Lekarze (Excel/Numbers/Sheets)</button>
+              <button type="button" class="btn btn-accent btn-sm" id="exportExecDocPdfBtn">🖨️ PDF A4 pionowo Lekarze (1 lekarz = 1 strona)</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <strong id="execSelectedEmployeePreviewTitle">Podgląd potwierdzonych dyżurów wybranego pracownika:</strong>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="center">Rok</th>
+                  <th class="center">Miesiąc</th>
+                  <th class="center">Dzień</th>
+                  <th>Pracownik</th>
+                  <th>Funkcja</th>
+                  <th>Zmiana / Godziny</th>
+                  <th>Stanowisko / Zespół</th>
+                  <th class="center">Liczba godzin</th>
+                </tr>
+              </thead>
+              <tbody id="execEmployeePreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1115,6 +1291,9 @@
   </div>
 </div>
 
+<!-- Kontener wydruku PDF A4 pionowo dla zestawień wykonania (1 pracownik = 1 strona A4) -->
+<div id="executionPdfPrintContainer"></div>
+
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbzyFm4jwb0EykKBXNNG0jp0BycB00JO_C1snfLaM9id7162D0N22__HWgWb40EXxw/exec";
   let PLANNER_PIN =
@@ -1125,6 +1304,7 @@
     "270781";
   const ADMIN_EMAIL = "henryk.wiertek@gmail.com";
   const UNDO_WINDOW_MS = 30000;
+  const PLANNER_IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 minut bezczynności
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
 
   const DEFAULT_ROLE_RATES = {
@@ -1433,7 +1613,10 @@
   let dragTargetSelectState = true;
   let selectedRoleChips = new Set();
   let selectedStaffKeysForDelete = new Set();
+
+  // Zabezpieczenie modułów Planisty/Administratora hasłem + auto-blokada po 5 min bezczynności
   let isPlannerAuth = false;
+  let plannerIdleTimer = null;
   let undoTimer = null;
 
   function persistAllStores() {
@@ -1472,6 +1655,99 @@
       ["balice_rosters_v13", rostersStore]
     ];
     pairs.forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
+  }
+
+  function resetPlannerIdleTimer() {
+    if (plannerIdleTimer) {
+      clearTimeout(plannerIdleTimer);
+      plannerIdleTimer = null;
+    }
+    if (isPlannerAuth) {
+      plannerIdleTimer = setTimeout(() => {
+        lockPlannerMode(true);
+      }, PLANNER_IDLE_TIMEOUT_MS);
+    }
+  }
+
+  function unlockPlannerMode(enteredPass) {
+    if (!currentUser || !isAdminEmail(currentUser.email)) return false;
+    if (!verifyPlannerPassword(enteredPass)) return false;
+    isPlannerAuth = true;
+    document.getElementById("plannerUnlockModalBar").style.display = "none";
+    document.getElementById("plannerUnlockTopInput").value = "";
+    resetPlannerIdleTimer();
+    refreshPlannerAccessUI();
+    return true;
+  }
+
+  function lockPlannerMode(wasAuto = false) {
+    isPlannerAuth = false;
+    if (plannerIdleTimer) {
+      clearTimeout(plannerIdleTimer);
+      plannerIdleTimer = null;
+    }
+    document.getElementById("plannerUnlockModalBar").style.display = "none";
+    document.getElementById("plannerUnlockTopInput").value = "";
+    refreshPlannerAccessUI();
+    if (wasAuto) {
+      alert("Funkcje Planisty / Administratora zostały automatycznie zablokowane po 5 minutach bezczynności.");
+    }
+  }
+
+  function refreshPlannerAccessUI() {
+    const isAdminUser = Boolean(currentUser && isAdminEmail(currentUser.email));
+    const openBtn = document.getElementById("openPlannerUnlockBarBtn");
+    const lockBtn = document.getElementById("lockPlannerNowBtn");
+    const emailAllBtn = document.getElementById("emailAllStaffBtn");
+    const execAdminPanel = document.getElementById("plannerExecutionAdminPanel");
+
+    if (openBtn) openBtn.style.display = (isAdminUser && !isPlannerAuth) ? "inline-flex" : "none";
+    if (lockBtn) lockBtn.style.display = (isAdminUser && isPlannerAuth) ? "inline-flex" : "none";
+    if (emailAllBtn) emailAllBtn.style.display = isPlannerAuth ? "inline-flex" : "none";
+    if (execAdminPanel) execAdminPanel.style.display = isPlannerAuth ? "block" : "none";
+
+    const roleEl = document.getElementById("loggedUserRole");
+    if (roleEl && currentUser) {
+      roleEl.style.display = "block";
+      if (isAdminUser) {
+        roleEl.textContent = isPlannerAuth
+          ? `Planista / Administrator (ODBLOKOWANY) • Funkcja: ${currentUser.funkcja}`
+          : `Planista / Administrator (ZABLOKOWANY — kliknij Odblokuj) • Funkcja: ${currentUser.funkcja}`;
+      } else {
+        roleEl.textContent = `Funkcja: ${currentUser.funkcja}`;
+      }
+    }
+
+    applyAdminTileVisibility();
+
+    document.getElementById("refreshStaffBtn").style.display = isPlannerAuth ? "inline-flex" : "none";
+    document.getElementById("plannerPanelBody").style.display = isPlannerAuth ? "block" : "none";
+    document.getElementById("permsContentBox").style.display = isPlannerAuth ? "block" : "none";
+    document.getElementById("staffContentBox").style.display = isPlannerAuth ? "block" : "none";
+    document.getElementById("requestsContentBox").style.display = isPlannerAuth ? "block" : "none";
+
+    if (isPlannerAuth) {
+      const sel = document.getElementById("planMonthSelect");
+      const monthsPool = Array.from(new Set([
+        ...MONTHS.map(m => `${m} ${defY}`),
+        ...myDeclarations.map(d => d.miesiac).filter(Boolean)
+      ]));
+      const prevVal = sel.value || `${MONTHS[defM]} ${defY}`;
+      sel.innerHTML = monthsPool.map(m => `<option value="${escapeHtml(m)}" ${m === prevVal ? "selected" : ""}>${escapeHtml(m)}</option>`).join("");
+      sel.onchange = () => {
+        renderPlannerOverview();
+        renderPlannerDrafts();
+      };
+      renderPlannerOverview();
+      renderPlannerDrafts();
+      renderPermsTable();
+      renderStaffTable();
+      renderUnlockRequestsTab();
+      renderPlannerExecutionSection();
+    }
+
+    renderPublicRosterTab();
+    renderPhoneListTable();
   }
 
   function getCurrentUserKey() {
@@ -1696,6 +1972,398 @@
     renderHoursSummary();
   }
 
+  /* =========================================================================
+     LOGIKA PLANISTY W KAFLU „WYKONANIE” (WERYFIKACJA + EKSPORT ARKUSZ + PDF A4)
+     ========================================================================= */
+  function resolvePersonForConfirmation(c) {
+    const uKey = String(c.userKey || "").trim().toLowerCase();
+    if (uKey && usersStore[uKey]) return usersStore[uKey];
+    const byKey = Object.values(usersStore).find(u => getUserIdentityKey(u) === uKey);
+    if (byKey) return byKey;
+    const im = String(c.imie || "").trim().toLowerCase();
+    const naz = String(c.nazwisko || "").trim().toLowerCase();
+    if (im || naz) {
+      const byName = Object.values(usersStore).find(
+        u => String(u.imie || "").trim().toLowerCase() === im && String(u.nazwisko || "").trim().toLowerCase() === naz
+      );
+      if (byName) return byName;
+    }
+    return null;
+  }
+
+  function getGroupCategoryForConfirmation(c, personObj) {
+    const role = personObj ? sanitizeFunction(personObj.funkcja) : "";
+    const pos = String(c.stanowiskoZespol || "").toLowerCase();
+    if (role === "lekarz" || pos.includes("lekarz")) return "doc";
+    return "sp";
+  }
+
+  function getShiftSlotsForEntry(c) {
+    const g = String(c.godziny || "");
+    const sys = String(c.systemGodzin || "");
+    const h = Number(c.godzinLiczba) || 0;
+    if (sys === "24" && h === 24) return ["D", "N"];
+    if (g.includes("7:00-19:00")) return ["D"];
+    if (g.includes("19:00-7:00")) return ["N"];
+    return ["D"];
+  }
+
+  function analyzeMonthExecution(selectedMonth, groupFilter) {
+    ensureUniqueNumbersAndSync();
+    const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
+    const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
+    const monthNameOnly = MONTHS[mIdx];
+
+    const rawEntries = confirmations.filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth);
+    const enriched = [];
+
+    rawEntries.forEach(c => {
+      const person = resolvePersonForConfirmation(c);
+      const groupCat = getGroupCategoryForConfirmation(c, person);
+      if (groupFilter && groupCat !== groupFilter) return;
+
+      const personKey = person
+        ? getUserIdentityKey(person)
+        : (c.userKey || `${c.imie || ""}_${c.nazwisko || ""}`.toLowerCase() || "nieznany");
+      const fullName = person
+        ? `${person.imie} ${person.nazwisko}`
+        : (`${c.imie || ""} ${c.nazwisko || ""}`.trim() || personKey);
+      const nr = person ? person.nr : "—";
+      const funkcja = person ? sanitizeFunction(person.funkcja) : (groupCat === "doc" ? "lekarz" : "rat/piel");
+
+      enriched.push({
+        id: c.id,
+        personKey,
+        nr,
+        fullName,
+        funkcja,
+        groupCat,
+        rok: yVal,
+        miesiacNazwa: monthNameOnly,
+        miesiacPelny: selectedMonth,
+        dzien: Number(c.dzien),
+        godziny: c.godziny || "",
+        godzinLiczba: Number(c.godzinLiczba) || 0,
+        stanowiskoZespol: c.stanowiskoZespol || "",
+        slots: getShiftSlotsForEntry(c)
+      });
+    });
+
+    const issues = [];
+    const maxLimit = groupFilter === "doc" ? 1 : 4;
+    const groupLabel = groupFilter === "doc" ? "Lekarze" : "rat/piel oraz rat/piel/kier";
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      ["D", "N"].forEach(slotCode => {
+        const shiftLabel = slotCode === "D" ? "Dzień (7:00–19:00)" : "Noc (19:00–7:00)";
+        const matching = enriched.filter(e => e.dzien === d && e.slots.includes(slotCode));
+
+        // 1. Sprawdzenie duplikatów tego samego pracownika na jednej zmianie
+        const seenByPerson = new Map();
+        matching.forEach(item => {
+          if (seenByPerson.has(item.personKey)) {
+            issues.push(`Duplikat wpisu: dzień ${d} (${shiftLabel}) — pracownik ${item.fullName} ma więcej niż 1 wpis (${groupLabel}).`);
+          } else {
+            seenByPerson.set(item.personKey, item);
+          }
+        });
+
+        // 2. Sprawdzenie reguły obsady (max 4 dla rat/piel/kier, max 1 dla lekarzy)
+        const uniquePeople = Array.from(seenByPerson.values());
+        if (uniquePeople.length > maxLimit) {
+          const namesList = uniquePeople.map(x => `${x.fullName} (${x.stanowiskoZespol})`).join(", ");
+          issues.push(
+            `Przekroczony limit obsady (${uniquePeople.length}/${maxLimit}): dzień ${d} (${shiftLabel}) w grupie ${groupLabel} — wpisani: ${namesList}.`
+          );
+        }
+      });
+    }
+
+    // Grupowanie per pracownik (wszyscy pracownicy z danej grupy + ewentualne wpisy spoza aktualnej listy)
+    const peopleInGroup = Object.values(usersStore)
+      .filter(u => {
+        const f = sanitizeFunction(u.funkcja);
+        return groupFilter === "doc" ? f === "lekarz" : (f === "rat/piel" || f === "rat/piel/kier");
+      })
+      .sort((a, b) => a.nr - b.nr);
+
+    const perEmployeeMap = new Map();
+    peopleInGroup.forEach(p => {
+      const k = getUserIdentityKey(p);
+      perEmployeeMap.set(k, {
+        personKey: k,
+        nr: p.nr,
+        fullName: `${p.imie} ${p.nazwisko}`,
+        funkcja: sanitizeFunction(p.funkcja),
+        rok: yVal,
+        miesiacNazwa: monthNameOnly,
+        miesiacPelny: selectedMonth,
+        entries: []
+      });
+    });
+
+    enriched.forEach(item => {
+      if (!perEmployeeMap.has(item.personKey)) {
+        perEmployeeMap.set(item.personKey, {
+          personKey: item.personKey,
+          nr: item.nr,
+          fullName: item.fullName,
+          funkcja: item.funkcja,
+          rok: yVal,
+          miesiacNazwa: monthNameOnly,
+          miesiacPelny: selectedMonth,
+          entries: []
+        });
+      }
+      perEmployeeMap.get(item.personKey).entries.push(item);
+    });
+
+    perEmployeeMap.forEach(emp => {
+      emp.entries.sort((a, b) => a.dzien - b.dzien);
+    });
+
+    return {
+      selectedMonth,
+      rok: yVal,
+      miesiacNazwa: monthNameOnly,
+      enriched,
+      issues,
+      employeesList: Array.from(perEmployeeMap.values())
+    };
+  }
+
+  function renderPlannerExecutionSection() {
+    if (!isPlannerAuth) return;
+    const selectedMonth = getSelectedHoursMonth();
+    const badge = document.getElementById("execAdminMonthBadge");
+    if (badge) badge.textContent = `Miesiąc: ${selectedMonth}`;
+
+    const empSelect = document.getElementById("execEmployeeSelect");
+    if (!empSelect) return;
+
+    ensureUniqueNumbersAndSync();
+    const allUsers = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
+    const prevSelected = empSelect.value;
+
+    const optionsHtml = [
+      `<option value="__ALL__">— Wszyscy pracownicy (${selectedMonth}) —</option>`,
+      ...allUsers.map(u => {
+        const k = getUserIdentityKey(u);
+        return `<option value="${escapeHtml(k)}" ${k === prevSelected ? "selected" : ""}>#${escapeHtml(u.nr)} ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)} (${escapeHtml(sanitizeFunction(u.funkcja))})</option>`;
+      })
+    ].join("");
+    empSelect.innerHTML = optionsHtml;
+    if (prevSelected && Array.from(empSelect.options).some(o => o.value === prevSelected)) {
+      empSelect.value = prevSelected;
+    }
+
+    renderExecutionEmployeePreview();
+  }
+
+  function renderExecutionEmployeePreview() {
+    if (!isPlannerAuth) return;
+    const selectedMonth = getSelectedHoursMonth();
+    const empSelect = document.getElementById("execEmployeeSelect");
+    const tbody = document.getElementById("execEmployeePreviewBody");
+    const titleEl = document.getElementById("execSelectedEmployeePreviewTitle");
+    if (!empSelect || !tbody) return;
+
+    const chosenKey = empSelect.value || "__ALL__";
+    const spData = analyzeMonthExecution(selectedMonth, "sp");
+    const docData = analyzeMonthExecution(selectedMonth, "doc");
+    const combinedEntries = [...spData.enriched, ...docData.enriched].sort((a, b) => {
+      if (a.dzien !== b.dzien) return a.dzien - b.dzien;
+      return String(a.fullName).localeCompare(String(b.fullName), "pl");
+    });
+
+    const filtered = chosenKey === "__ALL__"
+      ? combinedEntries
+      : combinedEntries.filter(e => e.personKey === chosenKey);
+
+    if (titleEl) {
+      const selectedOptText = empSelect.options[empSelect.selectedIndex] ? empSelect.options[empSelect.selectedIndex].text : "";
+      titleEl.textContent = `Podgląd potwierdzonych dyżurów (${selectedMonth}) — ${selectedOptText}:`;
+    }
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="center">Brak potwierdzonych dyżurów w systemie dla wybranego kryterium (${escapeHtml(selectedMonth)}).</td></tr>`;
+      return;
+    }
+
+    const totalH = filtered.reduce((acc, r) => acc + r.godzinLiczba, 0);
+    tbody.innerHTML = filtered.map(r => `
+      <tr>
+        <td class="center"><strong>${escapeHtml(r.rok)}</strong></td>
+        <td class="center">${escapeHtml(r.miesiacNazwa)}</td>
+        <td class="center"><strong>${escapeHtml(r.dzien)}</strong></td>
+        <td><strong>#${escapeHtml(r.nr)} ${escapeHtml(r.fullName)}</strong></td>
+        <td>${escapeHtml(r.funkcja)}</td>
+        <td>${escapeHtml(r.godziny)}</td>
+        <td>${escapeHtml(r.stanowiskoZespol)}</td>
+        <td class="center"><strong>${escapeHtml(r.godzinLiczba)} godz.</strong></td>
+      </tr>
+    `).join("") + `
+      <tr class="team-banner">
+        <td colspan="7" class="right"><strong>Suma godzin:</strong></td>
+        <td class="center"><strong>${totalH} godz.</strong></td>
+      </tr>
+    `;
+  }
+
+  function runAndDisplayExecutionValidation(groupFilter = null) {
+    const selectedMonth = getSelectedHoursMonth();
+    const box = document.getElementById("execValidationResultBox");
+    if (!box) return { ok: true, issues: [] };
+
+    const issues = [];
+    if (!groupFilter || groupFilter === "sp") {
+      issues.push(...analyzeMonthExecution(selectedMonth, "sp").issues);
+    }
+    if (!groupFilter || groupFilter === "doc") {
+      issues.push(...analyzeMonthExecution(selectedMonth, "doc").issues);
+    }
+
+    if (!issues.length) {
+      box.className = "status ok";
+      box.innerHTML = `✓ Weryfikacja poprawna (${escapeHtml(selectedMonth)}): brak zduplikowanych wpisów oraz zachowane limity obsady (rat/piel/kier: max 4/zmianę, Lekarze: max 1/zmianę).`;
+      return { ok: true, issues: [] };
+    } else {
+      box.className = "status warn";
+      box.innerHTML =
+        `<strong>⚠️ Wykryto rozbieżności lub duplikaty w potwierdzeniach (${escapeHtml(selectedMonth)}):</strong><ul style="margin:6px 0 0 18px; padding:0;">` +
+        issues.map(i => `<li>${escapeHtml(i)}</li>`).join("") +
+        `</ul>`;
+      return { ok: false, issues };
+    }
+  }
+
+  function exportExecutionToSheetCsv(groupFilter) {
+    if (!isPlannerAuth) return;
+    const selectedMonth = getSelectedHoursMonth();
+    runAndDisplayExecutionValidation(groupFilter);
+
+    const analysis = analyzeMonthExecution(selectedMonth, groupFilter);
+    const sep = ";";
+    const q = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    let csv = "\uFEFF";
+
+    const header = ["Nr", "Pracownik", "Funkcja", "Rok", "Miesiąc", "Dzień potwierdzenia", "Godziny / Zmiana", "Stanowisko / Zespół", "Liczba godzin"];
+    csv += header.map(q).join(sep) + "\n";
+
+    analysis.employeesList.forEach(emp => {
+      if (!emp.entries.length) {
+        csv += [emp.nr, emp.fullName, emp.funkcja, emp.rok, emp.miesiacNazwa, "Brak wpisów", "—", "—", "0"].map(q).join(sep) + "\n";
+      } else {
+        emp.entries.forEach(e => {
+          csv += [emp.nr, emp.fullName, emp.funkcja, e.rok, e.miesiacNazwa, e.dzien, e.godziny, e.stanowiskoZespol, e.godzinLiczba].map(q).join(sep) + "\n";
+        });
+      }
+    });
+
+    const slug = groupFilter === "doc" ? "Wykonanie_Lekarze" : "Wykonanie_Rat_Piel_Kier";
+    const safeMonth = selectedMonth.replace(/\s+/g, "_");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug}_${safeMonth}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function printExecutionPdfPortraitA4(groupFilter) {
+    if (!isPlannerAuth) return;
+    const selectedMonth = getSelectedHoursMonth();
+    const validation = runAndDisplayExecutionValidation(groupFilter);
+    if (!validation.ok) {
+      const proceed = confirm("Wykryto duplikaty lub przekroczenia limitu obsady na zmianie (szczegóły w ramce ostrzegawczej). Czy mimo to wygenerować wydruk PDF A4 pionowo?");
+      if (!proceed) return;
+    }
+
+    const analysis = analyzeMonthExecution(selectedMonth, groupFilter);
+    const container = document.getElementById("executionPdfPrintContainer");
+    const groupTitle = groupFilter === "doc" ? "Lekarze" : "rat/piel oraz rat/piel/kier";
+
+    if (!analysis.employeesList.length) {
+      alert(`Brak pracowników w grupie: ${groupTitle}.`);
+      return;
+    }
+
+    const pagesHtml = analysis.employeesList.map(emp => {
+      const totalHours = emp.entries.reduce((acc, e) => acc + e.godzinLiczba, 0);
+      const rowsHtml = emp.entries.length
+        ? emp.entries.map((e, idx) => `
+            <tr>
+              <td class="center">${idx + 1}</td>
+              <td class="center"><strong>${escapeHtml(e.rok)}</strong></td>
+              <td class="center">${escapeHtml(e.miesiacNazwa)}</td>
+              <td class="center"><strong>${escapeHtml(e.dzien)}</strong></td>
+              <td>${escapeHtml(e.godziny)}</td>
+              <td>${escapeHtml(e.stanowiskoZespol)}</td>
+              <td class="center">${escapeHtml(e.godzinLiczba)} godz.</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="7" class="center">Brak potwierdzonych dyżurów w miesiącu ${escapeHtml(emp.miesiacPelny)}.</td></tr>`;
+
+      return `
+        <div class="exec-a4-page">
+          <h2>Miesięczne zestawienie zrealizowanych dyżurów — MPL Balice</h2>
+          <div class="exec-meta">
+            <strong>Grupa:</strong> ${escapeHtml(groupTitle)} &nbsp;|&nbsp;
+            <strong>Okres:</strong> ${escapeHtml(emp.miesiacNazwa)} ${escapeHtml(emp.rok)}<br>
+            <strong>Pracownik:</strong> #${escapeHtml(emp.nr)} ${escapeHtml(emp.fullName)} &nbsp;|&nbsp;
+            <strong>Funkcja:</strong> ${escapeHtml(emp.funkcja)}
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="center">Lp.</th>
+                <th class="center">Rok</th>
+                <th class="center">Miesiąc</th>
+                <th class="center">Dzień potwierdzenia</th>
+                <th>Godziny dyżuru</th>
+                <th>Stanowisko / Zespół</th>
+                <th class="center">Liczba godzin</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr>
+                <td colspan="6" class="right"><strong>Łączna liczba potwierdzonych godzin (${escapeHtml(emp.miesiacNazwa)} ${escapeHtml(emp.rok)}):</strong></td>
+                <td class="center"><strong>${totalHours} godz.</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:18px; font-size:11px; color:#334155; display:flex; justify-content:space-between;">
+            <span>Wygenerowano z systemu MPL Balice: ${escapeHtml(new Date().toLocaleString("pl-PL"))}</span>
+            <span>Podpis Planisty / Administratora: ........................................</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = pagesHtml;
+
+    const orientStyle = document.getElementById("dynamicPrintPageOrientationStyle");
+    if (orientStyle) {
+      orientStyle.textContent = `@page { size: A4 portrait; margin: 8mm; }`;
+    }
+    document.body.classList.add("print-execution-pdf");
+
+    const restoreAfterExecPrint = () => {
+      document.body.classList.remove("print-execution-pdf");
+      container.innerHTML = "";
+      if (orientStyle) {
+        orientStyle.textContent = `@page { size: A4 landscape; margin: 5mm; }`;
+      }
+      window.removeEventListener("afterprint", restoreAfterExecPrint);
+    };
+
+    window.addEventListener("afterprint", restoreAfterExecPrint);
+    window.print();
+    setTimeout(restoreAfterExecPrint, 1200);
+  }
+
   function hasAnyRosterData(roster) {
     if (!roster) return false;
     const hasSp = Array.isArray(roster.spRows) && roster.spRows.length > 0;
@@ -1846,6 +2514,11 @@
     if (!hasRows) {
       setStatusMessage(scope, "err", `Brak danych wybranego grafiku (${docType === "doc" ? "Lekarze" : "Zespół S / Zespół P"}) dla miesiąca ${monthStr}.`);
       return;
+    }
+
+    const orientStyle = document.getElementById("dynamicPrintPageOrientationStyle");
+    if (orientStyle) {
+      orientStyle.textContent = `@page { size: A4 landscape; margin: 5mm; }`;
     }
 
     const spBlockId = scope === "plan" ? "planDocSpBlock" : "pubDocSpBlock";
@@ -2533,11 +3206,11 @@
       localStorage.setItem(k, JSON.stringify(currentUser));
     });
 
-    isPlannerAuth = isAdminEmail(currentUser.email);
-
-    const emailAllBtn = document.getElementById("emailAllStaffBtn");
-    if (emailAllBtn) {
-      emailAllBtn.style.display = isPlannerAuth ? "inline-flex" : "none";
+    // Domyślnie moduły Planisty/Administratora są ZABLOKOWANE aż do wpisania hasła
+    isPlannerAuth = false;
+    if (plannerIdleTimer) {
+      clearTimeout(plannerIdleTimer);
+      plannerIdleTimer = null;
     }
 
     document.getElementById("authScreen").style.display = "none";
@@ -2545,47 +3218,14 @@
     document.getElementById("logoutBtn").style.display = "inline-flex";
     document.getElementById("loggedUserBadge").textContent = `${currentUser.imie} ${currentUser.nazwisko} (#${currentUser.nr})`;
 
-    const roleEl = document.getElementById("loggedUserRole");
-    roleEl.style.display = "block";
-    roleEl.textContent = isPlannerAuth
-      ? `Planista / Administrator • Funkcja: ${currentUser.funkcja}`
-      : `Funkcja: ${currentUser.funkcja}`;
-
     document.getElementById("firstName").value = currentUser.imie;
     document.getElementById("lastName").value = currentUser.nazwisko;
     document.getElementById("changeStarterPassBox").style.display = currentUser.mustChangePass ? "block" : "none";
 
-    applyAdminTileVisibility();
+    refreshPlannerAccessUI();
     renderRoleTeamChips();
     renderDays();
     renderHoursSummary();
-    renderPhoneListTable();
-    renderPublicRosterTab();
-
-    if (isPlannerAuth) {
-      document.getElementById("refreshStaffBtn").style.display = "inline-flex";
-      document.getElementById("plannerPanelBody").style.display = "block";
-      document.getElementById("permsContentBox").style.display = "block";
-      document.getElementById("staffContentBox").style.display = "block";
-      document.getElementById("requestsContentBox").style.display = "block";
-
-      const sel = document.getElementById("planMonthSelect");
-      const monthsPool = Array.from(new Set([
-        ...MONTHS.map(m => `${m} ${defY}`),
-        ...myDeclarations.map(d => d.miesiac).filter(Boolean)
-      ]));
-      sel.innerHTML = monthsPool.map(m => `<option value="${escapeHtml(m)}" ${m === `${MONTHS[defM]} ${defY}` ? "selected" : ""}>${escapeHtml(m)}</option>`).join("");
-      sel.onchange = () => {
-        renderPlannerOverview();
-        renderPlannerDrafts();
-      };
-
-      renderPlannerOverview();
-      renderPlannerDrafts();
-      renderPermsTable();
-      renderStaffTable();
-      renderUnlockRequestsTab();
-    }
   }
 
   function renderPlannerDrafts() {
@@ -3069,6 +3709,10 @@
       }).join("");
     }
     updateRevertButtonState();
+
+    if (isPlannerAuth) {
+      renderPlannerExecutionSection();
+    }
   }
 
   function updateRequestsBadge() {
@@ -3139,11 +3783,16 @@
   }
 
   window.saveUserFunc = function(email) {
+    if (!isPlannerAuth) return;
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sanitizeFunction(sel.value);
     ensureUniqueNumbersAndSync();
-    if (currentUser && currentUser.email === email) applySession(usersStore[email]);
+    if (currentUser && currentUser.email === email) {
+      currentUser.funkcja = usersStore[email].funkcja;
+      renderRoleTeamChips();
+      renderHoursSummary();
+    }
     const msg = document.getElementById("permsMsg");
     msg.className = "status ok";
     msg.textContent = `Zapisano funkcję "${usersStore[email].funkcja}" dla #${usersStore[email].nr} ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
@@ -3288,6 +3937,44 @@
     ) === "1";
     applyDarkMode(savedDarkMode);
 
+    // Śledzenie aktywności w celu automatycznej blokady modułów Planisty po 5 min bezczynności
+    ["mousemove", "mousedown", "keydown", "scroll", "touchstart"].forEach(evtName => {
+      document.addEventListener(evtName, () => {
+        if (isPlannerAuth) resetPlannerIdleTimer();
+      }, { passive: true });
+    });
+
+    document.getElementById("openPlannerUnlockBarBtn").addEventListener("click", () => {
+      const bar = document.getElementById("plannerUnlockModalBar");
+      bar.style.display = "flex";
+      const inp = document.getElementById("plannerUnlockTopInput");
+      inp.value = "";
+      inp.focus();
+    });
+
+    document.getElementById("cancelPlannerUnlockTopBtn").addEventListener("click", () => {
+      document.getElementById("plannerUnlockModalBar").style.display = "none";
+      document.getElementById("plannerUnlockTopInput").value = "";
+    });
+
+    document.getElementById("confirmPlannerUnlockTopBtn").addEventListener("click", () => {
+      const val = document.getElementById("plannerUnlockTopInput").value;
+      if (!unlockPlannerMode(val)) {
+        alert("Nieprawidłowe hasło Planisty / Administratora.");
+      }
+    });
+
+    document.getElementById("plannerUnlockTopInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("confirmPlannerUnlockTopBtn").click();
+      }
+    });
+
+    document.getElementById("lockPlannerNowBtn").addEventListener("click", () => {
+      lockPlannerMode(false);
+    });
+
     document.addEventListener("pointerup", () => {
       isDraggingCalendar = false;
     });
@@ -3330,6 +4017,27 @@
     });
     document.getElementById("confShiftSystem").addEventListener("change", () => {
       renderRoleTeamChips();
+    });
+
+    // Zdarzenia panelu Planisty w kaflu Wykonanie
+    document.getElementById("execEmployeeSelect").addEventListener("change", () => {
+      renderExecutionEmployeePreview();
+    });
+    document.getElementById("verifyExecutionRulesBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      runAndDisplayExecutionValidation(null);
+    });
+    document.getElementById("exportExecSpSheetBtn").addEventListener("click", () => {
+      exportExecutionToSheetCsv("sp");
+    });
+    document.getElementById("exportExecSpPdfBtn").addEventListener("click", () => {
+      printExecutionPdfPortraitA4("sp");
+    });
+    document.getElementById("exportExecDocSheetBtn").addEventListener("click", () => {
+      exportExecutionToSheetCsv("doc");
+    });
+    document.getElementById("exportExecDocPdfBtn").addEventListener("click", () => {
+      printExecutionPdfPortraitA4("doc");
     });
 
     document.getElementById("approveAllRatesBtn").addEventListener("click", () => {
@@ -3675,6 +4383,7 @@
       });
       currentUser = null;
       isPlannerAuth = false;
+      if (plannerIdleTimer) clearTimeout(plannerIdleTimer);
       location.reload();
     });
 
@@ -3932,6 +4641,8 @@
             newEntries.push({
               id: `conf_${Date.now()}_${dayNum}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
               userKey: getCurrentUserKey(),
+              imie: currentUser ? currentUser.imie : "",
+              nazwisko: currentUser ? currentUser.nazwisko : "",
               miesiac,
               dzien: dayNum,
               godziny: partRange,
@@ -3948,6 +4659,8 @@
           newEntries.push({
             id: `conf_${Date.now()}_${dayNum}_${Math.random().toString(36).slice(2, 7)}`,
             userKey: getCurrentUserKey(),
+            imie: currentUser ? currentUser.imie : "",
+            nazwisko: currentUser ? currentUser.nazwisko : "",
             miesiac,
             dzien: dayNum,
             godziny: rangeStr,
@@ -3972,7 +4685,7 @@
       renderHoursSummary();
 
       for (const entry of newEntries) {
-        await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
+        await postApi({ type: "confirmation", ...entry });
       }
 
       const addedDaysSummary = daysToConfirm.filter(d => !conflictDays.includes(d)).join(", ");
@@ -3982,7 +4695,7 @@
         st.textContent = `Potwierdzono dni: ${addedDaysSummary} (${summaryTxt}, ${miesiac}). Pominięto już zajęte dni: ${conflictDays.join(", ")}.`;
       } else {
         st.className = "status ok";
-        st.textContent = `Potwierdzono dyżur dla dni: ${addedDaysSummary} (${summaryTxt}, ${miesiac}).`;
+        st.textContent = `Potwierdzono zrealizowany dyżur dla dni: ${addedDaysSummary} (${summaryTxt}, ${miesiac}).`;
       }
     });
 
@@ -4078,147 +4791,146 @@
       }
 
       const keysToDelete = Array.from(selectedStaffKeysForDelete);
-      const removedNames = [];
-      const skippedAdminNames = [];
+      const removedLabels = [];
 
-      for (const key of keysToDelete) {
-        const removed = usersStore[key] || Object.values(usersStore).find(u => getUserIdentityKey(u) === key);
-        if (!removed) continue;
-        if (isAdminEmail(removed.email)) {
-          skippedAdminNames.push(`${removed.imie} ${removed.nazwisko}`);
+      for (const k of keysToDelete) {
+        const userObj = usersStore[k] || Object.values(usersStore).find(u => getUserIdentityKey(u) === k);
+        if (!userObj) continue;
+        if (isAdminEmail(userObj.email)) {
+          removedLabels.push(`(pominięto konto głównego Administratora: ${userObj.email})`);
           continue;
         }
+        markPermanentlyDeleted(userObj);
+        removedLabels.push(`#${userObj.nr} ${userObj.imie} ${userObj.nazwisko}`);
 
-        const freedNr = removed.nr;
-        removedNames.push(`#${freedNr} ${removed.imie} ${removed.nazwisko}`);
-        markPermanentlyDeleted(removed);
+        const targetEmail = String(userObj.email || "").trim().toLowerCase();
+        const targetFirst = String(userObj.imie || "").trim().toLowerCase();
+        const targetLast = String(userObj.nazwisko || "").trim().toLowerCase();
 
-        Object.keys(usersStore).forEach(k => {
-          if (k === key || isPermanentlyDeleted(usersStore[k])) delete usersStore[k];
+        delete usersStore[k];
+        if (targetEmail && usersStore[targetEmail]) delete usersStore[targetEmail];
+
+        myDeclarations = myDeclarations.filter(d => {
+          const dEmail = String(d.email || "").trim().toLowerCase();
+          const dFirst = String(d.imie || "").trim().toLowerCase();
+          const dLast = String(d.nazwisko || "").trim().toLowerCase();
+          if (targetEmail && dEmail === targetEmail) return false;
+          if (targetFirst && targetLast && dFirst === targetFirst && dLast === targetLast) return false;
+          return true;
         });
-        myDeclarations = myDeclarations.filter(d => !isPermanentlyDeleted(d));
-        Object.keys(submittedLocks).forEach(lKey => {
-          const rec = submittedLocks[lKey];
-          if (rec && rec.payload && isPermanentlyDeleted(rec.payload)) delete submittedLocks[lKey];
+
+        Object.keys(submittedLocks).forEach(lockKey => {
+          if ((targetEmail && lockKey.endsWith(`__${targetEmail}`)) || lockKey.endsWith(`__${targetFirst}_${targetLast}`)) {
+            delete submittedLocks[lockKey];
+          }
+        });
+        Object.keys(unlockRequests).forEach(reqKey => {
+          if ((targetEmail && reqKey.endsWith(`__${targetEmail}`)) || reqKey.endsWith(`__${targetFirst}_${targetLast}`)) {
+            delete unlockRequests[reqKey];
+          }
         });
 
-        await postApi({ type: "staff_delete", pin: PLANNER_PIN, nr: freedNr, email: removed.email, imie: removed.imie, nazwisko: removed.nazwisko });
+        await postApi({
+          type: "staff_delete",
+          pin: PLANNER_PIN,
+          email: userObj.email,
+          imie: userObj.imie,
+          nazwisko: userObj.nazwisko,
+          nr: userObj.nr
+        });
       }
 
-      persistAllStores();
       selectedStaffKeysForDelete.clear();
-      ensureUniqueNumbersAndSync();
-
       document.getElementById("deleteStaffConfirmBox").style.display = "none";
       document.getElementById("deleteStaffPinStep").style.display = "none";
       if (pinInp) pinInp.value = "";
 
+      ensureUniqueNumbersAndSync();
       refreshNextRegNr();
       renderStaffTable();
       renderPermsTable();
       renderPhoneListTable();
       renderPlannerOverview();
+      renderUnlockRequestsTab();
 
-      if (removedNames.length && skippedAdminNames.length) {
-        msg.className = "status warn";
-        msg.textContent = `Usunięto: ${removedNames.join(", ")}. Pominięto konto Planisty / Administratora (${skippedAdminNames.join(", ")}).`;
-      } else if (removedNames.length) {
-        msg.className = "status warn";
-        msg.textContent = `Trwale usunięto zaznaczonych pracowników: ${removedNames.join(", ")}.`;
-      } else {
-        msg.className = "status err";
-        msg.textContent = "Nie usunięto żadnego pracownika (nie można usunąć konta Planisty / Administratora).";
-      }
-    });
-
-    document.getElementById("refreshStaffBtn").addEventListener("click", async () => {
-      await fetchRemoteUsers();
-      refreshNextRegNr();
-      renderStaffTable();
-      renderPermsTable();
-      renderPhoneListTable();
-      renderPlannerOverview();
-      const msg = document.getElementById("staffMsg");
-      if (msg) {
-        msg.className = "status ok";
-        msg.textContent = `Odświeżono listę pracowników (${Object.keys(usersStore).length} osób).`;
-      }
+      msg.className = "status warn";
+      msg.textContent = `Usunięto z listy pracowników i systemu: ${removedLabels.join(", ")}.`;
     });
 
     document.getElementById("refreshPhoneListBtn").addEventListener("click", async () => {
+      const msg = document.getElementById("phoneListMsg");
       await fetchRemoteUsers();
       renderPhoneListTable();
-      const msg = document.getElementById("phoneListMsg");
       msg.className = "status ok";
-      msg.textContent = `Odświeżono listę osób z numerem telefonu (${Object.keys(usersStore).length} osób).`;
+      msg.textContent = "Odświeżono listę osób i numerów telefonów.";
+    });
+
+    document.getElementById("refreshStaffBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const msg = document.getElementById("staffMsg");
+      await fetchRemoteUsers();
+      refreshNextRegNr();
+      renderStaffTable();
+      renderPermsTable();
+      renderPhoneListTable();
+      renderPlannerOverview();
+      msg.className = "status ok";
+      msg.textContent = "Lista pracowników została odświeżona.";
     });
 
     document.getElementById("sendInviteBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
-      const mail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
-      const msg = document.getElementById("staffMsg");
-      const linkBox = document.getElementById("inviteGeneratedLink");
-      if (!mail || !mail.includes("@")) {
-        if (msg) {
-          msg.className = "status err";
-          msg.textContent = "Podaj poprawny adres e-mail nowego pracownika.";
-        }
-        return;
-      }
+      const targetEmail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
+      if (!targetEmail || !targetEmail.includes("@")) { alert("Wpisz poprawny adres e-mail nowego pracownika."); return; }
+      const baseUrl = window.location.href.split("?")[0];
+      const inviteLink = `${baseUrl}?invite=${encodeURIComponent(targetEmail)}`;
+      const senderEmail = getSenderEmail();
 
-      const senderMail = getSenderEmail();
-      const link = `${window.location.href.split("?")[0]}?inviteEmail=${encodeURIComponent(mail)}`;
-      linkBox.textContent = `Link aktywacyjny: ${link} (nadawca: ${senderMail})`;
+      document.getElementById("inviteGeneratedLink").innerHTML =
+        `Nadawca (Planista/Admin): <strong>${escapeHtml(senderEmail)}</strong><br>Link aktywacyjny dla <strong>${escapeHtml(targetEmail)}</strong>: <a href="${escapeHtml(inviteLink)}">${escapeHtml(inviteLink)}</a>`;
 
-      const subject = "Zaproszenie i link aktywacyjny — Dyżury i Grafik MPL Balice";
-      const body =
-        `Dzień dobry,\n\n` +
-        `Zaproszenie wysłane przez Planistę / Administratora (${senderMail}).\n` +
-        `Aby utworzyć konto i zgłaszać dyspozycje dyżurowe, otwórz poniższy link aktywacyjny:\n` +
-        `${link}\n\n` +
-        `Pozdrawiam,\nHenryk Wiertek — Planista / Administrator (${senderMail})`;
-
-      await postApi({ type: "invite", pin: PLANNER_PIN, senderEmail: senderMail, email: mail, inviteLink: link });
-
-      window.location.href =
-        `mailto:${encodeURIComponent(mail)}` +
-        `?subject=${encodeURIComponent(subject)}` +
-        `&body=${encodeURIComponent(body)}`;
+      const subject = encodeURIComponent("Aktywacja konta — System Dyżurów MPL Balice");
+      const body = encodeURIComponent(
+        `Cześć,\n\nZaproszenie do systemu deklaracji dyżurów MPL Balice wysłane przez Planistę / Administratora (${senderEmail}).\n` +
+        `Kliknij poniższy link, aby otworzyć formularz i utworzyć swoje konto:\n${inviteLink}\n\nPozdrawiam,\nHenryk Wiertek (${senderEmail})`
+      );
+      window.location.href = `mailto:${encodeURIComponent(targetEmail)}?subject=${subject}&body=${body}`;
+      await postApi({ type: "send_invite", senderEmail, targetEmail, inviteLink });
     });
 
-    document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
+    document.getElementById("changePlannerPassBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       const nextPass = document.getElementById("newPlannerPassInput").value.trim();
-      if (nextPass.length < 4) return;
-      await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
+      if (!nextPass || nextPass.length < 4) { alert("Hasło musi mieć min. 4 znaki."); return; }
       PLANNER_PIN = nextPass;
       ["balice_planner_pin_v16", "balice_planner_pin_v15", "balice_planner_pin_v14", "balice_planner_pin_v13"].forEach(k => {
-        localStorage.setItem(k, nextPass);
+        localStorage.setItem(k, PLANNER_PIN);
       });
-      if (currentUser && isAdminEmail(currentUser.email)) {
-        currentUser.pass = nextPass;
-        usersStore[ADMIN_EMAIL] = { ...currentUser };
-        ensureUniqueNumbersAndSync();
+      if (usersStore[ADMIN_EMAIL]) {
+        usersStore[ADMIN_EMAIL].pass = nextPass;
+        persistAllStores();
       }
       document.getElementById("newPlannerPassInput").value = "";
-      alert("Zmieniono hasło planisty.");
+      alert("Hasło planisty zostało zmienione.");
     });
 
     document.getElementById("genDraftSpBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       const mStr = document.getElementById("planMonthSelect").value;
-      const built = buildShiftAssignmentForMonth(mStr, "sp");
-      if (!built.spRows.length) {
-        setStatusMessage("plan", "err", "Brak kont pracowników w systemie.");
-        return;
-      }
-
-      const existingRoster = normalizeRosterRecord(rostersStore[mStr], mStr);
-      rostersStore[mStr] = {
+      const generated = buildShiftAssignmentForMonth(mStr, "sp");
+      const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || {
         monthStr: mStr,
-        spRows: built.spRows,
-        doctorRows: existingRoster ? (existingRoster.doctorRows || []) : [],
-        legendHtml: built.legendHtml,
+        spRows: [],
+        doctorRows: [],
+        legendHtml: "",
+        accepted: false,
+        acceptedAt: null
+      };
+
+      rostersStore[mStr] = {
+        ...existing,
+        spRows: generated.spRows,
+        legendHtml: generated.legendHtml || existing.legendHtml,
         accepted: false,
         acceptedAt: null
       };
@@ -4228,24 +4940,26 @@
       activeRosterSourceMode = "month";
       initRosterSelectors(mStr);
       renderPublicRosterTab();
-      setStatusMessage("plan", "ok", `Wygenerowano draft: Zespół S / Zespół P dla miesiąca ${mStr} (wyłącznie z dyspozycji i limitów liczby dyżurów).`);
+      setStatusMessage("plan", "ok", `Wygenerowano draft: Zespół S / Zespół P dla miesiąca ${mStr}.`);
     });
 
     document.getElementById("genDraftDocBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       const mStr = document.getElementById("planMonthSelect").value;
-      const built = buildShiftAssignmentForMonth(mStr, "doc");
-      if (!built.doctorRows.length) {
-        setStatusMessage("plan", "err", "Brak kont pracowników w systemie.");
-        return;
-      }
-
-      const existingRoster = normalizeRosterRecord(rostersStore[mStr], mStr);
-      rostersStore[mStr] = {
+      const generated = buildShiftAssignmentForMonth(mStr, "doc");
+      const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || {
         monthStr: mStr,
-        spRows: existingRoster ? (existingRoster.spRows || []) : [],
-        doctorRows: built.doctorRows,
-        legendHtml: built.legendHtml,
+        spRows: [],
+        doctorRows: [],
+        legendHtml: "",
+        accepted: false,
+        acceptedAt: null
+      };
+
+      rostersStore[mStr] = {
+        ...existing,
+        doctorRows: generated.doctorRows,
+        legendHtml: generated.legendHtml || existing.legendHtml,
         accepted: false,
         acceptedAt: null
       };
@@ -4255,17 +4969,33 @@
       activeRosterSourceMode = "month";
       initRosterSelectors(mStr);
       renderPublicRosterTab();
-      setStatusMessage("plan", "ok", `Wygenerowano draft: Lekarze dla miesiąca ${mStr} (wyłącznie z dyspozycji i limitów liczby dyżurów).`);
+      setStatusMessage("plan", "ok", `Wygenerowano draft: Lekarze dla miesiąca ${mStr}.`);
     });
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("inviteEmail")) {
+    document.getElementById("syncSheetBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      await fetchRemoteUsers();
+      renderPlannerOverview();
+      renderPlannerDrafts();
+      renderStaffTable();
+      renderPermsTable();
+      renderPhoneListTable();
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteEmail = urlParams.get("invite");
+    if (inviteEmail && !currentUser) {
       document.getElementById("tabRegisterBtn").click();
-      document.getElementById("regEmail").value = params.get("inviteEmail");
+      document.getElementById("regEmail").value = inviteEmail.trim().toLowerCase();
+      refreshNextRegNr();
     }
 
-    if (currentUser) {
-      applySession(currentUser);
+    ensureUniqueNumbersAndSync();
+    if (currentUser) applySession(currentUser);
+    else {
+      renderDays();
+      renderHoursSummary();
+      renderPhoneListTable();
     }
   });
 </script>

@@ -84,6 +84,21 @@
     .contact-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
     .btn-wa { background: #16a34a; color: #fff; text-decoration: none; }
     .btn-wa:hover { background: #15803d; }
+    a.email-link {
+      color: var(--primary-dark);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    a.email-link:hover {
+      text-decoration: underline;
+    }
+    .btn-mail-all {
+      background: #0284c7;
+      color: #fff;
+    }
+    .btn-mail-all:hover {
+      background: #0369a1;
+    }
     input[type="checkbox"] { width: auto; padding: 0; margin: 0; transform: scale(1.15); cursor: pointer; }
     input:disabled, select:disabled, input[readonly] { background: #f1f5f9; color: var(--muted); }
     .days-locked { pointer-events: none; opacity: 0.72; }
@@ -650,7 +665,10 @@
             Kontakt między pracownikami w celu zamiany lub oddania dyżuru. Każdy może samodzielnie zaktualizować swój numer telefonu.
           </p>
         </div>
-        <button type="button" class="btn btn-outline" id="refreshPhoneListBtn">↻ Odśwież listę</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-mail-all" id="emailAllStaffBtn" style="display:none;">✉️ Wyślij do wszystkich</button>
+          <button type="button" class="btn btn-outline" id="refreshPhoneListBtn">↻ Odśwież listę</button>
+        </div>
       </div>
 
       <div id="phoneListMsg" class="status"></div>
@@ -840,10 +858,8 @@
     ...item
   }));
 
-  // Przechowuje grafiki wg miesiąca:
-  // rostersStore[monthStr] = { monthStr, rows: [ { section, shift, cells: ["1, 2", ...] } ], accepted: bool, acceptedAt: string|null, legendHtml: string }
   let rostersStore = safeJsonParse("balice_rosters_v13", {});
-  let activeRosterSourceMode = "month"; // "month" | "approved"
+  let activeRosterSourceMode = "month";
 
   let selectedEntryIds = new Set();
   let isPlannerAuth = false;
@@ -1254,6 +1270,11 @@
 
     isPlannerAuth = isAdminEmail(currentUser.email);
 
+    const emailAllBtn = document.getElementById("emailAllStaffBtn");
+    if (emailAllBtn) {
+      emailAllBtn.style.display = isPlannerAuth ? "inline-flex" : "none";
+    }
+
     document.getElementById("authScreen").style.display = "none";
     document.getElementById("mainApp").style.display = "block";
     document.getElementById("logoutBtn").style.display = "inline-flex";
@@ -1313,6 +1334,10 @@
     body.innerHTML = list.map((u, idx) => {
       const key = getUserIdentityKey(u);
       const canEdit = isPlannerAuth || (curKey && curKey === key);
+      const cleanEmail = String(u.email || "").trim().toLowerCase();
+      const emailCellHtml = cleanEmail
+        ? `<a class="email-link" href="mailto:${encodeURIComponent(cleanEmail)}" title="Wyślij wiadomość e-mail do ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}">${escapeHtml(cleanEmail)}</a>`
+        : "—";
       const phoneVal = sanitizePhone(u.phone);
       const waDigits = formatWhatsAppNumber(phoneVal);
       const safeKey = encodeURIComponent(key);
@@ -1322,7 +1347,7 @@
           <td class="center"><strong>${escapeHtml(u.nr)}</strong></td>
           <td><strong>${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}</strong></td>
           <td>${escapeHtml(sanitizeFunction(u.funkcja))}</td>
-          <td>${escapeHtml(u.email || "—")}</td>
+          <td>${emailCellHtml}</td>
           <td>
             <input type="tel" class="phone-input" data-phone-idx="${idx}" value="${escapeHtml(phoneVal)}" placeholder="np. 600 123 456" ${canEdit ? "" : "disabled"} />
           </td>
@@ -1883,6 +1908,38 @@
     initHoursMonthDropdown();
     initRosterSelectors();
     refreshNextRegNr();
+
+    document.getElementById("emailAllStaffBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      ensureUniqueNumbersAndSync();
+      const msg = document.getElementById("phoneListMsg");
+      const uniqueEmails = Array.from(new Set(
+        Object.values(usersStore)
+          .map(u => String(u.email || "").trim().toLowerCase())
+          .filter(Boolean)
+      ));
+
+      if (!uniqueEmails.length) {
+        msg.className = "status warn";
+        msg.textContent = "Brak zapisanych adresów e-mail pracowników na liście.";
+        return;
+      }
+
+      const joinedRecipients = uniqueEmails.join(",");
+      const mailtoUrl = `mailto:${encodeURIComponent(joinedRecipients)}`;
+
+      if (mailtoUrl.length > 1800) {
+        await copyTextToClipboard(uniqueEmails.join("; "));
+        window.location.href = `mailto:?bcc=${encodeURIComponent(uniqueEmails.slice(0, 25).join(","))}`;
+        msg.className = "status warn";
+        msg.textContent = `Otwarto klienta pocztowego. Ze względu na liczbę adresów (${uniqueEmails.length}) pełną listę skopiowano również do schowka.`;
+        return;
+      }
+
+      window.location.href = mailtoUrl;
+      msg.className = "status ok";
+      msg.textContent = `Otwarto klienta pocztowego z ${uniqueEmails.length} adresami e-mail pracowników.`;
+    });
 
     document.getElementById("rosterViewMonthSelect").addEventListener("change", (e) => {
       activeRosterSourceMode = "month";

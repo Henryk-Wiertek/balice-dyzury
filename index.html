@@ -22,10 +22,11 @@
       --card: #ffffff;
       --soft-bg: #f8fafc;
       --banner-bg: #e2e8f0;
+      --wk-bg: #cbd5e1;
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
-      --grid-border: #94a3b8;
+      --grid-border: #475569;
       --ok: #dcfce7;
       --ok-text: #166534;
       --warn: #fef9c3;
@@ -48,10 +49,11 @@
       --card: #111827;
       --soft-bg: #1e293b;
       --banner-bg: #1e293b;
+      --wk-bg: #334155;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --border: #334155;
-      --grid-border: #475569;
+      --grid-border: #64748b;
       --ok: #064e3b;
       --ok-text: #a7f3d0;
       --warn: #451a03;
@@ -62,7 +64,7 @@
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); transition: background 0.2s ease, color 0.2s ease; }
-    .app-wrap { max-width: 1540px; margin: 0 auto; }
+    .app-wrap { max-width: 1580px; margin: 0 auto; }
     .deadline-banner {
       background: #0f172a; color: #f8fafc; padding: 10px 16px; border-radius: 12px;
       margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; display: flex;
@@ -321,7 +323,7 @@
     .status.ok { display: block; background: var(--ok); color: var(--ok-text); }
     .status.warn { display: block; background: var(--warn); color: var(--warn-text); }
     .status.err { display: block; background: var(--err); color: var(--err-text); }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 8px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--grid-border); border-radius: 10px; margin-top: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { border: 1px solid var(--grid-border); padding: 6px 8px; text-align: left; white-space: nowrap; }
     th { background: var(--soft-bg); font-weight: 700; }
@@ -369,22 +371,65 @@
     }
     .rate-input { width: 88px; padding: 5px 7px; font-size: 0.82rem; text-align: right; }
     .sub-calc-note { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
-    .roster-compact th, .roster-compact td { padding: 3px 4px !important; font-size: 0.72rem !important; line-height: 1.15; }
-    .roster-cell-input {
-      width: 56px;
+
+    /* Układ inspirowany zrzutem z Numbers (Zespół S / Zespół P) */
+    .numbers-team-stack { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+    .numbers-team-card { border: 1.5px solid var(--grid-border); border-radius: 8px; overflow: hidden; background: var(--card); }
+    .roster-numbers th, .roster-numbers td {
       padding: 3px 4px !important;
-      font-size: 0.74rem !important;
+      font-size: 0.73rem !important;
+      line-height: 1.15;
+      border: 1px solid var(--grid-border) !important;
+    }
+    .roster-numbers .team-title-row td {
+      text-align: center !important;
+      font-weight: 800 !important;
+      font-size: 0.84rem !important;
+      text-decoration: underline;
+      background: var(--card) !important;
+      padding: 5px 6px !important;
+    }
+    .roster-numbers .meta-label-cell {
+      font-weight: 800 !important;
+      text-align: center !important;
+      background: var(--card) !important;
+    }
+    .roster-numbers .wk-col {
+      background: var(--wk-bg) !important;
+      font-weight: 700;
+    }
+    .roster-numbers .role-group-cell {
+      font-weight: 800 !important;
+      text-align: center !important;
+      background: var(--card) !important;
+      writing-mode: horizontal-tb;
+    }
+    .roster-numbers .shift-name-cell {
+      font-weight: 700 !important;
+      background: var(--card) !important;
+    }
+    .roster-cell-input {
+      width: 44px;
+      padding: 2px 2px !important;
+      font-size: 0.72rem !important;
       font-weight: 700;
       text-align: center;
-      border-radius: 6px;
+      border-radius: 4px;
       border: 1px solid var(--grid-border);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text);
+    }
+    body.dark-mode .roster-cell-input {
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text);
     }
     .roster-cell-input:disabled {
-      background: var(--soft-bg) !important;
+      background: transparent !important;
+      border-color: transparent !important;
       color: var(--text) !important;
-      border-color: var(--border) !important;
       cursor: default;
     }
+
     .roster-status-bar {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 10px; margin-top: 10px; padding: 10px 14px;
@@ -396,6 +441,7 @@
     body.print-single-doc .topbar,
     body.print-single-doc .home-grid,
     body.print-single-doc #rosterActionBar,
+    body.print-single-doc #deleteRosterConfirmBox,
     body.print-single-doc #tab-planner .month-bar,
     body.print-single-doc #tab-planner .box,
     body.print-single-doc #tab-planner h4,
@@ -414,9 +460,11 @@
       .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; background: #fff; }
       .doc-block { margin-top: 0; }
       .doc-actions { display: none !important; }
-      .table-wrap { border: none; margin-top: 4px; overflow: visible; }
-      .roster-compact th, .roster-compact td { padding: 2px 3px !important; font-size: 9px !important; line-height: 1.1 !important; }
-      #assignedCountsBox, #publicRosterLegendBox { margin-top: 6px; padding: 6px 8px; font-size: 9px !important; line-height: 1.25; }
+      .table-wrap, .numbers-team-card { border: none; margin-top: 4px; overflow: visible; }
+      .numbers-team-stack { gap: 10px; }
+      .roster-numbers th, .roster-numbers td { padding: 2px 2px !important; font-size: 8.5px !important; line-height: 1.1; }
+      .roster-cell-input { width: 26px !important; font-size: 8.5px !important; padding: 0 !important; border: none !important; background: transparent !important; }
+      #assignedCountsBox, #publicRosterLegendBox { margin-top: 6px; padding: 6px 8px; font-size: 8.5px !important; line-height: 1.25; }
       @page { size: A4 landscape; margin: 5mm; }
     }
   </style>
@@ -567,12 +615,12 @@
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
         <div class="tile-title"><span>4. Grafik</span><span class="badge badge-d">Wszyscy</span></div>
-        <div class="tile-desc">Niezależny druk/PDF, eksport arkusza (Excel/Numbers/Sheets) i kalendarza (iOS/Android/Microsoft) dla obu grafików.</div>
+        <div class="tile-desc">Osobne tabele Zespół S i Zespół P (format A4 poziomo), druk/PDF, arkusz, kalendarz (.ics) i usuwanie grafiku.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-planner" style="display:none;">
         <div class="tile-title"><span>5. Funkcje Planisty</span><span class="badge badge-k">Planista</span></div>
-        <div class="tile-desc">Tabela zbiorcza miesiąca, dwa osobne drafty grafiku z niezależnym drukiem i eksportem oraz zmiana hasła.</div>
+        <div class="tile-desc">Osobne generowanie i cofanie draftów (Zespół S/P oraz Lekarze), usuwanie grafiku z hasłem i zmiana hasła.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-perms" style="display:none;">
@@ -771,6 +819,21 @@
           <button type="button" class="btn btn-accent" id="acceptRosterBtn" style="display:none;">✓ Zaakceptuj grafik</button>
           <input type="password" id="unlockRosterPassInput" placeholder="Hasło Planisty / Admina" style="width:210px; padding:7px 10px; font-size:0.85rem; display:none;" />
           <button type="button" class="btn btn-outline" id="unlockRosterBtn" style="display:none;">🔓 Odblokuj grafik do korekty</button>
+          <button type="button" class="btn btn-danger" id="openDeleteRosterPubBtn" style="display:none;">🗑️ Usuń grafik</button>
+        </div>
+      </div>
+
+      <div id="deleteRosterConfirmBox" class="confirm-delete-box no-print" style="display:none;">
+        <div style="font-weight:800; font-size:0.95rem; margin-bottom:6px;">
+          Czy na pewno chcesz usunąć grafik dla miesiąca <span id="deleteRosterMonthLabel"></span>?
+        </div>
+        <div style="font-size:0.83rem; margin-bottom:10px;">
+          Usunięcie grafiku wymaga wpisania hasła Planisty / Administratora.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; max-width:520px;">
+          <input type="password" id="deleteRosterPassInput" placeholder="Wpisz hasło Planisty / Administratora" style="flex:1; min-width:210px;" />
+          <button type="button" class="btn btn-danger" id="confirmDeleteRosterBtn">Potwierdź i usuń grafik</button>
+          <button type="button" class="btn btn-outline" id="cancelDeleteRosterBtn">Anuluj</button>
         </div>
       </div>
 
@@ -780,7 +843,7 @@
         <div class="doc-header-bar">
           <div class="doc-header-title-group">
             <h4>Dokument 1: Grafik Zespół S / Zespół P</h4>
-            <span class="doc-tag">Zespół • Stanowisko (Ratownik / Kierowca) • Zmiana</span>
+            <span class="doc-tag">Osobne tabele: Zespół S oraz Zespół P • Ratownik / Kierowca</span>
           </div>
           <div class="doc-actions no-print">
             <button type="button" class="btn btn-outline btn-sm" onclick="printSingleRosterDoc('pub', 'sp')">🖨️ Drukuj / PDF (Zespół S/P)</button>
@@ -788,10 +851,12 @@
             <button type="button" class="btn btn-accent btn-sm" onclick="exportRosterToCalendarIcs('pub', 'sp')">📅 Eksport kalendarz (.ics)</button>
           </div>
         </div>
-        <div class="table-wrap">
-          <table id="publicRosterSpTable" class="roster-compact">
-            <tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Zespół S / Zespół P dla wybranego miesiąca.</td></tr></tbody>
-          </table>
+        <div id="publicRosterSpContainer">
+          <div class="table-wrap">
+            <table class="roster-numbers">
+              <tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Zespół S / Zespół P dla wybranego miesiąca.</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -799,7 +864,7 @@
         <div class="doc-header-bar">
           <div class="doc-header-title-group">
             <h4>Dokument 2: Grafik Lekarze</h4>
-            <span class="doc-tag">Lekarze • Zmiana</span>
+            <span class="doc-tag">Lekarze • Dzień / Noc</span>
           </div>
           <div class="doc-actions no-print">
             <button type="button" class="btn btn-outline btn-sm" onclick="printSingleRosterDoc('pub', 'doc')">🖨️ Drukuj / PDF (Lekarze)</button>
@@ -808,7 +873,7 @@
           </div>
         </div>
         <div class="table-wrap">
-          <table id="publicRosterDoctorsTable" class="roster-compact">
+          <table id="publicRosterDoctorsTable" class="roster-numbers">
             <tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Lekarze dla wybranego miesiąca.</td></tr></tbody>
           </table>
         </div>
@@ -821,12 +886,14 @@
       <div id="plannerPanelBody" style="display:none;">
         <div class="month-bar no-print">
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <label class="field-label" style="margin:0;">Miesiąc grafiku:</label>
+            <label class="field-label" for="planMonthSelect" style="margin:0;">Miesiąc grafiku:</label>
             <select id="planMonthSelect" style="width:auto;"></select>
             <button type="button" class="btn btn-outline" id="syncSheetBtn">↻ Odśwież dane z Arkusza</button>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-accent" id="genDraftBtn">Generuj draft grafiku (Zespół S/Zespół P oraz Lekarze)</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-accent" id="genDraftSpBtn">Generuj draft: Zespół S / Zespół P</button>
+            <button type="button" class="btn btn-primary" id="genDraftDocBtn">Generuj draft: Lekarze</button>
+            <button type="button" class="btn btn-danger" id="openDeleteRosterPlanBtn">🗑️ Usuń grafik (hasło)</button>
           </div>
         </div>
 
@@ -845,16 +912,23 @@
         <div id="planDocSpBlock" class="doc-block">
           <div class="doc-header-bar">
             <div class="doc-header-title-group">
-              <h4>Draft 1: Grafik Zespół S / Zespół P (Zespół • Stanowisko: Ratownik / Kierowca • Zmiana)</h4>
+              <h4>Draft 1: Grafik Zespół S / Zespół P (osobne tabele: Zespół S oraz Zespół P)</h4>
               <span class="doc-tag">Dokument niezależny</span>
             </div>
             <div class="doc-actions no-print">
+              <button type="button" class="btn btn-undo btn-sm" onclick="revertDraftDoc('sp')">↩ Cofnij draft (Zespół S/P)</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="printSingleRosterDoc('plan', 'sp')">🖨️ Drukuj / PDF (Zespół S/P)</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportRosterToSheetCsv('plan', 'sp')">📊 Eksport arkusz (Excel/Numbers/Sheets)</button>
               <button type="button" class="btn btn-accent btn-sm" onclick="exportRosterToCalendarIcs('plan', 'sp')">📅 Eksport kalendarz (.ics)</button>
             </div>
           </div>
-          <div class="table-wrap"><table id="rosterSpTable" class="roster-compact"></table></div>
+          <div id="planRosterSpContainer">
+            <div class="table-wrap">
+              <table class="roster-numbers">
+                <tbody><tr><td>Kliknij „Generuj draft: Zespół S / Zespół P”, aby wygenerować draft.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <div id="planDocDocBlock" class="doc-block">
@@ -864,12 +938,13 @@
               <span class="doc-tag">Dokument niezależny</span>
             </div>
             <div class="doc-actions no-print">
+              <button type="button" class="btn btn-undo btn-sm" onclick="revertDraftDoc('doc')">↩ Cofnij draft (Lekarze)</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="printSingleRosterDoc('plan', 'doc')">🖨️ Drukuj / PDF (Lekarze)</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportRosterToSheetCsv('plan', 'doc')">📊 Eksport arkusz (Excel/Numbers/Sheets)</button>
               <button type="button" class="btn btn-accent btn-sm" onclick="exportRosterToCalendarIcs('plan', 'doc')">📅 Eksport kalendarz (.ics)</button>
             </div>
           </div>
-          <div class="table-wrap"><table id="rosterDoctorsTable" class="roster-compact"></table></div>
+          <div class="table-wrap"><table id="rosterDoctorsTable" class="roster-numbers"></table></div>
         </div>
 
         <div id="assignedCountsBox" class="box"></div>
@@ -1042,7 +1117,12 @@
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbzyFm4jwb0EykKBXNNG0jp0BycB00JO_C1snfLaM9id7162D0N22__HWgWb40EXxw/exec";
-  let PLANNER_PIN = localStorage.getItem("balice_planner_pin_v15") || localStorage.getItem("balice_planner_pin_v14") || localStorage.getItem("balice_planner_pin_v13") || "270781";
+  let PLANNER_PIN =
+    localStorage.getItem("balice_planner_pin_v16") ||
+    localStorage.getItem("balice_planner_pin_v15") ||
+    localStorage.getItem("balice_planner_pin_v14") ||
+    localStorage.getItem("balice_planner_pin_v13") ||
+    "270781";
   const ADMIN_EMAIL = "henryk.wiertek@gmail.com";
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
@@ -1067,18 +1147,15 @@
     }
   }
 
-  function loadWithLegacyFallback(newKey, prevKey, oldKey, fallback) {
-    const currentVal = safeJsonParse(newKey, null);
-    if (currentVal !== null) return currentVal;
-    const prevVal = safeJsonParse(prevKey, null);
-    if (prevVal !== null) {
-      localStorage.setItem(newKey, JSON.stringify(prevVal));
-      return prevVal;
-    }
-    const legacyVal = safeJsonParse(oldKey, null);
-    if (legacyVal !== null) {
-      localStorage.setItem(newKey, JSON.stringify(legacyVal));
-      return legacyVal;
+  function loadWithChainFallback(keys, fallback) {
+    for (let i = 0; i < keys.length; i++) {
+      const val = safeJsonParse(keys[i], null);
+      if (val !== null) {
+        if (i > 0) {
+          localStorage.setItem(keys[0], JSON.stringify(val));
+        }
+        return val;
+      }
     }
     return fallback;
   }
@@ -1094,9 +1171,9 @@
 
   function applyDarkMode(enabled) {
     document.body.classList.toggle("dark-mode", Boolean(enabled));
-    localStorage.setItem("balice_dark_mode_v15", enabled ? "1" : "0");
-    localStorage.setItem("balice_dark_mode_v14", enabled ? "1" : "0");
-    localStorage.setItem("balice_dark_mode_v13", enabled ? "1" : "0");
+    ["balice_dark_mode_v16", "balice_dark_mode_v15", "balice_dark_mode_v14", "balice_dark_mode_v13"].forEach(k => {
+      localStorage.setItem(k, enabled ? "1" : "0");
+    });
     const toggle = document.getElementById("darkModeToggle");
     if (toggle) toggle.checked = Boolean(enabled);
   }
@@ -1221,6 +1298,8 @@
     "Sylwester"
   ]);
 
+  const WEEKDAY_SHORT_PL = ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "Sb"];
+
   function getHolidayName(year, mIdx, day) {
     const mmdd = `${String(mIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     if (FIXED_HOLIDAY_NAMES[mmdd]) return FIXED_HOLIDAY_NAMES[mmdd];
@@ -1257,11 +1336,14 @@
     return isBonusRateHoliday(year, mIdx, day) ? h : 0;
   }
 
-  let deletedStaffStore = loadWithLegacyFallback("balice_deleted_staff_v15", "balice_deleted_staff_v14", "balice_deleted_staff_v13", {});
+  let deletedStaffStore = loadWithChainFallback(
+    ["balice_deleted_staff_v16", "balice_deleted_staff_v15", "balice_deleted_staff_v14", "balice_deleted_staff_v13"],
+    {}
+  );
   function saveDeletedStaffStore() {
-    localStorage.setItem("balice_deleted_staff_v15", JSON.stringify(deletedStaffStore));
-    localStorage.setItem("balice_deleted_staff_v14", JSON.stringify(deletedStaffStore));
-    localStorage.setItem("balice_deleted_staff_v13", JSON.stringify(deletedStaffStore));
+    ["balice_deleted_staff_v16", "balice_deleted_staff_v15", "balice_deleted_staff_v14", "balice_deleted_staff_v13"].forEach(k => {
+      localStorage.setItem(k, JSON.stringify(deletedStaffStore));
+    });
   }
   function isPermanentlyDeleted(person) {
     if (!person) return false;
@@ -1288,34 +1370,61 @@
     saveDeletedStaffStore();
   }
 
-  let usersStore = loadWithLegacyFallback("balice_users_v15", "balice_users_v14", "balice_users_v13", {});
+  let usersStore = loadWithChainFallback(
+    ["balice_users_v16", "balice_users_v15", "balice_users_v14", "balice_users_v13"],
+    {}
+  );
   Object.keys(usersStore).forEach(k => {
     usersStore[k].funkcja = sanitizeFunction(usersStore[k].funkcja);
     usersStore[k].phone = sanitizePhone(usersStore[k].phone);
   });
 
-  let currentUser = loadWithLegacyFallback("balice_session_v15", "balice_session_v14", "balice_session_v13", null);
+  let currentUser = loadWithChainFallback(
+    ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"],
+    null
+  );
   if (currentUser) {
     currentUser.funkcja = sanitizeFunction(currentUser.funkcja);
     currentUser.phone = sanitizePhone(currentUser.phone);
   }
 
-  let myDeclarations = loadWithLegacyFallback("balice_my_decl_v15", "balice_my_decl_v14", "balice_my_decl_v13", []).map(d => ({
+  let myDeclarations = loadWithChainFallback(
+    ["balice_my_decl_v16", "balice_my_decl_v15", "balice_my_decl_v14", "balice_my_decl_v13"],
+    []
+  ).map(d => ({
     ...d,
     funkcja: sanitizeFunction(d.funkcja)
   }));
 
-  let submittedLocks = loadWithLegacyFallback("balice_locks_v15", "balice_locks_v14", "balice_locks_v13", {});
-  let unlockRequests = loadWithLegacyFallback("balice_unlock_reqs_v15", "balice_unlock_reqs_v14", "balice_unlock_reqs_v13", {});
-  let hourlyRates = loadWithLegacyFallback("balice_hourly_rates_v15", "balice_hourly_rates_v14", "balice_hourly_rates_v13", {});
-  let holidayRateIncreases = loadWithLegacyFallback("balice_holiday_inc_v15", "balice_holiday_inc_v14", "balice_holiday_inc_v13", {});
-  let confirmations = loadWithLegacyFallback("balice_confirmations_v15", "balice_confirmations_v14", "balice_confirmations_v13", []).map((item, idx) => ({
+  let submittedLocks = loadWithChainFallback(
+    ["balice_locks_v16", "balice_locks_v15", "balice_locks_v14", "balice_locks_v13"],
+    {}
+  );
+  let unlockRequests = loadWithChainFallback(
+    ["balice_unlock_reqs_v16", "balice_unlock_reqs_v15", "balice_unlock_reqs_v14", "balice_unlock_reqs_v13"],
+    {}
+  );
+  let hourlyRates = loadWithChainFallback(
+    ["balice_hourly_rates_v16", "balice_hourly_rates_v15", "balice_hourly_rates_v14", "balice_hourly_rates_v13"],
+    {}
+  );
+  let holidayRateIncreases = loadWithChainFallback(
+    ["balice_holiday_inc_v16", "balice_holiday_inc_v15", "balice_holiday_inc_v14", "balice_holiday_inc_v13"],
+    {}
+  );
+  let confirmations = loadWithChainFallback(
+    ["balice_confirmations_v16", "balice_confirmations_v15", "balice_confirmations_v14", "balice_confirmations_v13"],
+    []
+  ).map((item, idx) => ({
     id: item.id || `conf_${Date.now()}_${idx}`,
     userKey: item.userKey || "",
     ...item
   }));
 
-  let rostersStore = loadWithLegacyFallback("balice_rosters_v15", "balice_rosters_v14", "balice_rosters_v13", {});
+  let rostersStore = loadWithChainFallback(
+    ["balice_rosters_v16", "balice_rosters_v15", "balice_rosters_v14", "balice_rosters_v13"],
+    {}
+  );
   let activeRosterSourceMode = "month";
 
   let selectedEntryIds = new Set();
@@ -1328,30 +1437,41 @@
   let undoTimer = null;
 
   function persistAllStores() {
-    localStorage.setItem("balice_users_v15", JSON.stringify(usersStore));
-    localStorage.setItem("balice_users_v14", JSON.stringify(usersStore));
-    localStorage.setItem("balice_users_v13", JSON.stringify(usersStore));
-    localStorage.setItem("balice_my_decl_v15", JSON.stringify(myDeclarations));
-    localStorage.setItem("balice_my_decl_v14", JSON.stringify(myDeclarations));
-    localStorage.setItem("balice_my_decl_v13", JSON.stringify(myDeclarations));
-    localStorage.setItem("balice_locks_v15", JSON.stringify(submittedLocks));
-    localStorage.setItem("balice_locks_v14", JSON.stringify(submittedLocks));
-    localStorage.setItem("balice_locks_v13", JSON.stringify(submittedLocks));
-    localStorage.setItem("balice_unlock_reqs_v15", JSON.stringify(unlockRequests));
-    localStorage.setItem("balice_unlock_reqs_v14", JSON.stringify(unlockRequests));
-    localStorage.setItem("balice_unlock_reqs_v13", JSON.stringify(unlockRequests));
-    localStorage.setItem("balice_hourly_rates_v15", JSON.stringify(hourlyRates));
-    localStorage.setItem("balice_hourly_rates_v14", JSON.stringify(hourlyRates));
-    localStorage.setItem("balice_hourly_rates_v13", JSON.stringify(hourlyRates));
-    localStorage.setItem("balice_holiday_inc_v15", JSON.stringify(holidayRateIncreases));
-    localStorage.setItem("balice_holiday_inc_v14", JSON.stringify(holidayRateIncreases));
-    localStorage.setItem("balice_holiday_inc_v13", JSON.stringify(holidayRateIncreases));
-    localStorage.setItem("balice_confirmations_v15", JSON.stringify(confirmations));
-    localStorage.setItem("balice_confirmations_v14", JSON.stringify(confirmations));
-    localStorage.setItem("balice_confirmations_v13", JSON.stringify(confirmations));
-    localStorage.setItem("balice_rosters_v15", JSON.stringify(rostersStore));
-    localStorage.setItem("balice_rosters_v14", JSON.stringify(rostersStore));
-    localStorage.setItem("balice_rosters_v13", JSON.stringify(rostersStore));
+    const pairs = [
+      ["balice_users_v16", usersStore],
+      ["balice_users_v15", usersStore],
+      ["balice_users_v14", usersStore],
+      ["balice_users_v13", usersStore],
+      ["balice_my_decl_v16", myDeclarations],
+      ["balice_my_decl_v15", myDeclarations],
+      ["balice_my_decl_v14", myDeclarations],
+      ["balice_my_decl_v13", myDeclarations],
+      ["balice_locks_v16", submittedLocks],
+      ["balice_locks_v15", submittedLocks],
+      ["balice_locks_v14", submittedLocks],
+      ["balice_locks_v13", submittedLocks],
+      ["balice_unlock_reqs_v16", unlockRequests],
+      ["balice_unlock_reqs_v15", unlockRequests],
+      ["balice_unlock_reqs_v14", unlockRequests],
+      ["balice_unlock_reqs_v13", unlockRequests],
+      ["balice_hourly_rates_v16", hourlyRates],
+      ["balice_hourly_rates_v15", hourlyRates],
+      ["balice_hourly_rates_v14", hourlyRates],
+      ["balice_hourly_rates_v13", hourlyRates],
+      ["balice_holiday_inc_v16", holidayRateIncreases],
+      ["balice_holiday_inc_v15", holidayRateIncreases],
+      ["balice_holiday_inc_v14", holidayRateIncreases],
+      ["balice_holiday_inc_v13", holidayRateIncreases],
+      ["balice_confirmations_v16", confirmations],
+      ["balice_confirmations_v15", confirmations],
+      ["balice_confirmations_v14", confirmations],
+      ["balice_confirmations_v13", confirmations],
+      ["balice_rosters_v16", rostersStore],
+      ["balice_rosters_v15", rostersStore],
+      ["balice_rosters_v14", rostersStore],
+      ["balice_rosters_v13", rostersStore]
+    ];
+    pairs.forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
   }
 
   function getCurrentUserKey() {
@@ -1427,9 +1547,9 @@
       if (matched && Number(matched.nr) >= 1) {
         currentUser.nr = Number(matched.nr);
         currentUser.phone = sanitizePhone(matched.phone);
-        localStorage.setItem("balice_session_v15", JSON.stringify(currentUser));
-        localStorage.setItem("balice_session_v14", JSON.stringify(currentUser));
-        localStorage.setItem("balice_session_v13", JSON.stringify(currentUser));
+        ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
+          localStorage.setItem(k, JSON.stringify(currentUser));
+        });
         const badge = document.getElementById("loggedUserBadge");
         if (badge && document.getElementById("mainApp").style.display !== "none") {
           badge.textContent = `${currentUser.imie} ${currentUser.nazwisko} (#${currentUser.nr})`;
@@ -1576,17 +1696,25 @@
     renderHoursSummary();
   }
 
+  function hasAnyRosterData(roster) {
+    if (!roster) return false;
+    const hasSp = Array.isArray(roster.spRows) && roster.spRows.length > 0;
+    const hasDoc = Array.isArray(roster.doctorRows) && roster.doctorRows.length > 0;
+    return hasSp || hasDoc;
+  }
+
   function normalizeRosterRecord(rawRoster, monthStr) {
     if (!rawRoster) return null;
-    if (Array.isArray(rawRoster.spRows) && Array.isArray(rawRoster.doctorRows)) {
-      return {
+    if (Array.isArray(rawRoster.spRows) || Array.isArray(rawRoster.doctorRows)) {
+      const rec = {
         monthStr: rawRoster.monthStr || monthStr,
-        spRows: rawRoster.spRows,
-        doctorRows: rawRoster.doctorRows,
+        spRows: Array.isArray(rawRoster.spRows) ? rawRoster.spRows : [],
+        doctorRows: Array.isArray(rawRoster.doctorRows) ? rawRoster.doctorRows : [],
         legendHtml: rawRoster.legendHtml || "",
         accepted: Boolean(rawRoster.accepted),
         acceptedAt: rawRoster.acceptedAt || null
       };
+      return hasAnyRosterData(rec) ? rec : null;
     }
     if (Array.isArray(rawRoster.rows) && rawRoster.rows.length > 0) {
       const spRows = [];
@@ -1606,7 +1734,7 @@
           });
         }
       });
-      return {
+      const rec = {
         monthStr: rawRoster.monthStr || monthStr,
         spRows,
         doctorRows,
@@ -1614,6 +1742,7 @@
         accepted: Boolean(rawRoster.accepted),
         acceptedAt: rawRoster.acceptedAt || null
       };
+      return hasAnyRosterData(rec) ? rec : null;
     }
     return null;
   }
@@ -1638,7 +1767,7 @@
 
     const approvedList = Object.entries(rostersStore)
       .map(([mKey, rec]) => normalizeRosterRecord(rec, mKey))
-      .filter(r => r && r.accepted && ((r.spRows && r.spRows.length > 0) || (r.doctorRows && r.doctorRows.length > 0)))
+      .filter(r => r && r.accepted && hasAnyRosterData(r))
       .sort((a, b) => String(b.acceptedAt || "").localeCompare(String(a.acceptedAt || "")));
 
     const prevApproved = approvedSel.value;
@@ -1676,8 +1805,8 @@
       doctorRows: (roster.doctorRows || []).map(r => ({ ...r, cells: [...(r.cells || [])] }))
     };
 
-    const selectorPrefix = scope === "plan" ? "#rosterSpTable" : "#publicRosterSpTable";
-    document.querySelectorAll(`${selectorPrefix} input.roster-cell-input`).forEach(inp => {
+    const spContainerSelector = scope === "plan" ? "#planRosterSpContainer" : "#publicRosterSpContainer";
+    document.querySelectorAll(`${spContainerSelector} input.roster-cell-input`).forEach(inp => {
       const rIdx = parseInt(inp.dataset.r, 10);
       const cIdx = parseInt(inp.dataset.c, 10);
       if (cloned.spRows[rIdx] && cloned.spRows[rIdx].cells[cIdx] !== undefined) {
@@ -1939,33 +2068,85 @@
     );
   };
 
-  function renderSpTableHtml(roster, monthStr, canEditCells) {
-    if (!roster || !Array.isArray(roster.spRows) || roster.spRows.length === 0) {
-      return `<tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Zespół S / Zespół P dla wybranego miesiąca (${escapeHtml(monthStr)}).</td></tr></tbody>`;
-    }
-    const daysCount = (roster.spRows[0].cells || []).length;
-    let html = `<thead><tr><th>Zespół</th><th>Stanowisko</th><th>Zmiana</th>`;
-    for (let d = 1; d <= daysCount; d++) {
-      html += `<th class="center">${d}</th>`;
-    }
-    html += `</tr></thead><tbody>`;
+  function renderSingleTeamNumbersTable(teamTitle, teamRows, monthStr, canEditCells) {
+    const { mIdx, yVal } = parseMonthYearStr(monthStr);
+    const daysCount = (teamRows[0] && Array.isArray(teamRows[0].cells))
+      ? teamRows[0].cells.length
+      : new Date(yVal, mIdx + 1, 0).getDate();
 
-    roster.spRows.forEach((rowObj, rIdx) => {
-      html += `<tr>
-        <td><strong>${escapeHtml(rowObj.team)}</strong></td>
-        <td><strong>${escapeHtml(rowObj.position)}</strong></td>
-        <td>${escapeHtml(rowObj.shift)}</td>`;
-      (rowObj.cells || []).forEach((cellVal, cIdx) => {
-        if (canEditCells) {
-          html += `<td class="center"><input type="text" class="roster-cell-input" data-doc="sp" data-r="${rIdx}" data-c="${cIdx}" value="${escapeHtml(cellVal)}" onchange="onRosterCellChange('${escapeHtml(monthStr)}', 'sp', ${rIdx}, ${cIdx}, this.value)" /></td>`;
-        } else {
-          html += `<td class="center"><strong>${escapeHtml(cellVal)}</strong></td>`;
-        }
+    const dayMeta = [];
+    for (let d = 1; d <= daysCount; d++) {
+      const dow = new Date(yVal, mIdx, d).getDay();
+      const hol = Boolean(getHolidayName(yVal, mIdx, d));
+      const isWkOrHol = dow === 0 || dow === 6 || hol;
+      dayMeta.push({
+        day: d,
+        wdShort: WEEKDAY_SHORT_PL[dow],
+        isWkOrHol
       });
-      html += `</tr>`;
+    }
+
+    let html = `<div class="numbers-team-card"><div class="table-wrap" style="margin-top:0; border:none; border-radius:0;"><table class="roster-numbers"><tbody>`;
+    html += `<tr class="team-title-row"><td colspan="${daysCount + 2}">${escapeHtml(teamTitle)}</td></tr>`;
+
+    html += `<tr><td class="meta-label-cell" colspan="2">Dni miesiąca</td>`;
+    dayMeta.forEach(dm => {
+      html += `<td class="center ${dm.isWkOrHol ? "wk-col" : ""}"><strong>${dm.day}</strong></td>`;
+    });
+    html += `</tr>`;
+
+    html += `<tr><td class="meta-label-cell" colspan="2">Dzień tygodnia</td>`;
+    dayMeta.forEach(dm => {
+      html += `<td class="center ${dm.isWkOrHol ? "wk-col" : ""}">${dm.wdShort}</td>`;
+    });
+    html += `</tr>`;
+
+    const roleOrder = ["Ratownik", "Kierowca"];
+    roleOrder.forEach(roleLabel => {
+      const matchingRows = teamRows.filter(r => r.position === roleLabel);
+      ["Dzień", "Noc"].forEach((shiftShort, sIdx) => {
+        const rowObj = matchingRows.find(r =>
+          shiftShort === "Noc"
+            ? String(r.shift || "").toLowerCase().includes("noc")
+            : String(r.shift || "").toLowerCase().includes("dzień")
+        );
+        const globalRowIdx = rowObj ? teamRows.indexOf(rowObj) : -1;
+        const cells = rowObj ? (rowObj.cells || []) : Array(daysCount).fill("");
+
+        html += `<tr>`;
+        if (sIdx === 0) {
+          html += `<td class="role-group-cell" rowspan="2">${escapeHtml(roleLabel.toUpperCase())}</td>`;
+        }
+        html += `<td class="shift-name-cell">${escapeHtml(shiftShort)}</td>`;
+
+        for (let c = 0; c < daysCount; c++) {
+          const dm = dayMeta[c];
+          const val = String(cells[c] ?? "").trim();
+          if (canEditCells && globalRowIdx >= 0) {
+            html += `<td class="center ${dm.isWkOrHol ? "wk-col" : ""}"><input type="text" class="roster-cell-input" data-doc="sp" data-r="${globalRowIdx}" data-c="${c}" value="${escapeHtml(val)}" onchange="onRosterCellChange('${escapeHtml(monthStr)}', 'sp', ${globalRowIdx}, ${c}, this.value)" /></td>`;
+          } else {
+            html += `<td class="center ${dm.isWkOrHol ? "wk-col" : ""}">${escapeHtml(val)}</td>`;
+          }
+        }
+        html += `</tr>`;
+      });
     });
 
-    html += `</tbody>`;
+    html += `</tbody></table></div></div>`;
+    return html;
+  }
+
+  function renderSpTablesHtml(roster, monthStr, canEditCells) {
+    if (!roster || !Array.isArray(roster.spRows) || roster.spRows.length === 0) {
+      return `<div class="table-wrap"><table class="roster-numbers"><tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Zespół S / Zespół P dla wybranego miesiąca (${escapeHtml(monthStr)}).</td></tr></tbody></table></div>`;
+    }
+    const teamSRows = roster.spRows.filter(r => String(r.team || "").includes("S"));
+    const teamPRows = roster.spRows.filter(r => String(r.team || "").includes("P"));
+
+    let html = `<div class="numbers-team-stack">`;
+    if (teamSRows.length) html += renderSingleTeamNumbersTable("Zespół S", teamSRows, monthStr, canEditCells);
+    if (teamPRows.length) html += renderSingleTeamNumbersTable("Zespół P", teamPRows, monthStr, canEditCells);
+    html += `</div>`;
     return html;
   }
 
@@ -1973,10 +2154,14 @@
     if (!roster || !Array.isArray(roster.doctorRows) || roster.doctorRows.length === 0) {
       return `<tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Lekarze dla wybranego miesiąca (${escapeHtml(monthStr)}).</td></tr></tbody>`;
     }
+    const { mIdx, yVal } = parseMonthYearStr(monthStr);
     const daysCount = (roster.doctorRows[0].cells || []).length;
     let html = `<thead><tr><th>Grupa</th><th>Zmiana</th>`;
     for (let d = 1; d <= daysCount; d++) {
-      html += `<th class="center">${d}</th>`;
+      const dow = new Date(yVal, mIdx, d).getDay();
+      const hol = Boolean(getHolidayName(yVal, mIdx, d));
+      const isWkOrHol = dow === 0 || dow === 6 || hol;
+      html += `<th class="center ${isWkOrHol ? "wk-col" : ""}">${d} <span style="font-size:0.65rem;opacity:0.8;">(${WEEKDAY_SHORT_PL[dow]})</span></th>`;
     }
     html += `</tr></thead><tbody>`;
 
@@ -1985,10 +2170,14 @@
         <td><strong>Lekarze</strong></td>
         <td>${escapeHtml(rowObj.shift)}</td>`;
       (rowObj.cells || []).forEach((cellVal, cIdx) => {
+        const dow = new Date(yVal, mIdx, cIdx + 1).getDay();
+        const hol = Boolean(getHolidayName(yVal, mIdx, cIdx + 1));
+        const isWkOrHol = dow === 0 || dow === 6 || hol;
+        const cleanVal = String(cellVal ?? "").trim();
         if (canEditCells) {
-          html += `<td class="center"><input type="text" class="roster-cell-input" data-doc="doc" data-r="${rIdx}" data-c="${cIdx}" value="${escapeHtml(cellVal)}" onchange="onRosterCellChange('${escapeHtml(monthStr)}', 'doc', ${rIdx}, ${cIdx}, this.value)" /></td>`;
+          html += `<td class="center ${isWkOrHol ? "wk-col" : ""}"><input type="text" class="roster-cell-input" data-doc="doc" data-r="${rIdx}" data-c="${cIdx}" value="${escapeHtml(cleanVal)}" onchange="onRosterCellChange('${escapeHtml(monthStr)}', 'doc', ${rIdx}, ${cIdx}, this.value)" /></td>`;
         } else {
-          html += `<td class="center"><strong>${escapeHtml(cellVal)}</strong></td>`;
+          html += `<td class="center ${isWkOrHol ? "wk-col" : ""}">${escapeHtml(cleanVal)}</td>`;
         }
       });
       html += `</tr>`;
@@ -2002,7 +2191,7 @@
     initRosterSelectors();
     const mStr = getActiveRosterMonthKey();
     const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
-    const spTableEl = document.getElementById("publicRosterSpTable");
+    const spContainerEl = document.getElementById("publicRosterSpContainer");
     const docTableEl = document.getElementById("publicRosterDoctorsTable");
     const legendEl = document.getElementById("publicRosterLegendBox");
     const modeBadge = document.getElementById("rosterViewModeBadge");
@@ -2010,6 +2199,7 @@
     const acceptBtn = document.getElementById("acceptRosterBtn");
     const unlockPassInput = document.getElementById("unlockRosterPassInput");
     const unlockBtn = document.getElementById("unlockRosterBtn");
+    const delRosterPubBtn = document.getElementById("openDeleteRosterPubBtn");
 
     if (!roster) {
       modeBadge.textContent = `Miesiąc: ${mStr} • Brak grafiku`;
@@ -2018,7 +2208,9 @@
       acceptBtn.style.display = "none";
       unlockPassInput.style.display = "none";
       unlockBtn.style.display = "none";
-      spTableEl.innerHTML = `<tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Zespół S / Zespół P dla wybranego miesiąca (${escapeHtml(mStr)}).</td></tr></tbody>`;
+      delRosterPubBtn.style.display = "none";
+      document.getElementById("deleteRosterConfirmBox").style.display = "none";
+      spContainerEl.innerHTML = `<div class="table-wrap"><table class="roster-numbers"><tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Zespół S / Zespół P dla wybranego miesiąca (${escapeHtml(mStr)}).</td></tr></tbody></table></div>`;
       docTableEl.innerHTML = `<tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Lekarze dla wybranego miesiąca (${escapeHtml(mStr)}).</td></tr></tbody>`;
       legendEl.innerHTML = "";
       return;
@@ -2031,6 +2223,8 @@
       ? `${roster.monthStr} • ZATWIERDZONE (pola zablokowane)`
       : `${roster.monthStr} • ROBOCZE / DO KOREKTY`;
     modeBadge.className = isAccepted ? "badge badge-k" : "badge badge-req";
+
+    delRosterPubBtn.style.display = isPlannerAuth ? "inline-flex" : "none";
 
     if (isAccepted) {
       lockInfo.innerHTML = `🔒 Grafiki na <strong>${escapeHtml(roster.monthStr)}</strong> zostały zaakceptowane (${escapeHtml(roster.acceptedAt || "")}). Pola są nieaktywne.`;
@@ -2051,7 +2245,7 @@
       unlockBtn.style.display = "none";
     }
 
-    spTableEl.innerHTML = renderSpTableHtml(roster, roster.monthStr, canEditCells);
+    spContainerEl.innerHTML = renderSpTablesHtml(roster, roster.monthStr, canEditCells);
     docTableEl.innerHTML = renderDoctorsTableHtml(roster, roster.monthStr, canEditCells);
     legendEl.innerHTML = roster.legendHtml || "";
   }
@@ -2067,7 +2261,16 @@
     persistAllStores();
   };
 
-  function buildRosterDataForMonth(mStr) {
+  function buildLegendHtml(people) {
+    if (!people.length) return "";
+    return (
+      "<strong>Legenda numerów porządkowych:</strong> " +
+      people.map(p => `<strong>#${escapeHtml(p.nr)}</strong> ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)} (${escapeHtml(sanitizeFunction(p.funkcja))})`).join(" • ") +
+      "<br><span style='font-size:0.78rem;color:var(--muted);'>Grafik uwzględnia wyłącznie zgłoszone dyspozycje na konkretny dzień i zmianę oraz zadeklarowaną przez pracownika liczbę dyżurów w miesiącu. Puste pole oznacza brak dyspozycji w danym dniu.</span>"
+    );
+  }
+
+  function buildShiftAssignmentForMonth(mStr, targetMode) {
     ensureUniqueNumbersAndSync();
     const { mIdx, yVal } = parseMonthYearStr(mStr);
     const days = new Date(yVal, mIdx + 1, 0).getDate();
@@ -2078,81 +2281,180 @@
     }
 
     const monthDecls = myDeclarations.filter(d => d.miesiac === mStr);
-    const hasShiftDeclared = (person, dayNum, shiftCode) => {
+
+    const personStateMap = new Map();
+    people.forEach(p => {
+      const pKey = getUserIdentityKey(p);
       const decl = monthDecls.find(x =>
-        (x.email && person.email && x.email.toLowerCase() === person.email.toLowerCase()) ||
-        (String(x.imie).trim().toLowerCase() === String(person.imie).trim().toLowerCase() &&
-         String(x.nazwisko).trim().toLowerCase() === String(person.nazwisko).trim().toLowerCase())
+        (x.email && p.email && x.email.toLowerCase() === p.email.toLowerCase()) ||
+        (String(x.imie).trim().toLowerCase() === String(p.imie).trim().toLowerCase() &&
+         String(x.nazwisko).trim().toLowerCase() === String(p.nazwisko).trim().toLowerCase())
       );
-      if (!decl || !decl.dniSzczegoly) return false;
-      const dayShifts = decl.dniSzczegoly[String(dayNum)] || [];
-      return dayShifts.includes(shiftCode);
-    };
 
-    const pickPair = (pool, dayNum, shiftCode, offset) => {
-      const declared = pool.filter(p => hasShiftDeclared(p, dayNum, shiftCode));
-      const candidates = declared.length >= 2
-        ? declared
-        : (declared.length === 1 ? [declared[0], ...pool.filter(x => x !== declared[0])] : pool);
-      const pA = candidates[(dayNum * 2 + offset) % candidates.length];
-      const pB = candidates.length > 1 ? candidates[(dayNum * 2 + offset + 1) % candidates.length] : pA;
-      return `${pA.nr}, ${pB.nr}`;
-    };
+      let maxAllowed = 999;
+      if (decl && decl.liczbaDyzurow !== undefined && decl.liczbaDyzurow !== "" && decl.liczbaDyzurow !== null) {
+        const parsedLimit = parseInt(decl.liczbaDyzurow, 10);
+        if (Number.isFinite(parsedLimit) && parsedLimit >= 0) {
+          maxAllowed = parsedLimit;
+        }
+      }
 
-    const rescuersAndDrivers = people.filter(p => ["rat/piel", "rat/piel/kier"].includes(sanitizeFunction(p.funkcja)));
-    const driversOnly = people.filter(p => sanitizeFunction(p.funkcja) === "rat/piel/kier");
-    const doctorsOnly = people.filter(p => sanitizeFunction(p.funkcja) === "lekarz");
-
-    const spPoolRescuer = rescuersAndDrivers.length ? rescuersAndDrivers : people;
-    const spPoolDriver = driversOnly.length ? driversOnly : spPoolRescuer;
-    const docPool = doctorsOnly.length ? doctorsOnly : people;
-
-    const spRows = [];
-    const teams = ["Zespół S", "Zespół P"];
-    const positions = ["Ratownik", "Kierowca"];
-    const shifts = [
-      { label: "Dzień (7:00–19:00)", code: "D" },
-      { label: "Noc (19:00–7:00)", code: "N" }
-    ];
-
-    let rowOffset = 0;
-    teams.forEach(team => {
-      positions.forEach(position => {
-        shifts.forEach(sh => {
-          const pool = position === "Kierowca" ? spPoolDriver : spPoolRescuer;
-          const cells = [];
-          for (let d = 1; d <= days; d++) {
-            cells.push(pickPair(pool, d, sh.code, rowOffset));
-          }
-          spRows.push({
-            team,
-            position,
-            shift: sh.label,
-            cells
-          });
-          rowOffset++;
-        });
+      personStateMap.set(pKey, {
+        person: p,
+        decl: decl || null,
+        maxAllowed,
+        assignedCount: 0,
+        assignedDayShifts: new Set()
       });
     });
 
-    const doctorRows = shifts.map((sh, idx) => {
-      const cells = [];
-      for (let d = 1; d <= days; d++) {
-        cells.push(pickPair(docPool, d, sh.code, 20 + idx));
-      }
-      return {
-        shift: sh.label,
-        cells
-      };
-    });
+    const isPersonAvailable = (state, dayNum, shiftCode) => {
+      if (!state || !state.decl || !state.decl.dniSzczegoly) return false;
+      const dayShifts = state.decl.dniSzczegoly[String(dayNum)] || [];
+      if (!Array.isArray(dayShifts) || !dayShifts.includes(shiftCode)) return false;
+      if (state.assignedCount >= state.maxAllowed) return false;
+      if (state.assignedDayShifts.has(`${dayNum}_${shiftCode}`)) return false;
+      return true;
+    };
 
-    const legendHtml =
-      "<strong>Legenda numerów porządkowych:</strong> " +
-      people.map(p => `<strong>#${escapeHtml(p.nr)}</strong> ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)} (${escapeHtml(sanitizeFunction(p.funkcja))})`).join(" • ") +
-      "<br><span style='font-size:0.78rem;color:var(--muted);'>Dokumenty rozdzielone: <strong>Grafik Zespół S / Zespół P</strong> (z podziałem na Zespół, Stanowisko: Ratownik / Kierowca oraz Zmianę) oraz <strong>Grafik Lekarze</strong>.</span>";
+    const pickAvailablePerson = (poolStates, dayNum, shiftCode) => {
+      const eligible = poolStates.filter(st => isPersonAvailable(st, dayNum, shiftCode));
+      if (!eligible.length) return null;
 
-    return { spRows, doctorRows, legendHtml };
+      eligible.sort((a, b) => {
+        const ratioA = a.assignedCount / Math.max(1, a.maxAllowed);
+        const ratioB = b.assignedCount / Math.max(1, b.maxAllowed);
+        if (ratioA !== ratioB) return ratioA - ratioB;
+        if (a.assignedCount !== b.assignedCount) return a.assignedCount - b.assignedCount;
+        return Number(a.person.nr) - Number(b.person.nr);
+      });
+
+      const chosen = eligible[0];
+      chosen.assignedCount += 1;
+      chosen.assignedDayShifts.add(`${dayNum}_${shiftCode}`);
+      return chosen.person;
+    };
+
+    const allStates = people.map(p => personStateMap.get(getUserIdentityKey(p)));
+    const rescuerStates = allStates.filter(s => ["rat/piel", "rat/piel/kier"].includes(sanitizeFunction(s.person.funkcja)));
+    const driverStates = allStates.filter(s => sanitizeFunction(s.person.funkcja) === "rat/piel/kier");
+    const doctorStates = allStates.filter(s => sanitizeFunction(s.person.funkcja) === "lekarz");
+
+    let spRows = [];
+    let doctorRows = [];
+
+    if (targetMode === "sp") {
+      const teams = ["Zespół S", "Zespół P"];
+      const positions = ["Ratownik", "Kierowca"];
+      const shifts = [
+        { label: "Dzień (7:00–19:00)", code: "D" },
+        { label: "Noc (19:00–7:00)", code: "N" }
+      ];
+
+      teams.forEach(team => {
+        positions.forEach(position => {
+          shifts.forEach(sh => {
+            const pool = position === "Kierowca" ? driverStates : rescuerStates;
+            const cells = [];
+            for (let d = 1; d <= days; d++) {
+              const p1 = pickAvailablePerson(pool, d, sh.code);
+              if (!p1) {
+                cells.push("");
+              } else {
+                const p2 = pickAvailablePerson(pool, d, sh.code);
+                cells.push(p2 ? `${p1.nr}, ${p2.nr}` : `${p1.nr}`);
+              }
+            }
+            spRows.push({
+              team,
+              position,
+              shift: sh.label,
+              cells
+            });
+          });
+        });
+      });
+    } else if (targetMode === "doc") {
+      const shifts = [
+        { label: "Dzień (7:00–19:00)", code: "D" },
+        { label: "Noc (19:00–7:00)", code: "N" }
+      ];
+      doctorRows = shifts.map(sh => {
+        const cells = [];
+        for (let d = 1; d <= days; d++) {
+          const p1 = pickAvailablePerson(doctorStates, d, sh.code);
+          if (!p1) {
+            cells.push("");
+          } else {
+            const p2 = pickAvailablePerson(doctorStates, d, sh.code);
+            cells.push(p2 ? `${p1.nr}, ${p2.nr}` : `${p1.nr}`);
+          }
+        }
+        return {
+          shift: sh.label,
+          cells
+        };
+      });
+    }
+
+    return {
+      spRows,
+      doctorRows,
+      legendHtml: buildLegendHtml(people)
+    };
   }
+
+  function verifyPlannerPassword(enteredPass) {
+    const clean = String(enteredPass || "").trim();
+    if (!clean) return false;
+    const adminAccount = usersStore[ADMIN_EMAIL];
+    return clean === PLANNER_PIN || (adminAccount && adminAccount.pass === clean);
+  }
+
+  function openDeleteRosterConfirm(monthStr, scope) {
+    if (!isPlannerAuth) return;
+    document.getElementById("deleteRosterMonthLabel").textContent = monthStr;
+    document.getElementById("deleteRosterPassInput").value = "";
+    document.getElementById("deleteRosterConfirmBox").style.display = "block";
+    document.getElementById("deleteRosterPassInput").dataset.targetMonth = monthStr;
+    document.getElementById("deleteRosterPassInput").dataset.targetScope = scope;
+    document.getElementById("deleteRosterPassInput").focus();
+  }
+
+  window.revertDraftDoc = function(docType) {
+    if (!isPlannerAuth) return;
+    const mStr = document.getElementById("planMonthSelect").value;
+    const existing = normalizeRosterRecord(rostersStore[mStr], mStr);
+    if (!existing) {
+      setStatusMessage("plan", "warn", `Brak wygenerowanego draftu dla miesiąca ${mStr}.`);
+      return;
+    }
+
+    const updatedSp = docType === "sp" ? [] : (existing.spRows || []);
+    const updatedDoc = docType === "doc" ? [] : (existing.doctorRows || []);
+
+    if (!updatedSp.length && !updatedDoc.length) {
+      delete rostersStore[mStr];
+    } else {
+      rostersStore[mStr] = {
+        ...existing,
+        spRows: updatedSp,
+        doctorRows: updatedDoc,
+        accepted: false,
+        acceptedAt: null
+      };
+    }
+
+    persistAllStores();
+    renderPlannerDrafts();
+    initRosterSelectors(mStr);
+    renderPublicRosterTab();
+    setStatusMessage(
+      "plan",
+      "warn",
+      `Cofnięto draft (${docType === "sp" ? "Zespół S / Zespół P" : "Lekarze"}) dla miesiąca ${mStr}. Możesz teraz wygenerować go na nowo.`
+    );
+  };
 
   function refreshNextRegNr() {
     ensureUniqueNumbersAndSync();
@@ -2227,9 +2529,9 @@
     ensureUniqueNumbersAndSync();
     const syncedUser = usersStore[key] || user;
     currentUser = { ...syncedUser };
-    localStorage.setItem("balice_session_v15", JSON.stringify(currentUser));
-    localStorage.setItem("balice_session_v14", JSON.stringify(currentUser));
-    localStorage.setItem("balice_session_v13", JSON.stringify(currentUser));
+    ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
+      localStorage.setItem(k, JSON.stringify(currentUser));
+    });
 
     isPlannerAuth = isAdminEmail(currentUser.email);
 
@@ -2290,18 +2592,18 @@
     if (!isPlannerAuth) return;
     const mStr = document.getElementById("planMonthSelect").value;
     const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
-    const spEl = document.getElementById("rosterSpTable");
+    const spContEl = document.getElementById("planRosterSpContainer");
     const docEl = document.getElementById("rosterDoctorsTable");
     const countsEl = document.getElementById("assignedCountsBox");
 
     if (!roster) {
-      spEl.innerHTML = `<tbody><tr><td>Kliknij „Generuj draft grafiku (Zespół S/Zespół P oraz Lekarze)”, aby wygenerować oba dokumenty dla miesiąca ${escapeHtml(mStr)}.</td></tr></tbody>`;
-      docEl.innerHTML = `<tbody><tr><td>Brak wygenerowanego draftu Lekarze dla miesiąca ${escapeHtml(mStr)}.</td></tr></tbody>`;
+      spContEl.innerHTML = `<div class="table-wrap"><table class="roster-numbers"><tbody><tr><td>Kliknij „Generuj draft: Zespół S / Zespół P”, aby wygenerować draft dla miesiąca ${escapeHtml(mStr)}.</td></tr></tbody></table></div>`;
+      docEl.innerHTML = `<tbody><tr><td>Kliknij „Generuj draft: Lekarze”, aby wygenerować draft dla miesiąca ${escapeHtml(mStr)}.</td></tr></tbody>`;
       countsEl.innerHTML = "";
       return;
     }
 
-    spEl.innerHTML = renderSpTableHtml(roster, mStr, true);
+    spContEl.innerHTML = renderSpTablesHtml(roster, mStr, true);
     docEl.innerHTML = renderDoctorsTableHtml(roster, mStr, true);
     countsEl.innerHTML = roster.legendHtml || "";
   }
@@ -2940,7 +3242,7 @@
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
-    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Prośba o odblokowanie</th>`;
+    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Liczba dyż.</th><th>Prośba o odblokowanie</th>`;
     for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
     html += `</tr></thead><tbody>`;
 
@@ -2953,6 +3255,7 @@
       );
       const det = decl ? (decl.dniSzczegoly || {}) : {};
       const role = sanitizeFunction((decl && decl.funkcja) || u.funkcja);
+      const limitVal = decl && decl.liczbaDyzurow !== undefined ? decl.liczbaDyzurow : "—";
       const personKey = makeMonthPersonKey(mStr, u);
       const encKey = encodeURIComponent(personKey);
       const fullName = `${u.imie} ${u.nazwisko}`;
@@ -2964,8 +3267,11 @@
       else if (isLocked) actionCell = `<button type="button" class="btn btn-outline btn-sm" onclick="requestUnlockProposal('${encKey}', '${escapeHtml(fullName.replace(/'/g, "\\'"))}', '${escapeHtml(mStr)}')">Poproś o odblokowanie</button>`;
       else actionCell = `<span class="badge badge-k">Edycja otwarta</span>`;
 
-      html += `<tr><td class="center"><strong>${escapeHtml(u.nr)}</strong></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(role)}</td><td>${actionCell}</td>`;
-      for (let d = 1; d <= days; d++) html += `<td class="center">${escapeHtml((det[String(d)] || []).join("") || "·")}</td>`;
+      html += `<tr><td class="center"><strong>${escapeHtml(u.nr)}</strong></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(role)}</td><td class="center">${escapeHtml(limitVal)}</td><td>${actionCell}</td>`;
+      for (let d = 1; d <= days; d++) {
+        const shiftsArr = det[String(d)] || [];
+        html += `<td class="center">${escapeHtml(shiftsArr.length ? shiftsArr.join("") : "-")}</td>`;
+      }
       html += `</tr>`;
     });
 
@@ -2974,7 +3280,12 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    const savedDarkMode = (localStorage.getItem("balice_dark_mode_v15") || localStorage.getItem("balice_dark_mode_v14") || localStorage.getItem("balice_dark_mode_v13")) === "1";
+    const savedDarkMode = (
+      localStorage.getItem("balice_dark_mode_v16") ||
+      localStorage.getItem("balice_dark_mode_v15") ||
+      localStorage.getItem("balice_dark_mode_v14") ||
+      localStorage.getItem("balice_dark_mode_v13")
+    ) === "1";
     applyDarkMode(savedDarkMode);
 
     document.addEventListener("pointerup", () => {
@@ -3106,32 +3417,57 @@
       renderPublicRosterTab();
     });
 
+    document.getElementById("openDeleteRosterPubBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      openDeleteRosterConfirm(getActiveRosterMonthKey(), "pub");
+    });
+
+    document.getElementById("openDeleteRosterPlanBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      openDeleteRosterConfirm(document.getElementById("planMonthSelect").value, "plan");
+    });
+
+    document.getElementById("cancelDeleteRosterBtn").addEventListener("click", () => {
+      document.getElementById("deleteRosterConfirmBox").style.display = "none";
+      document.getElementById("deleteRosterPassInput").value = "";
+    });
+
+    document.getElementById("confirmDeleteRosterBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const passInp = document.getElementById("deleteRosterPassInput");
+      const mStr = passInp.dataset.targetMonth || getActiveRosterMonthKey();
+      const scope = passInp.dataset.targetScope || "pub";
+
+      if (!verifyPlannerPassword(passInp.value)) {
+        setStatusMessage(scope, "err", "Nieprawidłowe hasło Planisty / Administratora. Usuwanie grafiku zostało przerwane.");
+        return;
+      }
+
+      if (rostersStore[mStr]) {
+        delete rostersStore[mStr];
+        persistAllStores();
+      }
+      await postApi({ type: "roster_deleted", pin: PLANNER_PIN, monthStr: mStr });
+
+      document.getElementById("deleteRosterConfirmBox").style.display = "none";
+      passInp.value = "";
+      activeRosterSourceMode = "month";
+      initRosterSelectors(mStr);
+      renderPublicRosterTab();
+      renderPlannerDrafts();
+      setStatusMessage(scope, "warn", `Usunięto grafik dla miesiąca: ${mStr}.`);
+    });
+
     document.getElementById("acceptRosterBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
       const mStr = getActiveRosterMonthKey();
-      const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
+      const { roster } = getRosterForContext("pub");
       const st = document.getElementById("rosterViewStatus");
-      if (!roster) {
+      if (!roster || !hasAnyRosterData(roster)) {
         st.className = "status err";
         st.textContent = "Brak wygenerowanego grafiku do zaakceptowania.";
         return;
       }
-
-      document.querySelectorAll("#publicRosterSpTable input.roster-cell-input").forEach(inp => {
-        const rIdx = parseInt(inp.dataset.r, 10);
-        const cIdx = parseInt(inp.dataset.c, 10);
-        if (roster.spRows[rIdx] && roster.spRows[rIdx].cells[cIdx] !== undefined) {
-          roster.spRows[rIdx].cells[cIdx] = String(inp.value || "").trim();
-        }
-      });
-
-      document.querySelectorAll("#publicRosterDoctorsTable input.roster-cell-input").forEach(inp => {
-        const rIdx = parseInt(inp.dataset.r, 10);
-        const cIdx = parseInt(inp.dataset.c, 10);
-        if (roster.doctorRows[rIdx] && roster.doctorRows[rIdx].cells[cIdx] !== undefined) {
-          roster.doctorRows[rIdx].cells[cIdx] = String(inp.value || "").trim();
-        }
-      });
 
       roster.accepted = true;
       roster.acceptedAt = new Date().toLocaleString("pl-PL");
@@ -3153,7 +3489,7 @@
       });
 
       st.className = "status ok";
-      st.textContent = `Grafiki (Zespół S/Zespół P oraz Lekarze) na ${mStr} zostały zaakceptowane. Pola są teraz nieaktywne i pojawiły się na liście zatwierdzonych grafików.`;
+      st.textContent = `Grafiki na ${mStr} zostały zaakceptowane. Pola są teraz nieaktywne i pojawiły się na liście zatwierdzonych grafików.`;
     });
 
     document.getElementById("unlockRosterBtn").addEventListener("click", () => {
@@ -3162,15 +3498,8 @@
       const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
       const passInp = document.getElementById("unlockRosterPassInput");
       const st = document.getElementById("rosterViewStatus");
-      const enteredPass = (passInp ? passInp.value : "").trim();
 
-      const adminAccount = usersStore[ADMIN_EMAIL];
-      const validPass = enteredPass && (
-        enteredPass === PLANNER_PIN ||
-        (adminAccount && adminAccount.pass === enteredPass)
-      );
-
-      if (!validPass) {
+      if (!verifyPlannerPassword(passInp ? passInp.value : "")) {
         st.className = "status err";
         st.textContent = "Nieprawidłowe hasło Planisty / Administratora. Ponowna aktywacja pól wymaga poprawnego hasła.";
         return;
@@ -3341,9 +3670,9 @@
     });
 
     document.getElementById("logoutBtn").addEventListener("click", () => {
-      localStorage.removeItem("balice_session_v15");
-      localStorage.removeItem("balice_session_v14");
-      localStorage.removeItem("balice_session_v13");
+      ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
+        localStorage.removeItem(k);
+      });
       currentUser = null;
       isPlannerAuth = false;
       location.reload();
@@ -3863,9 +4192,9 @@
       if (nextPass.length < 4) return;
       await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
       PLANNER_PIN = nextPass;
-      localStorage.setItem("balice_planner_pin_v15", nextPass);
-      localStorage.setItem("balice_planner_pin_v14", nextPass);
-      localStorage.setItem("balice_planner_pin_v13", nextPass);
+      ["balice_planner_pin_v16", "balice_planner_pin_v15", "balice_planner_pin_v14", "balice_planner_pin_v13"].forEach(k => {
+        localStorage.setItem(k, nextPass);
+      });
       if (currentUser && isAdminEmail(currentUser.email)) {
         currentUser.pass = nextPass;
         usersStore[ADMIN_EMAIL] = { ...currentUser };
@@ -3875,27 +4204,23 @@
       alert("Zmieniono hasło planisty.");
     });
 
-    document.getElementById("genDraftBtn").addEventListener("click", () => {
+    document.getElementById("genDraftSpBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       const mStr = document.getElementById("planMonthSelect").value;
-      const built = buildRosterDataForMonth(mStr);
-
-      if (!built.spRows.length && !built.doctorRows.length) {
-        document.getElementById("rosterSpTable").innerHTML = `<tbody><tr><td>Brak kont pracowników w systemie.</td></tr></tbody>`;
-        document.getElementById("rosterDoctorsTable").innerHTML = `<tbody><tr><td>Brak kont pracowników w systemie.</td></tr></tbody>`;
+      const built = buildShiftAssignmentForMonth(mStr, "sp");
+      if (!built.spRows.length) {
+        setStatusMessage("plan", "err", "Brak kont pracowników w systemie.");
         return;
       }
 
       const existingRoster = normalizeRosterRecord(rostersStore[mStr], mStr);
-      const keepAccepted = existingRoster && existingRoster.accepted;
-
       rostersStore[mStr] = {
         monthStr: mStr,
         spRows: built.spRows,
-        doctorRows: built.doctorRows,
+        doctorRows: existingRoster ? (existingRoster.doctorRows || []) : [],
         legendHtml: built.legendHtml,
-        accepted: keepAccepted ? true : false,
-        acceptedAt: keepAccepted ? (existingRoster.acceptedAt || "") : null
+        accepted: false,
+        acceptedAt: null
       };
       persistAllStores();
 
@@ -3903,6 +4228,34 @@
       activeRosterSourceMode = "month";
       initRosterSelectors(mStr);
       renderPublicRosterTab();
+      setStatusMessage("plan", "ok", `Wygenerowano draft: Zespół S / Zespół P dla miesiąca ${mStr} (wyłącznie z dyspozycji i limitów liczby dyżurów).`);
+    });
+
+    document.getElementById("genDraftDocBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      const mStr = document.getElementById("planMonthSelect").value;
+      const built = buildShiftAssignmentForMonth(mStr, "doc");
+      if (!built.doctorRows.length) {
+        setStatusMessage("plan", "err", "Brak kont pracowników w systemie.");
+        return;
+      }
+
+      const existingRoster = normalizeRosterRecord(rostersStore[mStr], mStr);
+      rostersStore[mStr] = {
+        monthStr: mStr,
+        spRows: existingRoster ? (existingRoster.spRows || []) : [],
+        doctorRows: built.doctorRows,
+        legendHtml: built.legendHtml,
+        accepted: false,
+        acceptedAt: null
+      };
+      persistAllStores();
+
+      renderPlannerDrafts();
+      activeRosterSourceMode = "month";
+      initRosterSelectors(mStr);
+      renderPublicRosterTab();
+      setStatusMessage("plan", "ok", `Wygenerowano draft: Lekarze dla miesiąca ${mStr} (wyłącznie z dyspozycji i limitów liczby dyżurów).`);
     });
 
     const params = new URLSearchParams(window.location.search);

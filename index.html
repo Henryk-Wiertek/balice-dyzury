@@ -210,34 +210,86 @@
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px;
       user-select: none;
     }
+    @media (max-width: 820px) {
+      .calendar-grid { grid-template-columns: repeat(2, 1fr); }
+      .calendar-weekdays { display: none; }
+    }
     .cal-empty {
-      min-height: 70px; border-radius: 10px; background: var(--soft-bg);
+      min-height: 92px; border-radius: 10px; background: var(--soft-bg);
       border: 1px dashed var(--border); opacity: 0.5;
     }
     .cal-day-btn {
-      min-height: 70px; width: 100%; padding: 6px 8px; border-radius: 10px;
+      min-height: 96px; width: 100%; padding: 6px 8px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--card); color: var(--text);
       cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
-      align-items: flex-start; text-align: left; transition: all 0.14s ease;
+      align-items: flex-start; text-align: left; transition: all 0.14s ease; gap: 4px;
     }
     .cal-day-btn:hover { border-color: var(--primary); }
-    .cal-day-btn.weekend-day { background: rgba(244, 63, 94, 0.06); }
+    .cal-day-btn.weekend-day { background: rgba(244, 63, 94, 0.05); }
+    .cal-day-btn.holiday-day {
+      background: rgba(225, 29, 72, 0.10);
+      border: 2px solid #e11d48;
+    }
+    body.dark-mode .cal-day-btn.holiday-day {
+      background: rgba(244, 63, 94, 0.18);
+      border: 2px solid #fb7185;
+    }
     .cal-day-btn.has-duty {
       background: #dcfce7; border-color: #16a34a; color: #14532d;
     }
     body.dark-mode .cal-day-btn.has-duty {
       background: #064e3b; border-color: #34d399; color: #ecfdf5;
     }
+    .cal-day-btn.holiday-day.has-duty {
+      border: 2px solid #e11d48;
+      box-shadow: inset 0 0 0 1px #16a34a;
+    }
     .cal-day-btn.selected-day {
       outline: 3px solid var(--primary); border-color: var(--primary);
       box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
     }
-    .cal-day-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.88rem; }
+    .cal-day-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 800; font-size: 0.88rem; }
+    .cal-badges { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
+    .cal-holiday-pill {
+      font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+      background: #e11d48; color: #fff;
+    }
     .cal-day-tag {
       font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 999px;
       background: #16a34a; color: #fff;
     }
     .cal-day-sub { font-size: 0.7rem; line-height: 1.2; font-weight: 600; opacity: 0.92; word-break: break-word; }
+    .cal-satire-box {
+      width: 100%;
+      margin-top: 2px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: rgba(254, 243, 199, 0.85);
+      border: 1px dashed #e11d48;
+      color: #881337;
+      font-size: 0.68rem;
+      line-height: 1.22;
+      font-weight: 600;
+    }
+    body.dark-mode .cal-satire-box {
+      background: rgba(136, 19, 55, 0.35);
+      border-color: #fb7185;
+      color: #ffe4e6;
+    }
+    .cal-satire-joke {
+      display: block;
+      margin-top: 2px;
+      font-style: italic;
+    }
+    .holiday-month-banner {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(225, 29, 72, 0.08);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
 
     .selected-days-pills {
       display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 30px; align-items: center;
@@ -481,7 +533,7 @@
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
         <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Kalendarz</span></div>
-        <div class="tile-desc">Zaznaczanie wielu dni na kalendarzu, szybki wybór stanowiska i godzin (12h/24h) oraz suma godzin i kwot.</div>
+        <div class="tile-desc">Dni wolne ustawowo + sentencje 😂, zaznaczanie wielu dni, szybki wybór stanowiska i godzin (12h/24h).</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
@@ -588,11 +640,12 @@
       <div class="box" style="margin-top:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <strong>Kalendarz miesiąca — zaznacz jeden lub kilka dni (kliknięciem lub przeciągnięciem)</strong>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-outline btn-sm" id="clearSelectedDaysBtn">Wyczyść zaznaczone dni</button>
-            <span style="font-size:0.8rem; color:var(--muted);">Zielone dni = potwierdzone dyżury</span>
+            <span style="font-size:0.8rem; color:var(--muted);">Zielone = potwierdzone • Czerwona ramka = święto ustawowe (😂)</span>
           </div>
         </div>
+        <div id="monthHolidaysSummaryBox" class="holiday-month-banner" style="display:none;"></div>
         <div class="calendar-weekdays">
           <div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pt</div><div>Sb</div><div>Nd</div>
         </div>
@@ -880,6 +933,16 @@
   const UNDO_WINDOW_MS = 30000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
 
+  const HOLIDAY_SATIRES = [
+    "Wszyscy świętują, a my sprawdzamy, czy syrena nadal działa.",
+    "Dzień wolny ustawowo: w kalendarzu czerwono, w dyżurce standardowo.",
+    "Święto państwowe: w bazie i na dyżurze czas płynie według własnych praw fizyki.",
+    "Ustawa mówi „wolne”, a grafik mówi „ktoś musi pilnować porządku”.",
+    "Dzień wolny dla reszty świata — dla nas dodatkowa okazja do przetestowania cierpliwości.",
+    "Święto w kalendarzu: kawa smakuje tak samo, tylko koledzy częściej dzwonią z życzeniami.",
+    "Wolne ustawowe w toku: szanse na spokojny dyżur rosną odwrotnie proporcjonalnie do liczby wolnych dni."
+  ];
+
   function safeJsonParse(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -985,15 +1048,44 @@
     return new Date(year, month, day);
   }
 
-  function getMovableHolidaysSet(year) {
+  function getMovableHolidaysMap(year) {
     const easter = getEasterSunday(year);
-    const offsets = [0, 1, 49, 60];
-    const set = new Set();
-    offsets.forEach(daysOffset => {
-      const dt = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + daysOffset);
-      set.add(`${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
+    const items = [
+      { offset: 0, name: "Wielkanoc" },
+      { offset: 1, name: "Poniedziałek Wielkanocny" },
+      { offset: 49, name: "Zielone Świątki" },
+      { offset: 60, name: "Boże Ciało" }
+    ];
+    const map = new Map();
+    items.forEach(({ offset, name }) => {
+      const dt = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + offset);
+      map.set(`${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`, name);
     });
-    return set;
+    return map;
+  }
+
+  const FIXED_HOLIDAY_NAMES = {
+    "01-01": "Nowy Rok",
+    "01-06": "Trzech Króli",
+    "05-01": "Święto Pracy",
+    "05-03": "Święto Konstytucji 3 Maja",
+    "08-15": "Wniebowzięcie NMP / Święto WP",
+    "11-01": "Wszystkich Świętych",
+    "11-11": "Narodowe Święto Niepodległości",
+    "12-25": "Boże Narodzenie (1. dzień)",
+    "12-26": "Boże Narodzenie (2. dzień)"
+  };
+
+  function getHolidayName(year, mIdx, day) {
+    const mmdd = `${String(mIdx + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    if (FIXED_HOLIDAY_NAMES[mmdd]) return FIXED_HOLIDAY_NAMES[mmdd];
+    const movable = getMovableHolidaysMap(year);
+    return movable.get(mmdd) || "";
+  }
+
+  function getHolidaySatire(year, mIdx, day) {
+    const seed = year * 372 + (mIdx + 1) * 31 + day;
+    return HOLIDAY_SATIRES[Math.abs(seed) % HOLIDAY_SATIRES.length];
   }
 
   let deletedStaffStore = safeJsonParse("balice_deleted_staff_v13", {});
@@ -1690,8 +1782,7 @@
   };
 
   function isHoliday(y, mIdx, d) {
-    const mmdd = `${String(mIdx + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    return FIXED_PL_HOLIDAYS.has(mmdd) || getMovableHolidaysSet(y).has(mmdd);
+    return Boolean(getHolidayName(y, mIdx, d));
   }
 
   function makeMonthPersonKey(monthStr, user) {
@@ -1752,11 +1843,12 @@
     for (let d = 1; d <= total; d++) {
       const dow = new Date(y, m, d).getDay();
       const wk = dow === 0 || dow === 6;
-      const hol = isHoliday(y, m, d);
+      const holName = getHolidayName(y, m, d);
+      const hol = Boolean(holName);
       const row = document.createElement("div");
       row.className = "day-row" + (wk ? " weekend" : "") + (hol ? " holiday" : "");
       row.innerHTML = `
-        <div class="day-info">${String(d).padStart(2, "0")}.${String(m + 1).padStart(2, "0")}.${y} <span>(${WEEKDAYS_FULL[dow]}${hol ? " • Święto" : ""})</span></div>
+        <div class="day-info">${String(d).padStart(2, "0")}.${String(m + 1).padStart(2, "0")}.${y} <span>(${WEEKDAYS_FULL[dow]}${hol ? ` • Święto: ${escapeHtml(holName)}` : ""})</span></div>
         <div class="shifts">
           <div class="shift-chip day" data-day="${d}" data-shift="D">☀️ Dzień (7:00–19:00)</div>
           <div class="shift-chip night" data-day="${d}" data-shift="N">🌙 Noc (19:00–7:00)</div>
@@ -1875,12 +1967,15 @@
       return;
     }
 
-    pillsEl.innerHTML = sortedDays.map(d => `
-      <span class="day-pill">
-        <span>${String(d).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}.${yVal}</span>
-        <button type="button" style="background:none;border:none;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;" onclick="removeSelectedCalendarDay(${d})" title="Usuń dzień z zaznaczenia">×</button>
-      </span>
-    `).join("");
+    pillsEl.innerHTML = sortedDays.map(d => {
+      const hName = getHolidayName(yVal, mIdx, d);
+      return `
+        <span class="day-pill">
+          <span>${String(d).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}.${yVal}${hName ? ` (${escapeHtml(hName)})` : ""}</span>
+          <button type="button" style="background:none;border:none;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;" onclick="removeSelectedCalendarDay(${d})" title="Usuń dzień z zaznaczenia">×</button>
+        </span>
+      `;
+    }).join("");
   }
 
   window.removeSelectedCalendarDay = function(dayNum) {
@@ -1906,6 +2001,27 @@
     });
     renderSelectedDaysPills(mIdx, yVal);
 
+    const holidaysInMonth = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const hName = getHolidayName(yVal, mIdx, d);
+      if (hName) {
+        holidaysInMonth.push({ day: d, name: hName, joke: getHolidaySatire(yVal, mIdx, d) });
+      }
+    }
+
+    const summaryBox = document.getElementById("monthHolidaysSummaryBox");
+    if (summaryBox) {
+      if (holidaysInMonth.length) {
+        summaryBox.style.display = "block";
+        summaryBox.innerHTML =
+          `<strong>📅 Dni wolne ustawowo w miesiącu (${escapeHtml(selectedMonth)}):</strong> ` +
+          holidaysInMonth.map(h => `<strong>${String(h.day).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}</strong> — ${escapeHtml(h.name)}`).join(" • ");
+      } else {
+        summaryBox.style.display = "none";
+        summaryBox.innerHTML = "";
+      }
+    }
+
     const firstDow = new Date(yVal, mIdx, 1).getDay();
     const leadingEmpty = (firstDow + 6) % 7;
 
@@ -1917,6 +2033,9 @@
     for (let d = 1; d <= daysInMonth; d++) {
       const dow = new Date(yVal, mIdx, d).getDay();
       const isWk = dow === 0 || dow === 6;
+      const holName = getHolidayName(yVal, mIdx, d);
+      const isHol = Boolean(holName);
+      const satireTxt = isHol ? getHolidaySatire(yVal, mIdx, d) : "";
       const dayEntries = monthConfs.filter(c => Number(c.dzien) === d);
       const totalDayH = dayEntries.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const hasDuty = dayEntries.length > 0;
@@ -1926,17 +2045,35 @@
       const cls = [
         "cal-day-btn",
         isWk ? "weekend-day" : "",
+        isHol ? "holiday-day" : "",
         hasDuty ? "has-duty" : "",
         isSelected ? "selected-day" : ""
       ].filter(Boolean).join(" ");
 
+      const badgesHtml = `
+        <span class="cal-badges">
+          ${isHol ? `<span class="cal-holiday-pill">Święto</span>` : ""}
+          ${hasDuty ? `<span class="cal-day-tag">${totalDayH}h</span>` : ""}
+        </span>
+      `;
+
+      const satireHtml = isHol
+        ? `
+          <div class="cal-satire-box" title="${escapeHtml(holName + ": " + satireTxt)}">
+            <div><strong>😂 ${escapeHtml(holName)}</strong></div>
+            <span class="cal-satire-joke">${escapeHtml(satireTxt)}</span>
+          </div>
+        `
+        : "";
+
       html += `
         <button type="button" class="${cls}" data-cal-day="${d}">
           <div class="cal-day-top">
-            <span>${d}</span>
-            ${hasDuty ? `<span class="cal-day-tag">${totalDayH}h</span>` : ""}
+            <span>${d} <span style="font-size:0.7rem;font-weight:600;opacity:0.75;">(${WEEKDAYS_FULL[dow].slice(0, 2)})</span></span>
+            ${badgesHtml}
           </div>
           <div class="cal-day-sub">${hasDuty ? escapeHtml(shortRoles) : (isWk ? "Weekend" : "")}</div>
+          ${satireHtml}
         </button>
       `;
     }

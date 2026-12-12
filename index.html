@@ -20,9 +20,12 @@
       --night-text: #3730a3;
       --bg: #f1f5f9;
       --card: #ffffff;
+      --soft-bg: #f8fafc;
+      --banner-bg: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
       --border: #cbd5e1;
+      --grid-border: #94a3b8;
       --ok: #dcfce7;
       --ok-text: #166534;
       --warn: #fef9c3;
@@ -30,25 +33,77 @@
       --err: #fee2e2;
       --err-text: #991b1b;
     }
+
+    body.dark-mode {
+      --primary: #38bdf8;
+      --primary-dark: #7dd3fc;
+      --accent: #2dd4bf;
+      --day-bg: #451a03;
+      --day-border: #d97706;
+      --day-text: #fde68a;
+      --night-bg: #1e1b4b;
+      --night-border: #818cf8;
+      --night-text: #c7d2fe;
+      --bg: #0b1120;
+      --card: #111827;
+      --soft-bg: #1e293b;
+      --banner-bg: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --grid-border: #475569;
+      --ok: #064e3b;
+      --ok-text: #a7f3d0;
+      --warn: #451a03;
+      --warn-text: #fde68a;
+      --err: #7f1d1d;
+      --err-text: #fecaca;
+    }
+
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); transition: background 0.2s ease, color 0.2s ease; }
     .app-wrap { max-width: 1480px; margin: 0 auto; }
     .deadline-banner {
       background: #0f172a; color: #f8fafc; padding: 10px 16px; border-radius: 12px;
       margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; display: flex;
       justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      border: 1px solid var(--border);
     }
     .deadline-banner span.highlight { color: #fde047; font-weight: 800; }
     .topbar {
       background: var(--card); border-radius: 16px; padding: 16px 20px;
       box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 14px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      border: 1px solid var(--border);
     }
     h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
     .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
-    .user-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-    .user-name-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .user-box { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .user-name-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .user-role-sub { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
+
+    /* Suwak trybu ciemnego */
+    .theme-switch-wrap {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--soft-bg); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; user-select: none;
+    }
+    .theme-switch {
+      position: relative; width: 38px; height: 20px; display: inline-block;
+    }
+    .theme-switch input { opacity: 0; width: 0; height: 0; }
+    .theme-slider {
+      position: absolute; cursor: pointer; inset: 0; background: #94a3b8;
+      transition: 0.2s; border-radius: 999px;
+    }
+    .theme-slider:before {
+      position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px;
+      background: #fff; transition: 0.2s; border-radius: 50%;
+    }
+    .theme-switch input:checked + .theme-slider { background: var(--primary); }
+    .theme-switch input:checked + .theme-slider:before { transform: translateX(18px); }
+
     .auth-card {
       max-width: 680px; margin: 18px auto; background: var(--card); border-radius: 16px;
       padding: 24px; box-shadow: 0 6px 24px rgba(0,0,0,0.07); border: 1px solid var(--border);
@@ -56,7 +111,7 @@
     .auth-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
     .auth-tab {
       flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
-      background: #f8fafc; font-weight: 700; cursor: pointer;
+      background: var(--soft-bg); color: var(--text); font-weight: 700; cursor: pointer;
     }
     .auth-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .home-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
@@ -67,10 +122,10 @@
       background: var(--card); color: var(--text); cursor: pointer; transition: all 0.15s ease;
     }
     .tile-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
-    .tile-btn.active { border-color: var(--primary); background: #f0f9ff; }
+    .tile-btn.active { border-color: var(--primary); background: var(--soft-bg); }
     .tile-title { font-size: 0.98rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .tile-desc { font-size: 0.82rem; color: var(--muted); margin-top: 5px; line-height: 1.35; }
-    .panel { display: none; background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    .panel { display: none; background: var(--card); border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 14px; border: 1px solid var(--border); }
     .panel.active { display: block; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
@@ -78,7 +133,7 @@
     label.field-label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; }
     input, select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
-      font-size: 15px; background: #fff;
+      font-size: 15px; background: var(--card); color: var(--text);
     }
     input.phone-input { min-width: 150px; padding: 6px 9px; font-size: 0.85rem; border-radius: 8px; }
     .contact-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
@@ -100,30 +155,76 @@
       background: #0369a1;
     }
     input[type="checkbox"] { width: auto; padding: 0; margin: 0; transform: scale(1.15); cursor: pointer; }
-    input:disabled, select:disabled, input[readonly] { background: #f1f5f9; color: var(--muted); }
+    input:disabled, select:disabled, input[readonly] { background: var(--soft-bg); color: var(--muted); }
     .days-locked { pointer-events: none; opacity: 0.72; }
     .month-bar {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-      background: #f8fafc; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); margin: 12px 0;
+      background: var(--soft-bg); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); margin: 12px 0;
     }
     .counter-badge { background: var(--primary); color: #fff; padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
-    .month-pill { background: #e0f2fe; color: var(--primary-dark); padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 800; }
+    .month-pill { background: var(--day-bg); color: var(--primary-dark); padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; font-weight: 800; border: 1px solid var(--border); }
     .days-list { display: flex; flex-direction: column; gap: 7px; }
     .day-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff;
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);
     }
-    .day-row.weekend, .day-row.holiday { background: #fff1f2; border-color: #fecdd3; }
+    .day-row.weekend, .day-row.holiday { background: rgba(244, 63, 94, 0.08); border-color: rgba(244, 63, 94, 0.35); }
     .day-info { font-weight: 600; font-size: 0.9rem; }
     .day-info span { color: var(--muted); font-weight: 400; font-size: 0.82rem; margin-left: 6px; }
-    .day-row.weekend .day-info span, .day-row.holiday .day-info span { color: #be123c; font-weight: 700; }
+    .day-row.weekend .day-info span, .day-row.holiday .day-info span { color: #e11d48; font-weight: 700; }
     .shifts { display: flex; gap: 8px; flex-wrap: wrap; }
     .shift-chip {
       padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
-      font-size: 0.84rem; font-weight: 600; cursor: pointer; user-select: none; background: #f8fafc; color: var(--muted);
+      font-size: 0.84rem; font-weight: 600; cursor: pointer; user-select: none; background: var(--soft-bg); color: var(--muted);
     }
     .shift-chip.day.selected { background: var(--day-bg); border-color: var(--day-border); color: var(--day-text); }
     .shift-chip.night.selected { background: var(--night-bg); border-color: var(--night-border); color: var(--night-text); }
+
+    /* Kalendarz miesiąca w kaflu Potwierdzenie i godziny */
+    .calendar-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      margin-top: 10px; text-align: center; font-size: 0.78rem; font-weight: 800; color: var(--muted);
+    }
+    .calendar-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px;
+    }
+    .cal-empty {
+      min-height: 68px; border-radius: 10px; background: var(--soft-bg);
+      border: 1px dashed var(--border); opacity: 0.5;
+    }
+    .cal-day-btn {
+      min-height: 68px; width: 100%; padding: 6px 8px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+      align-items: flex-start; text-align: left; transition: all 0.14s ease;
+    }
+    .cal-day-btn:hover { border-color: var(--primary); }
+    .cal-day-btn.weekend-day { background: rgba(244, 63, 94, 0.06); }
+    .cal-day-btn.has-duty {
+      background: #dcfce7; border-color: #16a34a; color: #14532d;
+    }
+    body.dark-mode .cal-day-btn.has-duty {
+      background: #064e3b; border-color: #34d399; color: #ecfdf5;
+    }
+    .cal-day-btn.selected-day {
+      outline: 3px solid var(--primary); border-color: var(--primary);
+    }
+    .cal-day-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.88rem; }
+    .cal-day-tag {
+      font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+      background: #16a34a; color: #fff;
+    }
+    .cal-day-sub { font-size: 0.7rem; line-height: 1.2; font-weight: 600; opacity: 0.92; word-break: break-word; }
+
+    .role-chips-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .role-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+      border-radius: 9px; border: 1px solid var(--border); background: var(--card);
+      font-size: 0.84rem; font-weight: 700; cursor: pointer; user-select: none;
+    }
+    .role-chip.active { background: #e0f2fe; border-color: var(--primary); color: #0369a1; }
+    body.dark-mode .role-chip.active { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; }
+
     .btn {
       padding: 10px 15px; border-radius: 10px; border: none; font-weight: 700;
       cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px;
@@ -134,37 +235,37 @@
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-danger { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 0.8rem; }
     .btn-revert { background: #dc2626; color: #fff; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .btn-sent, .btn-sent:disabled { background: #16a34a !important; color: #fff !important; opacity: 1 !important; cursor: not-allowed !important; }
-    .btn-undo { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .btn-undo { background: var(--warn); color: var(--warn-text); border: 1px solid #f59e0b; }
     .status { margin-top: 12px; padding: 11px 14px; border-radius: 10px; display: none; font-weight: 600; }
     .status.ok { display: block; background: var(--ok); color: var(--ok-text); }
     .status.warn { display: block; background: var(--warn); color: var(--warn-text); }
     .status.err { display: block; background: var(--err); color: var(--err-text); }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; white-space: nowrap; }
-    th { background: #f1f5f9; font-weight: 700; }
+    th, td { border: 1px solid var(--grid-border); padding: 6px 8px; text-align: left; white-space: nowrap; }
+    th { background: var(--soft-bg); font-weight: 700; }
     .center { text-align: center; }
     .right { text-align: right; }
-    .team-banner td { background: #e2e8f0; font-weight: 800; }
+    .team-banner td { background: var(--banner-bg); font-weight: 800; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
     .badge-d { background: var(--day-bg); color: var(--day-text); }
     .badge-n { background: var(--night-bg); color: var(--night-text); }
-    .badge-k { background: #dcfce7; color: #166534; }
-    .badge-req { background: #fef3c3; color: #92400e; }
-    .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc; margin-top: 12px; }
+    .badge-k { background: var(--ok); color: var(--ok-text); }
+    .badge-req { background: var(--warn); color: var(--warn-text); }
+    .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--soft-bg); margin-top: 12px; }
     .starter-pass-box {
-      border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px;
+      border: 2px solid #f59e0b; background: var(--warn); color: var(--warn-text); border-radius: 12px;
       padding: 14px; margin-bottom: 14px;
     }
     .entry-selectable-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
     .entry-item {
       display: flex; align-items: center; gap: 10px; padding: 8px 12px;
-      border: 1px solid var(--border); border-radius: 10px; background: #fff;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--card);
       cursor: pointer; font-size: 0.86rem; font-weight: 600;
     }
-    .entry-item.checked { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .entry-item.checked { background: var(--err); border-color: #ef4444; color: var(--err-text); }
     .entries-toolbar {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 8px; margin-top: 8px;
@@ -180,23 +281,23 @@
       font-weight: 700;
       text-align: center;
       border-radius: 6px;
-      border: 1px solid #94a3b8;
+      border: 1px solid var(--grid-border);
     }
     .roster-cell-input:disabled {
-      background: #f8fafc !important;
-      color: #0f172a !important;
-      border-color: #cbd5e1 !important;
+      background: var(--soft-bg) !important;
+      color: var(--text) !important;
+      border-color: var(--border) !important;
       cursor: default;
     }
     .roster-status-bar {
       display: flex; justify-content: space-between; align-items: center;
       flex-wrap: wrap; gap: 10px; margin-top: 10px; padding: 10px 14px;
-      border-radius: 10px; background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--soft-bg); border: 1px solid var(--border);
     }
     @media print {
-      body { background: #fff; padding: 0; }
+      body { background: #fff; padding: 0; color: #000; }
       .deadline-banner, .topbar, .home-grid, .no-print, #tab-planner h4:first-of-type, #monthlyAvailTable { display: none !important; }
-      .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; }
+      .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; background: #fff; }
       .table-wrap { border: none; margin-top: 4px; overflow: visible; }
       .roster-compact th, .roster-compact td { padding: 2px 3px !important; font-size: 9px !important; line-height: 1.1 !important; }
       #assignedCountsBox { margin-top: 6px; padding: 6px 8px; font-size: 9px !important; line-height: 1.25; }
@@ -223,6 +324,13 @@
     <div class="user-box">
       <div class="user-name-line">
         <span id="loggedUserBadge" class="badge badge-k">Niezalogowany</span>
+        <label class="theme-switch-wrap" title="Przełącz tryb jasny / ciemny">
+          <span>🌙 Tryb ciemny</span>
+          <span class="theme-switch">
+            <input type="checkbox" id="darkModeToggle" />
+            <span class="theme-slider"></span>
+          </span>
+        </label>
         <button type="button" class="btn btn-outline" id="logoutBtn" style="display:none; padding:6px 12px; font-size:0.82rem;">Wyloguj</button>
       </div>
       <div id="loggedUserRole" class="user-role-sub" style="display:none;"></div>
@@ -305,7 +413,7 @@
 
     <div id="changeStarterPassBox" class="starter-pass-box" style="display:none;">
       <strong>🔑 Zmień hasło startowe na własne</strong>
-      <p style="margin:6px 0 10px; font-size:0.86rem; color:#78350f;">
+      <p style="margin:6px 0 10px; font-size:0.86rem;">
         Zalogowałeś/aś się hasłem pierwszego logowania. Ustaw własne hasło:
       </p>
       <div style="display:flex; gap:10px; flex-wrap:wrap; max-width:460px;">
@@ -327,8 +435,8 @@
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
-        <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Zliczanie</span></div>
-        <div class="tile-desc">Potwierdzenie dyżurów, stawka godzinowa, dopłata i godziny świąteczne oraz łączna kwota.</div>
+        <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Kalendarz</span></div>
+        <div class="tile-desc">Kalendarz miesięczny dyżurów, system 12h/24h (do 2 stanowisk przy 24h), stawka i kwota.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
@@ -426,31 +534,51 @@
           <span class="month-pill" id="hoursActiveMonthLabel">Miesiąc: —</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <label class="field-label" for="hoursMonthDropdown" style="margin:0;">Wybierz miesiąc:</label>
-          <select id="hoursMonthDropdown" style="width:auto; min-width:210px;"></select>
+          <button type="button" class="btn btn-outline btn-sm" id="prevHoursMonthBtn">◀ Poprzedni</button>
+          <select id="hoursMonthDropdown" style="width:auto; min-width:190px;"></select>
+          <button type="button" class="btn btn-outline btn-sm" id="nextHoursMonthBtn">Następny ▶</button>
         </div>
       </div>
 
-      <div class="grid-3">
-        <div>
-          <label class="field-label" for="confDay">Dzień miesiąca</label>
-          <input type="number" id="confDay" min="1" max="31" value="1" />
+      <div class="box" style="margin-top:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong>Kalendarz miesiąca — kliknij dzień, w którym odbyłeś dyżur</strong>
+          <span style="font-size:0.8rem; color:var(--muted);">Zielone dni = potwierdzone dyżury</span>
         </div>
-        <div>
-          <label class="field-label" for="confShiftHours">Przedział godzinowy</label>
-          <select id="confShiftHours">
-            <option value="7:00-19:00|12">7:00–19:00 (12 godz. — Dzień)</option>
-            <option value="19:00-7:00|12">19:00–7:00 (12 godz. — Noc)</option>
-            <option value="7:00-7:00|24">7:00–7:00 (24 godz. — Całodobowy)</option>
-          </select>
+        <div class="calendar-weekdays">
+          <div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pt</div><div>Sb</div><div>Nd</div>
         </div>
-        <div>
-          <label class="field-label" for="confRoleTeam">Stanowisko i zespół</label>
-          <select id="confRoleTeam"></select>
-        </div>
+        <div id="hoursCalendarGrid" class="calendar-grid"></div>
       </div>
-      <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź odbycie dyżuru</button>
-      <div id="confStatus" class="status"></div>
+
+      <div class="box" style="margin-top:12px;">
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label class="field-label">Wybrany dzień miesiąca</label>
+            <div class="month-pill" id="selectedCalendarDayLabel">Wybierz dzień w kalendarzu powyżej</div>
+          </div>
+          <div>
+            <label class="field-label" for="confShiftSystem">System pracy i przedział godzinowy</label>
+            <select id="confShiftSystem">
+              <option value="12|7:00-19:00">12 godzin — Dzień (7:00–19:00)</option>
+              <option value="12|19:00-7:00">12 godzin — Noc (19:00–7:00)</option>
+              <option value="24|7:00-7:00">24 godziny — Całodobowy (7:00–7:00)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" id="roleSelectionHint">
+            Wybierz stanowisko i zespół (12h = 1 stanowisko; 24h = 1 stanowisko na 24h lub 2 stanowiska po 12h):
+          </label>
+          <div id="confRoleTeamChips" class="role-chips-box"></div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź odbycie dyżuru</button>
+        </div>
+        <div id="confStatus" class="status"></div>
+      </div>
 
       <div class="table-wrap">
         <table>
@@ -719,6 +847,13 @@
       .replace(/'/g, "&#39;");
   }
 
+  function applyDarkMode(enabled) {
+    document.body.classList.toggle("dark-mode", Boolean(enabled));
+    localStorage.setItem("balice_dark_mode_v13", enabled ? "1" : "0");
+    const toggle = document.getElementById("darkModeToggle");
+    if (toggle) toggle.checked = Boolean(enabled);
+  }
+
   function isAdminEmail(email) {
     return String(email || "").trim().toLowerCase() === ADMIN_EMAIL;
   }
@@ -862,6 +997,8 @@
   let activeRosterSourceMode = "month";
 
   let selectedEntryIds = new Set();
+  let selectedCalendarDay = null;
+  let selectedRoleChips = new Set();
   let isPlannerAuth = false;
   let undoTimer = null;
 
@@ -969,10 +1106,68 @@
     return role === "lekarz" ? ["Lekarz"] : ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S"];
   }
 
-  function syncRoleSelectorsToUser() {
+  function getSummaryRowsForUser() {
+    const role = currentUser ? sanitizeFunction(currentUser.funkcja) : "rat/piel";
+    if (role === "lekarz") return ["Lekarz"];
+    return ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S", "24h (łączone)"];
+  }
+
+  function renderRoleTeamChips() {
     const allowedRoles = getAllowedRoleTeamsForUser();
-    const confSelect = document.getElementById("confRoleTeam");
-    if (confSelect) confSelect.innerHTML = allowedRoles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+    const systemSelect = document.getElementById("confShiftSystem");
+    const sysMode = (systemSelect ? systemSelect.value : "12|7:00-19:00").split("|")[0];
+    const is24h = sysMode === "24";
+
+    const hintEl = document.getElementById("roleSelectionHint");
+    if (hintEl) {
+      hintEl.textContent = is24h
+        ? "Tryb 24h: wybierz 1 stanowisko na całe 24h albo 2 stanowiska (po 12h każde, np. Ratownik P + Kierowca P):"
+        : "Tryb 12h: wybierz 1 stanowisko (Ratownik P / Kierowca P / Ratownik S / Kierowca S):";
+    }
+
+    // Usuń zaznaczenia niedozwolone dla danej funkcji
+    Array.from(selectedRoleChips).forEach(r => {
+      if (!allowedRoles.includes(r)) selectedRoleChips.delete(r);
+    });
+    if (!is24h && selectedRoleChips.size > 1) {
+      const firstVal = Array.from(selectedRoleChips)[0];
+      selectedRoleChips = new Set(firstVal ? [firstVal] : []);
+    }
+
+    const container = document.getElementById("confRoleTeamChips");
+    if (!container) return;
+
+    container.innerHTML = allowedRoles.map(roleName => {
+      const isActive = selectedRoleChips.has(roleName);
+      return `
+        <button type="button" class="role-chip ${isActive ? "active" : ""}" data-role-chip="${escapeHtml(roleName)}">
+          <span>${isActive ? "✓" : "+"}</span>
+          <span>${escapeHtml(roleName)}</span>
+        </button>
+      `;
+    }).join("");
+
+    container.querySelectorAll(".role-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rName = btn.dataset.roleChip;
+        if (selectedRoleChips.has(rName)) {
+          selectedRoleChips.delete(rName);
+        } else {
+          if (!is24h) {
+            selectedRoleChips = new Set([rName]);
+          } else {
+            if (selectedRoleChips.size >= 2) {
+              const st = document.getElementById("confStatus");
+              st.className = "status warn";
+              st.textContent = "W systemie 24-godzinnym możesz wybrać maksymalnie 2 stanowiska (po 12h każde).";
+              return;
+            }
+            selectedRoleChips.add(rName);
+          }
+        }
+        renderRoleTeamChips();
+      });
+    });
   }
 
   const MONTHS = [
@@ -989,6 +1184,16 @@
   let defY = curY;
   if (defM > 11) { defM = 0; defY++; }
 
+  function parseMonthYearStr(mStr) {
+    const parts = String(mStr || "").trim().split(/\s+/);
+    const mIdx = MONTHS.indexOf(parts[0]);
+    const yVal = parseInt(parts[1], 10);
+    return {
+      mIdx: mIdx >= 0 ? mIdx : curM,
+      yVal: Number.isInteger(yVal) && yVal > 1900 ? yVal : curY
+    };
+  }
+
   function buildMonthYearOptions(startOffsetMonths = -12, endOffsetMonths = 12) {
     const list = [];
     for (let offset = startOffsetMonths; offset <= endOffsetMonths; offset++) {
@@ -998,14 +1203,25 @@
     return list;
   }
 
-  function initHoursMonthDropdown() {
+  function initHoursMonthDropdown(targetMonthStr = "") {
     const dd = document.getElementById("hoursMonthDropdown");
+    const currentSelected = targetMonthStr || (dd && dd.value) || `${MONTHS[curM]} ${curY}`;
     const options = Array.from(new Set([
-      ...buildMonthYearOptions(-12, 6),
+      ...buildMonthYearOptions(-18, 18),
+      currentSelected,
       ...confirmations.map(c => c.miesiac).filter(Boolean)
     ]));
-    const defaultLabel = `${MONTHS[curM]} ${curY}`;
-    dd.innerHTML = options.map(m => `<option value="${escapeHtml(m)}" ${m === defaultLabel ? "selected" : ""}>${escapeHtml(m)}</option>`).join("");
+    dd.innerHTML = options.map(m => `<option value="${escapeHtml(m)}" ${m === currentSelected ? "selected" : ""}>${escapeHtml(m)}</option>`).join("");
+  }
+
+  function stepHoursMonth(deltaMonths) {
+    const { mIdx, yVal } = parseMonthYearStr(getSelectedHoursMonth());
+    const nextDt = new Date(yVal, mIdx + deltaMonths, 1);
+    const nextStr = `${MONTHS[nextDt.getMonth()]} ${nextDt.getFullYear()}`;
+    selectedCalendarDay = null;
+    selectedEntryIds.clear();
+    initHoursMonthDropdown(nextStr);
+    renderHoursSummary();
   }
 
   function initRosterSelectors(preferredMonth = "") {
@@ -1139,9 +1355,7 @@
 
   function buildRosterDataForMonth(mStr) {
     ensureUniqueNumbersAndSync();
-    const [mName, yStr] = mStr.split(/\s+/);
-    const mIdx = Math.max(0, MONTHS.indexOf(mName));
-    const yVal = parseInt(yStr, 10) || defY;
+    const { mIdx, yVal } = parseMonthYearStr(mStr);
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const people = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
@@ -1291,7 +1505,7 @@
     document.getElementById("changeStarterPassBox").style.display = currentUser.mustChangePass ? "block" : "none";
 
     applyAdminTileVisibility();
-    syncRoleSelectorsToUser();
+    renderRoleTeamChips();
     renderDays();
     renderHoursSummary();
     renderPhoneListTable();
@@ -1569,32 +1783,99 @@
     renderHoursSummary();
   };
 
-  function getUserMonthConfirmations(selectedMonth, visibleRoles) {
+  function getUserMonthConfirmations(selectedMonth) {
     const uKey = getCurrentUserKey();
     return confirmations.filter(c => {
       const mMatch = (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth;
-      const rMatch = visibleRoles.includes(c.stanowiskoZespol);
       const ownerMatch = !currentUser || !c.userKey || c.userKey === uKey;
-      return mMatch && rMatch && ownerMatch;
+      return mMatch && ownerMatch;
+    });
+  }
+
+  function renderHoursCalendar(selectedMonth, monthConfs) {
+    const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
+    const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
+    if (selectedCalendarDay && (selectedCalendarDay < 1 || selectedCalendarDay > daysInMonth)) {
+      selectedCalendarDay = null;
+    }
+
+    const dayLabelEl = document.getElementById("selectedCalendarDayLabel");
+    if (dayLabelEl) {
+      dayLabelEl.textContent = selectedCalendarDay
+        ? `${String(selectedCalendarDay).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}.${yVal} (dzień ${selectedCalendarDay})`
+        : "Wybierz dzień w kalendarzu poniżej";
+    }
+
+    const firstDow = new Date(yVal, mIdx, 1).getDay();
+    const leadingEmpty = (firstDow + 6) % 7; // Poniedziałek = 0
+
+    let html = "";
+    for (let i = 0; i < leadingEmpty; i++) {
+      html += `<div class="cal-empty"></div>`;
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dow = new Date(yVal, mIdx, d).getDay();
+      const isWk = dow === 0 || dow === 6;
+      const dayEntries = monthConfs.filter(c => Number(c.dzien) === d);
+      const totalDayH = dayEntries.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
+      const hasDuty = dayEntries.length > 0;
+      const isSelected = Number(selectedCalendarDay) === d;
+
+      const shortRoles = Array.from(new Set(dayEntries.map(e => e.stanowiskoZespol))).join(", ");
+      const cls = [
+        "cal-day-btn",
+        isWk ? "weekend-day" : "",
+        hasDuty ? "has-duty" : "",
+        isSelected ? "selected-day" : ""
+      ].filter(Boolean).join(" ");
+
+      html += `
+        <button type="button" class="${cls}" data-cal-day="${d}">
+          <div class="cal-day-top">
+            <span>${d}</span>
+            ${hasDuty ? `<span class="cal-day-tag">${totalDayH}h</span>` : ""}
+          </div>
+          <div class="cal-day-sub">${hasDuty ? escapeHtml(shortRoles) : (isWk ? "Weekend" : "")}</div>
+        </button>
+      `;
+    }
+
+    const gridEl = document.getElementById("hoursCalendarGrid");
+    if (!gridEl) return;
+    gridEl.innerHTML = html;
+
+    gridEl.querySelectorAll(".cal-day-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedCalendarDay = parseInt(btn.dataset.calDay, 10);
+        document.getElementById("confStatus").className = "status";
+        renderHoursSummary();
+      });
     });
   }
 
   function renderHoursSummary() {
-    syncRoleSelectorsToUser();
-    const visibleRoles = getAllowedRoleTeamsForUser();
+    renderRoleTeamChips();
+    const visibleRoles = getSummaryRowsForUser();
     const selectedMonth = getSelectedHoursMonth();
     document.getElementById("hoursActiveMonthLabel").textContent = `Miesiąc: ${selectedMonth}`;
     document.getElementById("hoursSummaryHeaderLabel").textContent = `Suma godzin (${selectedMonth})`;
     document.getElementById("hoursEntriesTitle").textContent = `Potwierdzone dyżury w miesiącu: ${selectedMonth}`;
 
-    const monthConfs = getUserMonthConfirmations(selectedMonth, visibleRoles);
+    const monthConfs = getUserMonthConfirmations(selectedMonth);
+    renderHoursCalendar(selectedMonth, monthConfs);
 
     let totalHoursAll = 0;
     let totalHolidayHoursAll = 0;
     let totalAmountAll = 0;
 
     const rowsHtml = visibleRoles.map(rt => {
-      const rows = monthConfs.filter(c => c.stanowiskoZespol === rt);
+      const rows = monthConfs.filter(c => {
+        if (rt === "24h (łączone)") {
+          return Number(c.godzinLiczba) === 24 || c.systemGodzin === "24";
+        }
+        return c.stanowiskoZespol === rt;
+      });
       const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const rate = getRateValue(selectedMonth, rt);
       const holInc = getHolidayIncreaseValue(selectedMonth, rt);
@@ -1845,9 +2126,7 @@
     if (!isPlannerAuth) return;
     ensureUniqueNumbersAndSync();
     const mStr = document.getElementById("planMonthSelect").value;
-    const [mName, yStr] = mStr.split(/\s+/);
-    const mIdx = Math.max(0, MONTHS.indexOf(mName));
-    const yVal = parseInt(yStr, 10) || defY;
+    const { mIdx, yVal } = parseMonthYearStr(mStr);
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
@@ -1885,6 +2164,13 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    const savedDarkMode = localStorage.getItem("balice_dark_mode_v13") === "1";
+    applyDarkMode(savedDarkMode);
+
+    document.getElementById("darkModeToggle").addEventListener("change", (e) => {
+      applyDarkMode(e.target.checked);
+    });
+
     ["formMonth", "indMonthFilter"].forEach(id => {
       const sel = document.getElementById(id);
       MONTHS.forEach((m, i) => {
@@ -1908,6 +2194,12 @@
     initHoursMonthDropdown();
     initRosterSelectors();
     refreshNextRegNr();
+
+    document.getElementById("prevHoursMonthBtn").addEventListener("click", () => stepHoursMonth(-1));
+    document.getElementById("nextHoursMonthBtn").addEventListener("click", () => stepHoursMonth(1));
+    document.getElementById("confShiftSystem").addEventListener("change", () => {
+      renderRoleTeamChips();
+    });
 
     document.getElementById("emailAllStaffBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
@@ -2035,6 +2327,7 @@
     });
 
     document.getElementById("hoursMonthDropdown").addEventListener("change", () => {
+      selectedCalendarDay = null;
       selectedEntryIds.clear();
       renderHoursSummary();
     });
@@ -2336,9 +2629,8 @@
     });
 
     document.getElementById("selectAllEntriesBtn").addEventListener("click", () => {
-      const visibleRoles = getAllowedRoleTeamsForUser();
       const selectedMonth = getSelectedHoursMonth();
-      getUserMonthConfirmations(selectedMonth, visibleRoles).forEach(c => selectedEntryIds.add(c.id));
+      getUserMonthConfirmations(selectedMonth).forEach(c => selectedEntryIds.add(c.id));
       renderHoursSummary();
     });
 
@@ -2363,23 +2655,101 @@
     });
 
     document.getElementById("addConfirmBtn").addEventListener("click", async () => {
-      const miesiac = getSelectedHoursMonth();
-      const dzien = parseInt(document.getElementById("confDay").value, 10) || 1;
-      const [godziny, hStr] = document.getElementById("confShiftHours").value.split("|");
-      const godzinLiczba = Number(hStr) || 12;
-      const stanowiskoZespol = document.getElementById("confRoleTeam").value;
-      const entry = {
-        id: `conf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        userKey: getCurrentUserKey(),
-        miesiac, dzien, godziny, godzinLiczba, stanowiskoZespol
-      };
-      confirmations.push(entry);
-      localStorage.setItem("balice_confirmations_v13", JSON.stringify(confirmations));
-      renderHoursSummary();
-      await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
       const st = document.getElementById("confStatus");
+      const miesiac = getSelectedHoursMonth();
+      const { mIdx, yVal } = parseMonthYearStr(miesiac);
+      const maxDays = new Date(yVal, mIdx + 1, 0).getDate();
+
+      if (!selectedCalendarDay || selectedCalendarDay < 1 || selectedCalendarDay > maxDays) {
+        st.className = "status err";
+        st.textContent = "Najpierw kliknij konkretny dzień w kalendarzu miesiąca powyżej.";
+        return;
+      }
+
+      const [sysMode, rangeStr] = document.getElementById("confShiftSystem").value.split("|");
+      const chosenRoles = Array.from(selectedRoleChips);
+      const allowedRoles = getAllowedRoleTeamsForUser();
+
+      if (!chosenRoles.length) {
+        st.className = "status err";
+        st.textContent = "Wybierz stanowisko i zespół (np. Ratownik P, Kierowca P, Ratownik S, Kierowca S).";
+        return;
+      }
+      if (sysMode === "12" && chosenRoles.length > 1) {
+        st.className = "status err";
+        st.textContent = "W systemie 12-godzinnym możesz wybrać tylko 1 stanowisko.";
+        return;
+      }
+      if (sysMode === "24" && chosenRoles.length > 2) {
+        st.className = "status err";
+        st.textContent = "W systemie 24-godzinnym możesz wybrać maksymalnie 2 stanowiska.";
+        return;
+      }
+
+      // Sprawdzenie duplikatów / kolizji czasowych w tym samym dniu i miesiącu
+      const dayExisting = getUserMonthConfirmations(miesiac).filter(c => Number(c.dzien) === Number(selectedCalendarDay));
+      const hasAny24h = dayExisting.some(c => c.systemGodzin === "24" || Number(c.godzinLiczba) === 24);
+      const hasDay12h = dayExisting.some(c => c.godziny === "7:00-19:00");
+      const hasNight12h = dayExisting.some(c => c.godziny === "19:00-7:00");
+
+      if (hasAny24h || (sysMode === "24" && dayExisting.length > 0)) {
+        st.className = "status err";
+        st.textContent = `W dniu ${selectedCalendarDay} (${miesiac}) masz już potwierdzony dyżur w tym zakresie czasowym. Usuń istniejący wpis, aby dodać inny.`;
+        return;
+      }
+      if (rangeStr === "7:00-19:00" && hasDay12h) {
+        st.className = "status err";
+        st.textContent = `W dniu ${selectedCalendarDay} (${miesiac}) istnieje już potwierdzenie dla przedziału 7:00–19:00.`;
+        return;
+      }
+      if (rangeStr === "19:00-7:00" && hasNight12h) {
+        st.className = "status err";
+        st.textContent = `W dniu ${selectedCalendarDay} (${miesiac}) istnieje już potwierdzenie dla przedziału 19:00–7:00.`;
+        return;
+      }
+
+      const newEntries = [];
+      if (sysMode === "24" && chosenRoles.length === 2) {
+        // 24h podzielone na 2 stanowiska po 12h każde
+        chosenRoles.forEach((roleName, idx) => {
+          const partRange = idx === 0 ? "7:00-19:00 (24h cz. 1)" : "19:00-7:00 (24h cz. 2)";
+          newEntries.push({
+            id: `conf_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+            userKey: getCurrentUserKey(),
+            miesiac,
+            dzien: selectedCalendarDay,
+            godziny: partRange,
+            godzinLiczba: 12,
+            systemGodzin: "24",
+            stanowiskoZespol: roleName
+          });
+        });
+      } else {
+        const singleRole = chosenRoles[0] || allowedRoles[0];
+        newEntries.push({
+          id: `conf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          userKey: getCurrentUserKey(),
+          miesiac,
+          dzien: selectedCalendarDay,
+          godziny: rangeStr,
+          godzinLiczba: sysMode === "24" ? 24 : 12,
+          systemGodzin: sysMode,
+          stanowiskoZespol: singleRole
+        });
+      }
+
+      newEntries.forEach(e => confirmations.push(e));
+      localStorage.setItem("balice_confirmations_v13", JSON.stringify(confirmations));
+      selectedRoleChips.clear();
+      renderHoursSummary();
+
+      for (const entry of newEntries) {
+        await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
+      }
+
+      const summaryTxt = newEntries.map(x => `${x.stanowiskoZespol} (${x.godzinLiczba}h)`).join(" + ");
       st.className = "status ok";
-      st.textContent = `Dodano potwierdzenie (${miesiac}): dzień ${dzien}, ${godziny} (${godzinLiczba}h) — ${stanowiskoZespol}.`;
+      st.textContent = `Potwierdzono dyżur (${miesiac}, dzień ${selectedCalendarDay}): ${summaryTxt}.`;
     });
 
     document.getElementById("addStaffBtn").addEventListener("click", async () => {

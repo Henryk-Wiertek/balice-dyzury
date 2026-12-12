@@ -691,7 +691,7 @@
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-planner" style="display:none;">
-        <div class="tile-title"><span>5. Funkcje Planisty</span><span class="badge badge-k" id="tilePlannerLockBadge">Hasło / Blokada</span></div>
+        <div class="tile-title"><span>5. Funkcje Planisty</span><span class="badge badge-k" id="tilePlannerLockBadge">Odblokowany</span></div>
         <div class="tile-desc">Dyspozycje pracowników, osobne generowanie, cofanie i zatwierdzanie grafików (Zespół S/P oraz Lekarze).</div>
       </button>
 
@@ -916,7 +916,7 @@
       </div>
     </section>
 
-    <!-- 4. GRAFIK (TYLKO ZATWIERDZONE GRAFIKI — BEZ DYSPOZYCJI INNYCH OSÓB) -->
+    <!-- 4. GRAFIK (WYŁĄCZNIE ZATWIERDZONE GRAFIKI — NIGDY TABELA DYSPOZYCJI) -->
     <section id="tab-roster" class="panel">
       <div class="month-bar no-print" style="margin-top:0;">
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -1003,7 +1003,7 @@
 
     <!-- 5. FUNKCJE PLANISTY -->
     <section id="tab-planner" class="panel">
-      <div id="plannerPanelBody" style="display:none;">
+      <div id="plannerPanelBody">
         <div class="month-bar no-print" style="margin-top:0;">
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <label class="field-label" for="planMonthSelect" style="margin:0;">Miesiąc grafiku:</label>
@@ -1076,7 +1076,7 @@
     <!-- 6. UPRAWNIENIA -->
     <section id="tab-perms" class="panel">
       <h3>Uprawnienia pracowników</h3>
-      <div id="permsContentBox" style="display:none;">
+      <div id="permsContentBox">
         <div class="table-wrap">
           <table>
             <thead>
@@ -1099,10 +1099,10 @@
     <section id="tab-staff" class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <h3 style="margin:0;">Dodaj/usuń pracownika</h3>
-        <button type="button" class="btn btn-outline" id="refreshStaffBtn" style="display:none;">↻ Odśwież listę pracowników</button>
+        <button type="button" class="btn btn-outline" id="refreshStaffBtn">↻ Odśwież listę pracowników</button>
       </div>
 
-      <div id="staffContentBox" style="display:none;">
+      <div id="staffContentBox">
         <div class="box">
           <h4 style="margin:0 0 10px;">Dodaj pracownika (konto tworzy się automatycznie z hasłem startowym)</h4>
           <div class="grid-3">
@@ -1186,7 +1186,7 @@
     <!-- 8. PROŚBY O ODBLOKOWANIE -->
     <section id="tab-requests" class="panel">
       <h3>Prośby o odblokowanie propozycji</h3>
-      <div id="requestsContentBox" style="display:none;">
+      <div id="requestsContentBox">
         <div id="requestsActionMsg" class="status"></div>
         <div class="table-wrap">
           <table>
@@ -1215,7 +1215,7 @@
           </p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <button type="button" class="btn btn-mail-all" id="emailAllStaffBtn" style="display:none;">✉️ Wyślij do wszystkich</button>
+          <button type="button" class="btn btn-mail-all" id="emailAllStaffBtn">✉️ Wyślij do wszystkich</button>
           <button type="button" class="btn btn-outline" id="refreshPhoneListBtn">↻ Odśwież listę</button>
         </div>
       </div>
@@ -1807,6 +1807,28 @@
     }
   }
 
+  function activateTab(targetTabId) {
+    document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    const targetBtn = document.querySelector(`.tile-btn[data-tab="${targetTabId}"]`);
+    if (targetBtn) targetBtn.classList.add("active");
+    const targetPanel = document.getElementById(targetTabId);
+    if (targetPanel) targetPanel.classList.add("active");
+
+    if (targetTabId === "tab-hours") renderHoursSummary();
+    else if (targetTabId === "tab-form") syncLockState();
+    else if (targetTabId === "tab-roster") renderPublicRosterTab();
+    else if (targetTabId === "tab-planner") {
+      syncPlannerMonthDropdown();
+      renderPlannerOverview();
+      renderPlannerDrafts();
+    }
+    else if (targetTabId === "tab-requests") renderUnlockRequestsTab();
+    else if (targetTabId === "tab-staff") renderStaffTable();
+    else if (targetTabId === "tab-perms") renderPermsTable();
+    else if (targetTabId === "tab-phone-list") renderPhoneListTable();
+  }
+
   function promptPlannerUnlock(targetTabId = null) {
     if (!currentUser || !isAdminEmail(currentUser.email)) return;
     pendingPlannerTargetTab = targetTabId;
@@ -1892,31 +1914,13 @@
     document.getElementById("plannerGatePassInput").value = "";
     if (gateStatus) gateStatus.className = "status";
 
-    syncPlannerMonthDropdown();
     updatePlannerLockUi();
-    renderPlannerOverview();
-    renderPlannerDrafts();
-    renderPermsTable();
-    renderStaffTable();
-    renderUnlockRequestsTab();
-    renderPhoneListTable();
     renderPublicRosterTab();
     renderHoursSummary();
 
-    if (pendingPlannerTargetTab) {
-      const destTab = pendingPlannerTargetTab;
-      pendingPlannerTargetTab = null;
-      document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-      const targetBtn = document.querySelector(`.tile-btn[data-tab="${destTab}"]`);
-      if (targetBtn) targetBtn.classList.add("active");
-      const targetPanel = document.getElementById(destTab);
-      if (targetPanel) targetPanel.classList.add("active");
-      if (destTab === "tab-planner") {
-        renderPlannerOverview();
-        renderPlannerDrafts();
-      }
-    }
+    const destTab = pendingPlannerTargetTab || "tab-planner";
+    pendingPlannerTargetTab = null;
+    activateTab(destTab);
 
     return true;
   }
@@ -4388,18 +4392,7 @@
           }
           touchPlannerActivity();
         }
-        document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        const targetPanel = document.getElementById(targetTab);
-        if (targetPanel) targetPanel.classList.add("active");
-        if (targetTab === "tab-hours") renderHoursSummary();
-        else if (targetTab === "tab-form") syncLockState();
-        else if (targetTab === "tab-roster") renderPublicRosterTab();
-        else if (targetTab === "tab-planner") { syncPlannerMonthDropdown(); renderPlannerOverview(); renderPlannerDrafts(); }
-        else if (targetTab === "tab-requests") renderUnlockRequestsTab();
-        else if (targetTab === "tab-staff") renderStaffTable();
-        else if (targetTab === "tab-phone-list") renderPhoneListTable();
+        activateTab(targetTab);
       });
     });
 
@@ -4831,7 +4824,7 @@
 
       if (deletedNames.length) {
         msg.className = "status warn";
-        msg.textContent = `Usunięto z listy i trwale wykluczono przy synchronizacji: ${deletedNames.join(", ")}.`;
+        msg.textContent = `Usunięto z systemu: ${deletedNames.join(", ")}.`;
       }
     });
 
@@ -4839,7 +4832,7 @@
       if (!isPlannerUnlocked) return;
       touchPlannerActivity();
       const msg = document.getElementById("staffMsg");
-      const ok = await fetchRemoteUsers();
+      const remoteOk = await fetchRemoteUsers();
       ensureUniqueNumbersAndSync();
       refreshNextRegNr();
       renderStaffTable();
@@ -4848,76 +4841,62 @@
       renderPlannerOverview();
       populateExecutionEmployeeDropdown();
       renderExecutionEmployeeSummary();
-      msg.className = ok ? "status ok" : "status warn";
-      msg.textContent = ok
-        ? "Zsynchronizowano listę pracowników i przydzielono unikalne numery od #1."
-        : "Odświeżono lokalną listę pracowników i zsynchronizowano numery od #1.";
+      msg.className = remoteOk ? "status ok" : "status warn";
+      msg.textContent = remoteOk
+        ? "Odświeżono listę pracowników (z uwzględnieniem Arkusza)."
+        : "Odświeżono lokalną listę pracowników (brak połączenia z Arkuszem lub API_URL nie jest skonfigurowany).";
     });
 
     document.getElementById("refreshPhoneListBtn").addEventListener("click", async () => {
-      if (isPlannerUnlocked) touchPlannerActivity();
       const msg = document.getElementById("phoneListMsg");
-      await fetchRemoteUsers();
+      const remoteOk = await fetchRemoteUsers();
       ensureUniqueNumbersAndSync();
       renderPhoneListTable();
-      msg.className = "status ok";
-      msg.textContent = "Odświeżono listę osób z numerami telefonu.";
+      msg.className = remoteOk ? "status ok" : "status warn";
+      msg.textContent = remoteOk
+        ? "Odświeżono listę kontaktów i numerów telefonu."
+        : "Odświeżono lokalną listę kontaktów i numerów telefonu.";
     });
 
     document.getElementById("sendInviteBtn").addEventListener("click", () => {
       if (!isPlannerUnlocked) return;
       touchPlannerActivity();
-      const targetEmail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
-      if (!targetEmail) { alert("Wpisz adres e-mail pracownika."); return; }
-      const appUrl = window.location.href.split("#")[0];
-      const subject = encodeURIComponent("Zaproszenie do systemu — Deklaracje Dyżurów i Grafik (MPL Balice)");
-      const senderEmail = getSenderEmail();
+      const targetEmail = document.getElementById("inviteEmailInput").value.trim();
+      const linkBox = document.getElementById("inviteGeneratedLink");
+      if (!targetEmail) {
+        linkBox.innerHTML = `<span style="color:#b91c1c;">Wpisz adres e-mail nowego pracownika.</span>`;
+        return;
+      }
+      const baseUrl = window.location.href.split("#")[0];
+      const subject = encodeURIComponent("Zaproszenie do systemu Deklaracje Dyżurów i Grafik — MPL Balice");
       const body = encodeURIComponent(
-        `Cześć,\n\nOto link do systemu Deklaracji Dyżurów i Grafiku (MPL Balice):\n${appUrl}\n\nWejdź w link, utwórz konto (pierwszy raz) lub zaloguj się, a następnie prześlij swoje propozycje dyżurów.\n\nPozdrawiam,\nHenryk Wiertek\nE-mail: ${senderEmail}`
+        `Cześć,\n\nUtwórz swoje konto w systemie Deklaracje Dyżurów i Grafik (MPL Balice) pod adresem:\n${baseUrl}\n\nPo wejściu wybierz zakładkę „Utwórz konto (pierwszy raz)”.\n\nPozdrawiam,\nHenryk Wiertek`
       );
-      document.getElementById("inviteGeneratedLink").innerHTML =
-        `Adres nadawcy: <strong>${escapeHtml(senderEmail)}</strong> • Link: <a href="${escapeHtml(appUrl)}" target="_blank">${escapeHtml(appUrl)}</a>`;
+      linkBox.innerHTML = `Link zaproszenia: <strong>${escapeHtml(baseUrl)}</strong>`;
       window.location.href = `mailto:${encodeURIComponent(targetEmail)}?subject=${subject}&body=${body}`;
     });
 
-    document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
+    document.getElementById("changePlannerPassBtn").addEventListener("click", () => {
       if (!isPlannerUnlocked) return;
       touchPlannerActivity();
-      const nextPin = document.getElementById("newPlannerPassInput").value.trim();
-      if (!nextPin || nextPin.length < 4) { alert("Nowe hasło planisty musi mieć min. 4 znaki."); return; }
-      PLANNER_PIN = nextPin;
+      const np = document.getElementById("newPlannerPassInput").value.trim();
+      if (np.length < 4) { alert("Hasło musi mieć min. 4 znaki."); return; }
+      PLANNER_PIN = np;
       ["balice_planner_pin_v16", "balice_planner_pin_v15", "balice_planner_pin_v14", "balice_planner_pin_v13"].forEach(k => {
         localStorage.setItem(k, PLANNER_PIN);
       });
       if (usersStore[ADMIN_EMAIL]) {
         usersStore[ADMIN_EMAIL].pass = PLANNER_PIN;
-        ensureUniqueNumbersAndSync();
+        persistAllStores();
       }
-      await postApi({ type: "change_planner_pin", newPin: PLANNER_PIN });
       document.getElementById("newPlannerPassInput").value = "";
-      alert("Hasło planisty zostało zmienione.");
-    });
-
-    document.getElementById("syncSheetBtn").addEventListener("click", async () => {
-      if (!isPlannerUnlocked) return;
-      touchPlannerActivity();
-      await fetchRemoteUsers();
-      ensureUniqueNumbersAndSync();
-      renderPlannerOverview();
-      renderPlannerDrafts();
-      renderStaffTable();
-      renderPermsTable();
-      renderPhoneListTable();
-      populateExecutionEmployeeDropdown();
-      renderExecutionEmployeeSummary();
-      alert("Zsynchronizowano dane i odświeżono widok planisty.");
+      alert("Zmieniono hasło planisty.");
     });
 
     document.getElementById("genDraftSpBtn").addEventListener("click", () => {
       if (!isPlannerUnlocked) return;
       touchPlannerActivity();
       const mStr = document.getElementById("planMonthSelect").value;
-      const generated = buildShiftAssignmentForMonth(mStr, "sp");
       const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || {
         monthStr: mStr,
         spRows: [],
@@ -4926,11 +4905,12 @@
         accepted: false,
         acceptedAt: null
       };
+      const built = buildShiftAssignmentForMonth(mStr, "sp");
       rostersStore[mStr] = {
         ...existing,
         monthStr: mStr,
-        spRows: generated.spRows,
-        legendHtml: generated.legendHtml || existing.legendHtml,
+        spRows: built.spRows,
+        legendHtml: built.legendHtml || existing.legendHtml,
         accepted: false,
         acceptedAt: null
       };
@@ -4943,7 +4923,6 @@
       if (!isPlannerUnlocked) return;
       touchPlannerActivity();
       const mStr = document.getElementById("planMonthSelect").value;
-      const generated = buildShiftAssignmentForMonth(mStr, "doc");
       const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || {
         monthStr: mStr,
         spRows: [],
@@ -4952,11 +4931,12 @@
         accepted: false,
         acceptedAt: null
       };
+      const built = buildShiftAssignmentForMonth(mStr, "doc");
       rostersStore[mStr] = {
         ...existing,
         monthStr: mStr,
-        doctorRows: generated.doctorRows,
-        legendHtml: generated.legendHtml || existing.legendHtml,
+        doctorRows: built.doctorRows,
+        legendHtml: built.legendHtml || existing.legendHtml,
         accepted: false,
         acceptedAt: null
       };
@@ -4965,11 +4945,28 @@
       setStatusMessage("plan", "ok", `Wygenerowano draft: Lekarze dla miesiąca ${mStr}.`);
     });
 
+    document.getElementById("syncSheetBtn").addEventListener("click", async () => {
+      if (!isPlannerUnlocked) return;
+      touchPlannerActivity();
+      await fetchRemoteUsers();
+      renderPlannerOverview();
+      renderPlannerDrafts();
+      renderStaffTable();
+      renderPermsTable();
+      renderPhoneListTable();
+      populateExecutionEmployeeDropdown();
+      renderExecutionEmployeeSummary();
+      setStatusMessage("plan", "ok", "Odświeżono dane z Arkusza.");
+    });
+
     ensureUniqueNumbersAndSync();
     updateRequestsBadge();
-    renderPublicRosterTab();
-    renderPhoneListTable();
-    if (currentUser) applySession(currentUser);
+    if (currentUser) {
+      applySession(currentUser);
+    } else {
+      renderPhoneListTable();
+      renderPublicRosterTab();
+    }
   });
 </script>
 </body>

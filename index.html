@@ -208,13 +208,14 @@
     }
     .calendar-grid {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px;
+      user-select: none;
     }
     .cal-empty {
-      min-height: 68px; border-radius: 10px; background: var(--soft-bg);
+      min-height: 70px; border-radius: 10px; background: var(--soft-bg);
       border: 1px dashed var(--border); opacity: 0.5;
     }
     .cal-day-btn {
-      min-height: 68px; width: 100%; padding: 6px 8px; border-radius: 10px;
+      min-height: 70px; width: 100%; padding: 6px 8px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--card); color: var(--text);
       cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
       align-items: flex-start; text-align: left; transition: all 0.14s ease;
@@ -229,6 +230,7 @@
     }
     .cal-day-btn.selected-day {
       outline: 3px solid var(--primary); border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
     }
     .cal-day-top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.88rem; }
     .cal-day-tag {
@@ -236,6 +238,18 @@
       background: #16a34a; color: #fff;
     }
     .cal-day-sub { font-size: 0.7rem; line-height: 1.2; font-weight: 600; opacity: 0.92; word-break: break-word; }
+
+    .selected-days-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 30px; align-items: center;
+    }
+    .day-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #e0f2fe; color: #0369a1; border: 1px solid #38bdf8;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 800;
+    }
+    body.dark-mode .day-pill {
+      background: #0c4a6e; color: #e0f2fe; border-color: #38bdf8;
+    }
 
     .role-chips-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
     .role-chip {
@@ -467,7 +481,7 @@
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
         <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Kalendarz</span></div>
-        <div class="tile-desc">Kalendarz miesięczny dyżurów, system 12h/24h (do 2 stanowisk przy 24h), stawka i kwota.</div>
+        <div class="tile-desc">Zaznaczanie wielu dni na kalendarzu, szybki wybór stanowiska i godzin (12h/24h) oraz suma godzin i kwot.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
@@ -573,8 +587,11 @@
 
       <div class="box" style="margin-top:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <strong>Kalendarz miesiąca — kliknij dzień, w którym odbyłeś dyżur</strong>
-          <span style="font-size:0.8rem; color:var(--muted);">Zielone dni = potwierdzone dyżury</span>
+          <strong>Kalendarz miesiąca — zaznacz jeden lub kilka dni (kliknięciem lub przeciągnięciem)</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-outline btn-sm" id="clearSelectedDaysBtn">Wyczyść zaznaczone dni</button>
+            <span style="font-size:0.8rem; color:var(--muted);">Zielone dni = potwierdzone dyżury</span>
+          </div>
         </div>
         <div class="calendar-weekdays">
           <div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pt</div><div>Sb</div><div>Nd</div>
@@ -585,28 +602,30 @@
       <div class="box" style="margin-top:12px;">
         <div class="grid-2" style="margin-bottom:10px;">
           <div>
-            <label class="field-label">Wybrany dzień miesiąca</label>
-            <div class="month-pill" id="selectedCalendarDayLabel">Wybierz dzień w kalendarzu powyżej</div>
+            <label class="field-label">Zaznaczone dni (<span id="selectedDaysCountBadge">0</span>)</label>
+            <div id="selectedCalendarDaysPills" class="selected-days-pills">
+              <span style="font-size:0.84rem; color:var(--muted);">Kliknij dzień lub przeciągnij po kalendarzu powyżej</span>
+            </div>
           </div>
           <div>
-            <label class="field-label" for="confShiftSystem">System pracy i przedział godzinowy</label>
+            <label class="field-label" for="confShiftSystem">Wybór godzin dyżuru</label>
             <select id="confShiftSystem">
-              <option value="12|7:00-19:00">12 godzin — Dzień (7:00–19:00)</option>
-              <option value="12|19:00-7:00">12 godzin — Noc (19:00–7:00)</option>
-              <option value="24|7:00-7:00">24 godziny — Całodobowy (7:00–7:00)</option>
+              <option value="12|7:00-19:00">12 godzin — dzień (7:00–19:00)</option>
+              <option value="12|19:00-7:00">12 godzin — noc (19:00–7:00)</option>
+              <option value="24|7:00-7:00">24 godziny — całodobowy (7:00–7:00)</option>
             </select>
           </div>
         </div>
 
         <div>
           <label class="field-label" id="roleSelectionHint">
-            Wybierz stanowisko i zespół (12h = 1 stanowisko; 24h = 1 stanowisko na 24h lub 2 stanowiska po 12h):
+            Wybierz Stanowisko / Zespół (12h = 1 stanowisko; 24h = 1 stanowisko na 24h albo 2 stanowiska po 12h):
           </label>
           <div id="confRoleTeamChips" class="role-chips-box"></div>
         </div>
 
         <div style="margin-top:12px;">
-          <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź odbycie dyżuru</button>
+          <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź dyżur dla zaznaczonych dni</button>
         </div>
         <div id="confStatus" class="status"></div>
       </div>
@@ -1038,7 +1057,9 @@
   let activeRosterSourceMode = "month";
 
   let selectedEntryIds = new Set();
-  let selectedCalendarDay = null;
+  let selectedCalendarDays = new Set();
+  let isDraggingCalendar = false;
+  let dragTargetSelectState = true;
   let selectedRoleChips = new Set();
   let isPlannerAuth = false;
   let undoTimer = null;
@@ -1150,7 +1171,7 @@
   function getSummaryRowsForUser() {
     const role = currentUser ? sanitizeFunction(currentUser.funkcja) : "rat/piel";
     if (role === "lekarz") return ["Lekarz"];
-    return ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S", "24h (łączone)"];
+    return ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S"];
   }
 
   function renderRoleTeamChips() {
@@ -1162,8 +1183,8 @@
     const hintEl = document.getElementById("roleSelectionHint");
     if (hintEl) {
       hintEl.textContent = is24h
-        ? "Tryb 24h: wybierz 1 stanowisko na całe 24h albo 2 stanowiska (po 12h każde, np. Ratownik P + Kierowca P):"
-        : "Tryb 12h: wybierz 1 stanowisko (Ratownik P / Kierowca P / Ratownik S / Kierowca S):";
+        ? "24h: kliknij 1 stanowisko (dopisze pełne 24h do tego stanowiska) lub 2 stanowiska (po 12h każde):"
+        : "12h: wybierz 1 stanowisko (Ratownik P / Kierowca P / Ratownik S / Kierowca S):";
     }
 
     Array.from(selectedRoleChips).forEach(r => {
@@ -1199,7 +1220,7 @@
             if (selectedRoleChips.size >= 2) {
               const st = document.getElementById("confStatus");
               st.className = "status warn";
-              st.textContent = "W systemie 24-godzinnym możesz wybrać maksymalnie 2 stanowiska (po 12h każde).";
+              st.textContent = "W systemie 24-godzinnym możesz wybrać maksymalnie 2 stanowiska.";
               return;
             }
             selectedRoleChips.add(rName);
@@ -1258,7 +1279,7 @@
     const { mIdx, yVal } = parseMonthYearStr(getSelectedHoursMonth());
     const nextDt = new Date(yVal, mIdx + deltaMonths, 1);
     const nextStr = `${MONTHS[nextDt.getMonth()]} ${nextDt.getFullYear()}`;
-    selectedCalendarDay = null;
+    selectedCalendarDays.clear();
     selectedEntryIds.clear();
     initHoursMonthDropdown(nextStr);
     renderHoursSummary();
@@ -1841,19 +1862,49 @@
     });
   }
 
+  function renderSelectedDaysPills(mIdx, yVal) {
+    const pillsEl = document.getElementById("selectedCalendarDaysPills");
+    const countEl = document.getElementById("selectedDaysCountBadge");
+    const sortedDays = Array.from(selectedCalendarDays).sort((a, b) => a - b);
+
+    if (countEl) countEl.textContent = String(sortedDays.length);
+    if (!pillsEl) return;
+
+    if (!sortedDays.length) {
+      pillsEl.innerHTML = `<span style="font-size:0.84rem; color:var(--muted);">Kliknij dzień lub przeciągnij po kalendarzu powyżej</span>`;
+      return;
+    }
+
+    pillsEl.innerHTML = sortedDays.map(d => `
+      <span class="day-pill">
+        <span>${String(d).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}.${yVal}</span>
+        <button type="button" style="background:none;border:none;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;" onclick="removeSelectedCalendarDay(${d})" title="Usuń dzień z zaznaczenia">×</button>
+      </span>
+    `).join("");
+  }
+
+  window.removeSelectedCalendarDay = function(dayNum) {
+    selectedCalendarDays.delete(Number(dayNum));
+    renderHoursSummary();
+  };
+
+  function applyDaySelectionVisualsOnly() {
+    document.querySelectorAll("#hoursCalendarGrid .cal-day-btn").forEach(btn => {
+      const d = parseInt(btn.dataset.calDay, 10);
+      btn.classList.toggle("selected-day", selectedCalendarDays.has(d));
+    });
+    const { mIdx, yVal } = parseMonthYearStr(getSelectedHoursMonth());
+    renderSelectedDaysPills(mIdx, yVal);
+  }
+
   function renderHoursCalendar(selectedMonth, monthConfs) {
     const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
     const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
-    if (selectedCalendarDay && (selectedCalendarDay < 1 || selectedCalendarDay > daysInMonth)) {
-      selectedCalendarDay = null;
-    }
 
-    const dayLabelEl = document.getElementById("selectedCalendarDayLabel");
-    if (dayLabelEl) {
-      dayLabelEl.textContent = selectedCalendarDay
-        ? `${String(selectedCalendarDay).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}.${yVal} (dzień ${selectedCalendarDay})`
-        : "Wybierz dzień w kalendarzu poniżej";
-    }
+    Array.from(selectedCalendarDays).forEach(d => {
+      if (d < 1 || d > daysInMonth) selectedCalendarDays.delete(d);
+    });
+    renderSelectedDaysPills(mIdx, yVal);
 
     const firstDow = new Date(yVal, mIdx, 1).getDay();
     const leadingEmpty = (firstDow + 6) % 7;
@@ -1869,7 +1920,7 @@
       const dayEntries = monthConfs.filter(c => Number(c.dzien) === d);
       const totalDayH = dayEntries.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const hasDuty = dayEntries.length > 0;
-      const isSelected = Number(selectedCalendarDay) === d;
+      const isSelected = selectedCalendarDays.has(d);
 
       const shortRoles = Array.from(new Set(dayEntries.map(e => e.stanowiskoZespol))).join(", ");
       const cls = [
@@ -1895,10 +1946,22 @@
     gridEl.innerHTML = html;
 
     gridEl.querySelectorAll(".cal-day-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        selectedCalendarDay = parseInt(btn.dataset.calDay, 10);
+      const dayNum = parseInt(btn.dataset.calDay, 10);
+      btn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        isDraggingCalendar = true;
+        dragTargetSelectState = !selectedCalendarDays.has(dayNum);
+        if (dragTargetSelectState) selectedCalendarDays.add(dayNum);
+        else selectedCalendarDays.delete(dayNum);
         document.getElementById("confStatus").className = "status";
-        renderHoursSummary();
+        applyDaySelectionVisualsOnly();
+      });
+
+      btn.addEventListener("pointerenter", () => {
+        if (!isDraggingCalendar) return;
+        if (dragTargetSelectState) selectedCalendarDays.add(dayNum);
+        else selectedCalendarDays.delete(dayNum);
+        applyDaySelectionVisualsOnly();
       });
     });
   }
@@ -1919,12 +1982,7 @@
     let totalAmountAll = 0;
 
     const rowsHtml = visibleRoles.map(rt => {
-      const rows = monthConfs.filter(c => {
-        if (rt === "24h (łączone)") {
-          return Number(c.godzinLiczba) === 24 || c.systemGodzin === "24";
-        }
-        return c.stanowiskoZespol === rt;
-      });
+      const rows = monthConfs.filter(c => c.stanowiskoZespol === rt);
       const sumH = rows.reduce((acc, r) => acc + (Number(r.godzinLiczba) || 0), 0);
       const rate = getRateValue(selectedMonth, rt);
       const holInc = getHolidayIncreaseValue(selectedMonth, rt);
@@ -2216,6 +2274,10 @@
     const savedDarkMode = localStorage.getItem("balice_dark_mode_v13") === "1";
     applyDarkMode(savedDarkMode);
 
+    document.addEventListener("pointerup", () => {
+      isDraggingCalendar = false;
+    });
+
     document.getElementById("darkModeToggle").addEventListener("change", (e) => {
       applyDarkMode(e.target.checked);
     });
@@ -2248,6 +2310,10 @@
     document.getElementById("regFunction").addEventListener("change", updateRegisterDriverPermVisibility);
     document.getElementById("prevHoursMonthBtn").addEventListener("click", () => stepHoursMonth(-1));
     document.getElementById("nextHoursMonthBtn").addEventListener("click", () => stepHoursMonth(1));
+    document.getElementById("clearSelectedDaysBtn").addEventListener("click", () => {
+      selectedCalendarDays.clear();
+      renderHoursSummary();
+    });
     document.getElementById("confShiftSystem").addEventListener("change", () => {
       renderRoleTeamChips();
     });
@@ -2378,7 +2444,7 @@
     });
 
     document.getElementById("hoursMonthDropdown").addEventListener("change", () => {
-      selectedCalendarDay = null;
+      selectedCalendarDays.clear();
       selectedEntryIds.clear();
       renderHoursSummary();
     });
@@ -2729,9 +2795,14 @@
       const { mIdx, yVal } = parseMonthYearStr(miesiac);
       const maxDays = new Date(yVal, mIdx + 1, 0).getDate();
 
-      if (!selectedCalendarDay || selectedCalendarDay < 1 || selectedCalendarDay > maxDays) {
+      const daysToConfirm = Array.from(selectedCalendarDays)
+        .map(d => Number(d))
+        .filter(d => Number.isInteger(d) && d >= 1 && d <= maxDays)
+        .sort((a, b) => a - b);
+
+      if (!daysToConfirm.length) {
         st.className = "status err";
-        st.textContent = "Najpierw kliknij konkretny dzień w kalendarzu miesiąca powyżej.";
+        st.textContent = "Najpierw zaznacz jeden lub kilka dni na kalendarzu miesiąca powyżej.";
         return;
       }
 
@@ -2741,7 +2812,7 @@
 
       if (!chosenRoles.length) {
         st.className = "status err";
-        st.textContent = "Wybierz stanowisko i zespół (np. Ratownik P, Kierowca P, Ratownik S, Kierowca S).";
+        st.textContent = "Wybierz Stanowisko / Zespół (np. Ratownik P, Kierowca P, Ratownik S, Kierowca S).";
         return;
       }
       if (sysMode === "12" && chosenRoles.length > 1) {
@@ -2755,58 +2826,65 @@
         return;
       }
 
-      const dayExisting = getUserMonthConfirmations(miesiac).filter(c => Number(c.dzien) === Number(selectedCalendarDay));
-      const hasAny24h = dayExisting.some(c => c.systemGodzin === "24" || Number(c.godzinLiczba) === 24);
-      const hasDay12h = dayExisting.some(c => c.godziny === "7:00-19:00");
-      const hasNight12h = dayExisting.some(c => c.godziny === "19:00-7:00");
-
-      if (hasAny24h || (sysMode === "24" && dayExisting.length > 0)) {
-        st.className = "status err";
-        st.textContent = `W dniu ${selectedCalendarDay} (${miesiac}) masz już potwierdzony dyżur w tym zakresie czasowym. Usuń istniejący wpis, aby dodać inny.`;
-        return;
-      }
-      if (rangeStr === "7:00-19:00" && hasDay12h) {
-        st.className = "status err";
-        st.textContent = `W dniu ${selectedCalendarDay} (${miesiac}) istnieje już potwierdzenie dla przedziału 7:00–19:00.`;
-        return;
-      }
-      if (rangeStr === "19:00-7:00" && hasNight12h) {
-        st.className = "status err";
-        st.textContent = `W dniu ${selectedCalendarDay} (${miesiac}) istnieje już potwierdzenie dla przedziału 19:00–7:00.`;
-        return;
-      }
-
+      const allMonthConfs = getUserMonthConfirmations(miesiac);
+      const conflictDays = [];
       const newEntries = [];
-      if (sysMode === "24" && chosenRoles.length === 2) {
-        chosenRoles.forEach((roleName, idx) => {
-          const partRange = idx === 0 ? "7:00-19:00 (24h cz. 1)" : "19:00-7:00 (24h cz. 2)";
+
+      daysToConfirm.forEach(dayNum => {
+        const dayExisting = allMonthConfs.filter(c => Number(c.dzien) === dayNum);
+        const hasAny24h = dayExisting.some(c => c.systemGodzin === "24" || Number(c.godzinLiczba) === 24);
+        const hasDay12h = dayExisting.some(c => c.godziny === "7:00-19:00");
+        const hasNight12h = dayExisting.some(c => c.godziny === "19:00-7:00");
+
+        const hasConflict =
+          hasAny24h ||
+          (sysMode === "24" && dayExisting.length > 0) ||
+          (rangeStr === "7:00-19:00" && hasDay12h) ||
+          (rangeStr === "19:00-7:00" && hasNight12h);
+
+        if (hasConflict) {
+          conflictDays.push(dayNum);
+          return;
+        }
+
+        if (sysMode === "24" && chosenRoles.length === 2) {
+          chosenRoles.forEach((roleName, idx) => {
+            const partRange = idx === 0 ? "7:00-19:00 (24h cz. 1)" : "19:00-7:00 (24h cz. 2)";
+            newEntries.push({
+              id: `conf_${Date.now()}_${dayNum}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+              userKey: getCurrentUserKey(),
+              miesiac,
+              dzien: dayNum,
+              godziny: partRange,
+              godzinLiczba: 12,
+              systemGodzin: "24",
+              stanowiskoZespol: roleName
+            });
+          });
+        } else {
+          const singleRole = chosenRoles[0] || allowedRoles[0];
           newEntries.push({
-            id: `conf_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+            id: `conf_${Date.now()}_${dayNum}_${Math.random().toString(36).slice(2, 7)}`,
             userKey: getCurrentUserKey(),
             miesiac,
-            dzien: selectedCalendarDay,
-            godziny: partRange,
-            godzinLiczba: 12,
-            systemGodzin: "24",
-            stanowiskoZespol: roleName
+            dzien: dayNum,
+            godziny: rangeStr,
+            godzinLiczba: sysMode === "24" ? 24 : 12,
+            systemGodzin: sysMode,
+            stanowiskoZespol: singleRole
           });
-        });
-      } else {
-        const singleRole = chosenRoles[0] || allowedRoles[0];
-        newEntries.push({
-          id: `conf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          userKey: getCurrentUserKey(),
-          miesiac,
-          dzien: selectedCalendarDay,
-          godziny: rangeStr,
-          godzinLiczba: sysMode === "24" ? 24 : 12,
-          systemGodzin: sysMode,
-          stanowiskoZespol: singleRole
-        });
+        }
+      });
+
+      if (!newEntries.length) {
+        st.className = "status err";
+        st.textContent = `Wybrane dni (${conflictDays.join(", ")}) posiadają już potwierdzenie w tym zakresie czasowym. Najpierw cofnij błędny wpis, jeśli chcesz zmienić dzień.`;
+        return;
       }
 
       newEntries.forEach(e => confirmations.push(e));
       localStorage.setItem("balice_confirmations_v13", JSON.stringify(confirmations));
+      selectedCalendarDays.clear();
       selectedRoleChips.clear();
       renderHoursSummary();
 
@@ -2814,9 +2892,15 @@
         await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
       }
 
-      const summaryTxt = newEntries.map(x => `${x.stanowiskoZespol} (${x.godzinLiczba}h)`).join(" + ");
-      st.className = "status ok";
-      st.textContent = `Potwierdzono dyżur (${miesiac}, dzień ${selectedCalendarDay}): ${summaryTxt}.`;
+      const addedDaysSummary = daysToConfirm.filter(d => !conflictDays.includes(d)).join(", ");
+      const summaryTxt = chosenRoles.join(" + ");
+      if (conflictDays.length) {
+        st.className = "status warn";
+        st.textContent = `Potwierdzono dni: ${addedDaysSummary} (${summaryTxt}, ${miesiac}). Pominięto już zajęte dni: ${conflictDays.join(", ")}.`;
+      } else {
+        st.className = "status ok";
+        st.textContent = `Potwierdzono dyżur dla dni: ${addedDaysSummary} (${summaryTxt}, ${miesiac}).`;
+      }
     });
 
     document.getElementById("addStaffBtn").addEventListener("click", async () => {

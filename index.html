@@ -900,7 +900,7 @@
           <div>
             <h3 style="margin:0; color:var(--primary-dark);">🔐 Panel Planisty — Miesięczne zestawienie wykonania i weryfikacja</h3>
             <p style="margin:4px 0 0; font-size:0.82rem; color:var(--muted);">
-              Wybierz miesiąc (poprzedni, bieżący lub inny), aby przeglądać wykonanie, weryfikować limit obsady (rat/piel/kier: max 4/zmianę) oraz eksportować arkusz i PDF (A4 pionowo, 1 pracownik = 1 strona).
+              Wybierz miesiąc i pracownika (podgląd na żywo: Wszyscy pracownicy lub pojedynczy pracownik), kliknij „Generuj godziny” oraz wyeksportuj arkusz lub PDF (A4 pionowo, 1 pracownik = 1 strona).
             </p>
           </div>
           <span class="badge badge-k" id="execAdminMonthBadge">Miesiąc: —</span>
@@ -912,10 +912,11 @@
             <select id="execMonthSelect"></select>
           </div>
           <div>
-            <label class="field-label" for="execEmployeeSelect">Wybierz pracownika z listy rozwijanej (podgląd indywidualny):</label>
+            <label class="field-label" for="execEmployeeSelect">Widok na żywo (Wszyscy pracownicy / pojedynczy pracownik):</label>
             <select id="execEmployeeSelect"></select>
           </div>
           <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="generateHoursPreviewBtn">⏱️ Generuj godziny</button>
             <button type="button" class="btn btn-outline" id="verifyExecutionRulesBtn">🔍 Weryfikuj obsadę i duplikaty</button>
           </div>
         </div>
@@ -927,17 +928,17 @@
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
               <strong>Zestawienie miesięczne: rat/piel oraz rat/piel/kier</strong>
-              <div style="font-size:0.78rem; color:var(--muted);">Reguła weryfikacji: maks. 4 osoby na zmianę Dzień oraz maks. 4 osoby na zmianę Noc (bez duplikatów).</div>
+              <div style="font-size:0.78rem; color:var(--muted);">Reguła weryfikacji: maks. 4 osoby na zmianę Dzień oraz maks. 4 osoby na zmianę Noc (bez duplikatów). Eksport PDF generuje każdego pracownika na osobnej stronie A4 pionowo (rok, miesiąc, dzień potwierdzenia).</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" id="exportExecSpSheetBtn">📊 Eksport arkusz (Excel/Numbers/Sheets)</button>
-              <button type="button" class="btn btn-accent btn-sm" id="exportExecSpPdfBtn">🖨️ PDF A4 pionowo (1 pracownik = 1 strona)</button>
+              <button type="button" class="btn btn-accent btn-sm" id="exportExecSpPdfBtn">🖨️ Eksport PDF A4 pionowo (1 pracownik = 1 strona)</button>
             </div>
           </div>
         </div>
 
         <div style="margin-top:12px;">
-          <strong id="execSelectedEmployeePreviewTitle">Podgląd potwierdzonych dyżurów wybranego pracownika:</strong>
+          <strong id="execSelectedEmployeePreviewTitle">Podgląd potwierdzonych dyżurów:</strong>
           <div class="table-wrap">
             <table>
               <thead>
@@ -1256,7 +1257,7 @@
     "270781";
   const ADMIN_EMAIL = "henryk.wiertek@gmail.com";
   const UNDO_WINDOW_MS = 30000;
-  const PLANNER_IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 minut bezczynności
+  const PLANNER_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier"]);
 
   const DEFAULT_ROLE_RATES = {
@@ -1565,7 +1566,6 @@
   let selectedRoleChips = new Set();
   let selectedStaffKeysForDelete = new Set();
 
-  // Zabezpieczenie modułów Planisty/Administratora hasłem + auto-blokada po 5 min bezczynności
   let isPlannerAuth = false;
   let plannerIdleTimer = null;
   let undoTimer = null;
@@ -2106,7 +2106,7 @@
     const prevSelected = empSelect.value;
 
     const optionsHtml = [
-      `<option value="__ALL__">— Wszyscy pracownicy (${selectedMonth}) —</option>`,
+      `<option value="__ALL__">Wszyscy pracownicy (${selectedMonth})</option>`,
       ...allUsers.map(u => {
         const k = getUserIdentityKey(u);
         return `<option value="${escapeHtml(k)}" ${k === prevSelected ? "selected" : ""}>#${escapeHtml(u.nr)} ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)} (${escapeHtml(sanitizeFunction(u.funkcja))})</option>`;
@@ -2193,9 +2193,15 @@
   function exportExecutionToSheetCsv() {
     if (!isPlannerAuth) return;
     const selectedMonth = getPlannerExecutionMonth();
+    const empSelect = document.getElementById("execEmployeeSelect");
+    const chosenKey = (empSelect && empSelect.value) ? empSelect.value : "__ALL__";
     runAndDisplayExecutionValidation();
 
     const analysis = analyzeMonthExecution(selectedMonth);
+    const targetEmployees = chosenKey === "__ALL__"
+      ? analysis.employeesList
+      : analysis.employeesList.filter(emp => emp.personKey === chosenKey);
+
     const sep = ";";
     const q = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     let csv = "\uFEFF";
@@ -2203,7 +2209,7 @@
     const header = ["Nr", "Pracownik", "Funkcja", "Rok", "Miesiąc", "Dzień potwierdzenia", "Godziny / Zmiana", "Stanowisko / Zespół", "Liczba godzin"];
     csv += header.map(q).join(sep) + "\n";
 
-    analysis.employeesList.forEach(emp => {
+    targetEmployees.forEach(emp => {
       if (!emp.entries.length) {
         csv += [emp.nr, emp.fullName, emp.funkcja, emp.rok, emp.miesiacNazwa, "Brak wpisów", "—", "—", "0"].map(q).join(sep) + "\n";
       } else {
@@ -2213,13 +2219,13 @@
       }
     });
 
-    const slug = "Wykonanie_Rat_Piel_Kier";
+    const suffix = chosenKey === "__ALL__" ? "Wszyscy" : (targetEmployees[0] ? targetEmployees[0].fullName.replace(/\s+/g, "_") : "Pracownik");
     const safeMonth = selectedMonth.replace(/\s+/g, "_");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${slug}_${safeMonth}.csv`;
+    a.download = `Wykonanie_${suffix}_${safeMonth}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -2227,6 +2233,8 @@
   function printExecutionPdfPortraitA4() {
     if (!isPlannerAuth) return;
     const selectedMonth = getPlannerExecutionMonth();
+    const empSelect = document.getElementById("execEmployeeSelect");
+    const chosenKey = (empSelect && empSelect.value) ? empSelect.value : "__ALL__";
     const validation = runAndDisplayExecutionValidation();
     if (!validation.ok) {
       const proceed = confirm("Wykryto duplikaty lub przekroczenia limitu obsady na zmianie (szczegóły w ramce ostrzegawczej). Czy mimo to wygenerować wydruk PDF A4 pionowo?");
@@ -2234,15 +2242,19 @@
     }
 
     const analysis = analyzeMonthExecution(selectedMonth);
+    const targetEmployees = chosenKey === "__ALL__"
+      ? analysis.employeesList
+      : analysis.employeesList.filter(emp => emp.personKey === chosenKey);
+
     const container = document.getElementById("executionPdfPrintContainer");
     const groupTitle = "rat/piel oraz rat/piel/kier";
 
-    if (!analysis.employeesList.length) {
-      alert(`Brak pracowników w grupie: ${groupTitle}.`);
+    if (!targetEmployees.length) {
+      alert(`Brak pracowników do wygenerowania zestawienia (${groupTitle}).`);
       return;
     }
 
-    const pagesHtml = analysis.employeesList.map(emp => {
+    const pagesHtml = targetEmployees.map(emp => {
       const totalHours = emp.entries.reduce((acc, e) => acc + e.godzinLiczba, 0);
       const rowsHtml = emp.entries.length
         ? emp.entries.map((e, idx) => `
@@ -2997,7 +3009,6 @@
       localStorage.setItem(k, JSON.stringify(currentUser));
     });
 
-    // Domyślnie moduły Planisty/Administratora są ZABLOKOWANE aż do wpisania hasła
     isPlannerAuth = false;
     if (plannerIdleTimer) {
       clearTimeout(plannerIdleTimer);
@@ -3724,7 +3735,6 @@
     ) === "1";
     applyDarkMode(savedDarkMode);
 
-    // Śledzenie aktywności w celu automatycznej blokady modułów Planisty po 5 min bezczynności
     ["mousemove", "mousedown", "keydown", "scroll", "touchstart"].forEach(evtName => {
       document.addEventListener(evtName, () => {
         if (isPlannerAuth) resetPlannerIdleTimer();
@@ -3818,6 +3828,21 @@
     });
     document.getElementById("execEmployeeSelect").addEventListener("change", () => {
       renderExecutionEmployeePreview();
+    });
+    document.getElementById("generateHoursPreviewBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      renderPlannerExecutionSection();
+      const empSelect = document.getElementById("execEmployeeSelect");
+      const chosenKey = (empSelect && empSelect.value) ? empSelect.value : "__ALL__";
+      const selectedMonth = getPlannerExecutionMonth();
+      const box = document.getElementById("execValidationResultBox");
+      if (box) {
+        const viewLabel = chosenKey === "__ALL__"
+          ? "Wszyscy pracownicy"
+          : (empSelect.options[empSelect.selectedIndex] ? empSelect.options[empSelect.selectedIndex].text : "wybrany pracownik");
+        box.className = "status ok";
+        box.textContent = `Wygenerowano podgląd godzin dla: ${selectedMonth} (${viewLabel}).`;
+      }
     });
     document.getElementById("verifyExecutionRulesBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;

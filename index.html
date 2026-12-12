@@ -82,7 +82,6 @@
     .user-name-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .user-role-sub { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
 
-    /* Suwak trybu ciemnego */
     .theme-switch-wrap {
       display: inline-flex; align-items: center; gap: 7px;
       background: var(--soft-bg); border: 1px solid var(--border);
@@ -114,6 +113,29 @@
       background: var(--soft-bg); color: var(--text); font-weight: 700; cursor: pointer;
     }
     .auth-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .driver-perm-box {
+      margin-top: 12px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--soft-bg);
+    }
+    .driver-perm-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .driver-perm-label input[type="checkbox"] {
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
     .home-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
     @media (max-width: 900px) { .home-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 600px) { .home-grid { grid-template-columns: 1fr; } }
@@ -180,7 +202,6 @@
     .shift-chip.day.selected { background: var(--day-bg); border-color: var(--day-border); color: var(--day-text); }
     .shift-chip.night.selected { background: var(--night-bg); border-color: var(--night-border); color: var(--night-text); }
 
-    /* Kalendarz miesiąca w kaflu Potwierdzenie i godziny */
     .calendar-weekdays {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
       margin-top: 10px; text-align: center; font-size: 0.78rem; font-weight: 800; color: var(--muted);
@@ -403,6 +424,16 @@
           System przydziela pierwszy wolny numer porządkowy, używany też na grafiku.
         </div>
       </div>
+
+      <div id="regDriverPermBox" class="driver-perm-box" style="display:none;">
+        <label class="driver-perm-label" for="regDriverPermCheck">
+          <input type="checkbox" id="regDriverPermCheck" />
+          <span>
+            Potwierdzam, że posiadam uprawnienia kierowcy pojazdu uprzywilejowanego oraz egzamin z biegłości językowej uprawniające do poruszania się po Polu Ruchu Naziemnego. *
+          </span>
+        </label>
+      </div>
+
       <button type="button" class="btn btn-accent" id="doRegisterBtn">Utwórz konto i wejdź</button>
     </div>
 
@@ -446,7 +477,7 @@
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-planner" style="display:none;">
         <div class="tile-title"><span>5. Funkcje Planisty</span><span class="badge badge-k">Planista</span></div>
-        <div class="tile-desc">Tabela zbiorcza miesiąca, generowanie draftu grafiku (S, P, Lekarze) i zaproszenia.</div>
+        <div class="tile-desc">Tabela zbiorcza miesiąca, generowanie draftu grafiku (S, P, Lekarze) i zmiana hasła.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-perms" style="display:none;">
@@ -456,7 +487,7 @@
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-staff" style="display:none;">
         <div class="tile-title"><span>7. Dodaj/usuń pracownika</span><span class="badge badge-k">Planista</span></div>
-        <div class="tile-desc">Dodawanie z hasłem startowym i trwałe usuwanie pracowników.</div>
+        <div class="tile-desc">Dodawanie z hasłem startowym, zaproszenia e-mail oraz trwałe usuwanie pracowników.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-requests" style="display:none;">
@@ -666,15 +697,6 @@
         </div>
 
         <div class="box no-print">
-          <h4 style="margin:0 0 8px;">Wyślij link aktywacyjny do nowego pracownika</h4>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:520px;">
-            <input type="email" id="inviteEmailInput" placeholder="jan.nowak@domena.pl" style="flex:1;" />
-            <button type="button" class="btn btn-outline" id="sendInviteBtn">Wygeneruj / wyślij link</button>
-          </div>
-          <div id="inviteGeneratedLink" style="margin-top:8px; font-size:0.84rem; color:var(--primary-dark); word-break:break-all;"></div>
-        </div>
-
-        <div class="box no-print">
           <h4 style="margin:0 0 8px;">Zmień hasło planisty</h4>
           <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:420px;">
             <input type="password" id="newPlannerPassInput" placeholder="Nowe hasło planisty" style="flex:1;" />
@@ -745,6 +767,18 @@
             </div>
           </div>
           <div id="staffMsg" class="status"></div>
+        </div>
+
+        <div class="box no-print">
+          <h4 style="margin:0 0 8px;">Wyślij link aktywacyjny do nowego pracownika</h4>
+          <p style="margin:0 0 10px; font-size:0.82rem; color:var(--muted);">
+            Zaproszenie otworzy Twój lokalny program pocztowy z adresem Planisty / Administratora.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; max-width:540px;">
+            <input type="email" id="inviteEmailInput" placeholder="nowy.pracownik@domena.pl" style="flex:1;" />
+            <button type="button" class="btn btn-primary" id="sendInviteBtn">Wyślij link aktywacyjny (e-mail)</button>
+          </div>
+          <div id="inviteGeneratedLink" style="margin-top:8px; font-size:0.84rem; color:var(--primary-dark); word-break:break-all;"></div>
         </div>
 
         <div class="table-wrap">
@@ -856,6 +890,13 @@
 
   function isAdminEmail(email) {
     return String(email || "").trim().toLowerCase() === ADMIN_EMAIL;
+  }
+
+  function getSenderEmail() {
+    if (currentUser && currentUser.email && isAdminEmail(currentUser.email)) {
+      return String(currentUser.email).trim().toLowerCase();
+    }
+    return ADMIN_EMAIL;
   }
 
   function sanitizeFunction(val) {
@@ -1125,7 +1166,6 @@
         : "Tryb 12h: wybierz 1 stanowisko (Ratownik P / Kierowca P / Ratownik S / Kierowca S):";
     }
 
-    // Usuń zaznaczenia niedozwolone dla danej funkcji
     Array.from(selectedRoleChips).forEach(r => {
       if (!allowedRoles.includes(r)) selectedRoleChips.delete(r);
     });
@@ -1420,6 +1460,15 @@
     ensureUniqueNumbersAndSync();
     const draftEmail = String(document.getElementById("regEmail").value || "").trim().toLowerCase();
     document.getElementById("regNr").value = getFirstFreeNumber(draftEmail);
+  }
+
+  function updateRegisterDriverPermVisibility() {
+    const funcVal = sanitizeFunction(document.getElementById("regFunction").value);
+    const box = document.getElementById("regDriverPermBox");
+    const chk = document.getElementById("regDriverPermCheck");
+    const isDriverRole = funcVal === "rat/piel/kier";
+    if (box) box.style.display = isDriverRole ? "block" : "none";
+    if (!isDriverRole && chk) chk.checked = false;
   }
 
   async function postApi(payload) {
@@ -1807,7 +1856,7 @@
     }
 
     const firstDow = new Date(yVal, mIdx, 1).getDay();
-    const leadingEmpty = (firstDow + 6) % 7; // Poniedziałek = 0
+    const leadingEmpty = (firstDow + 6) % 7;
 
     let html = "";
     for (let i = 0; i < leadingEmpty; i++) {
@@ -2194,7 +2243,9 @@
     initHoursMonthDropdown();
     initRosterSelectors();
     refreshNextRegNr();
+    updateRegisterDriverPermVisibility();
 
+    document.getElementById("regFunction").addEventListener("change", updateRegisterDriverPermVisibility);
     document.getElementById("prevHoursMonthBtn").addEventListener("click", () => stepHoursMonth(-1));
     document.getElementById("nextHoursMonthBtn").addEventListener("click", () => stepHoursMonth(1));
     document.getElementById("confShiftSystem").addEventListener("change", () => {
@@ -2343,6 +2394,7 @@
 
     document.getElementById("tabRegisterBtn").addEventListener("click", () => {
       refreshNextRegNr();
+      updateRegisterDriverPermVisibility();
       document.getElementById("tabRegisterBtn").classList.add("active");
       document.getElementById("tabLoginBtn").classList.remove("active");
       document.getElementById("registerBox").style.display = "block";
@@ -2356,6 +2408,7 @@
       const email = document.getElementById("regEmail").value.trim().toLowerCase();
       const pass = document.getElementById("regPass").value.trim();
       const funkcja = sanitizeFunction(document.getElementById("regFunction").value);
+      const driverPermChecked = Boolean(document.getElementById("regDriverPermCheck").checked);
       const st = document.getElementById("authStatus");
 
       if (!imie || !nazwisko || !email || pass.length < 4) {
@@ -2364,12 +2417,28 @@
         return;
       }
 
+      if (funkcja === "rat/piel/kier" && !driverPermChecked) {
+        st.className = "status err";
+        st.textContent = "Aby założyć konto dla funkcji rat/piel/kier, zaznacz potwierdzenie posiadania uprawnień kierowcy oraz egzaminu z biegłości językowej uprawniające do poruszania się po Polu Ruchu Naziemnego.";
+        return;
+      }
+
       const nr = usersStore[email] && Number.isInteger(Number(usersStore[email].nr)) && Number(usersStore[email].nr) >= 1
         ? Number(usersStore[email].nr)
         : getFirstFreeNumber(email);
       const existingPhone = usersStore[email] ? sanitizePhone(usersStore[email].phone) : "";
 
-      const userObj = { nr, imie, nazwisko, email, pass, funkcja, phone: existingPhone, mustChangePass: false };
+      const userObj = {
+        nr,
+        imie,
+        nazwisko,
+        email,
+        pass,
+        funkcja,
+        phone: existingPhone,
+        driverAreaConfirmed: funkcja === "rat/piel/kier" ? true : false,
+        mustChangePass: false
+      };
       clearDeletedMark(userObj);
       usersStore[email] = userObj;
       ensureUniqueNumbersAndSync();
@@ -2686,7 +2755,6 @@
         return;
       }
 
-      // Sprawdzenie duplikatów / kolizji czasowych w tym samym dniu i miesiącu
       const dayExisting = getUserMonthConfirmations(miesiac).filter(c => Number(c.dzien) === Number(selectedCalendarDay));
       const hasAny24h = dayExisting.some(c => c.systemGodzin === "24" || Number(c.godzinLiczba) === 24);
       const hasDay12h = dayExisting.some(c => c.godziny === "7:00-19:00");
@@ -2710,7 +2778,6 @@
 
       const newEntries = [];
       if (sysMode === "24" && chosenRoles.length === 2) {
-        // 24h podzielone na 2 stanowiska po 12h każde
         chosenRoles.forEach((roleName, idx) => {
           const partRange = idx === 0 ? "7:00-19:00 (24h cz. 1)" : "19:00-7:00 (24h cz. 2)";
           newEntries.push({
@@ -2815,11 +2882,35 @@
 
     document.getElementById("sendInviteBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
-      const mail = document.getElementById("inviteEmailInput").value.trim();
-      if (!mail) return;
+      const mail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
+      const msg = document.getElementById("staffMsg");
+      const linkBox = document.getElementById("inviteGeneratedLink");
+      if (!mail || !mail.includes("@")) {
+        if (msg) {
+          msg.className = "status err";
+          msg.textContent = "Podaj poprawny adres e-mail nowego pracownika.";
+        }
+        return;
+      }
+
+      const senderMail = getSenderEmail();
       const link = `${window.location.href.split("?")[0]}?inviteEmail=${encodeURIComponent(mail)}`;
-      document.getElementById("inviteGeneratedLink").textContent = `Link aktywacyjny: ${link}`;
-      await postApi({ type: "invite", pin: PLANNER_PIN, email: mail, inviteLink: link });
+      linkBox.textContent = `Link aktywacyjny: ${link} (nadawca: ${senderMail})`;
+
+      const subject = "Zaproszenie i link aktywacyjny — Dyżury i Grafik MPL Balice";
+      const body =
+        `Dzień dobry,\n\n` +
+        `Zaproszenie wysłane przez Planistę / Administratora (${senderMail}).\n` +
+        `Aby utworzyć konto i zgłaszać dyspozycje dyżurowe, otwórz poniższy link aktywacyjny:\n` +
+        `${link}\n\n` +
+        `Pozdrawiam,\nHenryk Wiertek — Planista / Administrator (${senderMail})`;
+
+      await postApi({ type: "invite", pin: PLANNER_PIN, senderEmail: senderMail, email: mail, inviteLink: link });
+
+      window.location.href =
+        `mailto:${encodeURIComponent(mail)}` +
+        `?subject=${encodeURIComponent(subject)}` +
+        `&body=${encodeURIComponent(body)}`;
     });
 
     document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {

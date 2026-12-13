@@ -4303,7 +4303,7 @@
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
-    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Preferencja zespołu</th><th>Liczba dyż.</th><th>Prośba o odblokowanie</th>`;
+    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Preferencja zespołu</th><th>Liczba dyż.</th><th>Zablokowane / Odblokuj</th>`;
     for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
     html += `</tr></thead><tbody>`;
 

@@ -160,7 +160,9 @@
     .panel.active { display: block; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
-    @media (max-width: 780px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 980px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 780px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
     label.field-label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; }
     input, select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
@@ -751,7 +753,7 @@
           <div class="counter-badge">Zaznaczono zmian: <span id="selectedCounter">0</span></div>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-4">
           <div>
             <label class="field-label" for="firstName">Imię</label>
             <input type="text" id="firstName" placeholder="np. Jan" readonly />
@@ -763,6 +765,14 @@
           <div>
             <label class="field-label" for="dutyCount">Liczba dyżurów w miesiącu które mogę zabezpieczyć *</label>
             <input type="number" id="dutyCount" min="0" max="62" required placeholder="np. 8" />
+          </div>
+          <div>
+            <label class="field-label" for="teamPreference">Preferencja zespołu *</label>
+            <select id="teamPreference">
+              <option value="BOTH">Mogę dyżurować na obu zespołach</option>
+              <option value="S">Preferuję dyżury na zespole S</option>
+              <option value="P">Preferuję dyżury na zespole P</option>
+            </select>
           </div>
         </div>
 
@@ -1264,6 +1274,24 @@
   };
   const DEFAULT_HOLIDAY_RATE_INCREASE = 15;
 
+  const TEAM_PREFERENCE_LABELS = {
+    "BOTH": "Mogę dyżurować na obu zespołach",
+    "S": "Preferuję dyżury na zespole S",
+    "P": "Preferuję dyżury na zespole P"
+  };
+
+  function normalizeTeamPreference(val) {
+    const clean = String(val || "").trim().toUpperCase();
+    if (clean === "S" || clean.includes("ZESPOLE S")) return "S";
+    if (clean === "P" || clean.includes("ZESPOLE P")) return "P";
+    return "BOTH";
+  }
+
+  function getTeamPreferenceLabel(val) {
+    const code = normalizeTeamPreference(val);
+    return TEAM_PREFERENCE_LABELS[code] || TEAM_PREFERENCE_LABELS.BOTH;
+  }
+
   function safeJsonParse(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -1534,7 +1562,8 @@
     []
   ).map(d => ({
     ...d,
-    funkcja: sanitizeFunction(d.funkcja)
+    funkcja: sanitizeFunction(d.funkcja),
+    preferencjaZespolu: normalizeTeamPreference(d.preferencjaZespolu)
   }));
 
   let submittedLocks = loadWithChainFallback(
@@ -2790,7 +2819,7 @@
     return (
       "<strong>Legenda numerów porządkowych:</strong> " +
       people.map(p => `<strong>#${escapeHtml(p.nr)}</strong> ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)} (${escapeHtml(sanitizeFunction(p.funkcja))})`).join(" • ") +
-      "<br><span style='font-size:0.78rem;color:var(--muted);'>Grafik uwzględnia wyłącznie zgłoszone dyspozycje na konkretny dzień i zmianę oraz zadeklarowaną przez pracownika liczbę dyżurów w miesiącu. Puste pole oznacza brak dyspozycji w danym dniu.</span>"
+      "<br><span style='font-size:0.78rem;color:var(--muted);'>Grafik uwzględnia wyłącznie zgłoszone dyspozycje na konkretny dzień i zmianę, preferencje zespołu (S / P / Oba zespoły) z uzupełnieniem do 100% obsady oraz zadeklarowaną liczbę dyżurów w miesiącu (nie więcej niż deklaracja pracownika).</span>"
     );
   }
 
@@ -2815,18 +2844,22 @@
          String(x.nazwisko).trim().toLowerCase() === String(p.nazwisko).trim().toLowerCase())
       );
 
-      let maxAllowed = 999;
+      let maxAllowed = 0;
       if (decl && decl.liczbaDyzurow !== undefined && decl.liczbaDyzurow !== "" && decl.liczbaDyzurow !== null) {
         const parsedLimit = parseInt(decl.liczbaDyzurow, 10);
         if (Number.isFinite(parsedLimit) && parsedLimit >= 0) {
           maxAllowed = parsedLimit;
         }
       }
+      const minTarget = Math.max(0, maxAllowed - 4);
+      const teamPref = decl ? normalizeTeamPreference(decl.preferencjaZespolu) : "BOTH";
 
       personStateMap.set(pKey, {
         person: p,
         decl: decl || null,
         maxAllowed,
+        minTarget,
+        teamPref,
         assignedCount: 0,
         assignedDayShifts: new Set()
       });
@@ -2841,14 +2874,30 @@
       return true;
     };
 
-    const pickAvailablePerson = (poolStates, dayNum, shiftCode) => {
-      const eligible = poolStates.filter(st => isPersonAvailable(st, dayNum, shiftCode));
+    const pickAvailablePersonForTeam = (poolStates, dayNum, shiftCode, teamCode, allowFallbackOtherPref) => {
+      const eligible = poolStates.filter(st => {
+        if (!isPersonAvailable(st, dayNum, shiftCode)) return false;
+        if (allowFallbackOtherPref) return true;
+        return st.teamPref === teamCode || st.teamPref === "BOTH";
+      });
       if (!eligible.length) return null;
 
       eligible.sort((a, b) => {
+        // 1. Najpierw osoby poniżej minimalnego progu (deklaracja - 4)
+        const aBelowMin = a.assignedCount < a.minTarget ? 0 : 1;
+        const bBelowMin = b.assignedCount < b.minTarget ? 0 : 1;
+        if (aBelowMin !== bBelowMin) return aBelowMin - bBelowMin;
+
+        // 2. Dopasowanie preferencji zespołu (exact match > BOTH > inna preferencja)
+        const prefScoreA = a.teamPref === teamCode ? 0 : (a.teamPref === "BOTH" ? 1 : 2);
+        const prefScoreB = b.teamPref === teamCode ? 0 : (b.teamPref === "BOTH" ? 1 : 2);
+        if (prefScoreA !== prefScoreB) return prefScoreA - prefScoreB;
+
+        // 3. Równomierne obłożenie względem zadeklarowanej liczby dyżurów
         const ratioA = a.assignedCount / Math.max(1, a.maxAllowed);
         const ratioB = b.assignedCount / Math.max(1, b.maxAllowed);
-        if (ratioA !== ratioB) return ratioA - ratioB;
+        if (Math.abs(ratioA - ratioB) > 0.0001) return ratioA - ratioB;
+
         if (a.assignedCount !== b.assignedCount) return a.assignedCount - b.assignedCount;
         return Number(a.person.nr) - Number(b.person.nr);
       });
@@ -2863,30 +2912,63 @@
     const rescuerStates = allStates.filter(s => ["rat/piel", "rat/piel/kier"].includes(sanitizeFunction(s.person.funkcja)));
     const driverStates = allStates.filter(s => sanitizeFunction(s.person.funkcja) === "rat/piel/kier");
 
-    const spRows = [];
-    const teams = ["Zespół S", "Zespół P"];
+    const teams = [
+      { label: "Zespół S", code: "S" },
+      { label: "Zespół P", code: "P" }
+    ];
     const positions = ["Ratownik", "Kierowca"];
     const shifts = [
       { label: "Dzień (7:00–19:00)", code: "D" },
       { label: "Noc (19:00–7:00)", code: "N" }
     ];
 
-    teams.forEach(team => {
+    // Macierz przydziałów: cellsMatrix[teamCode][position][shiftCode][dayIdx] = [p1, p2]
+    const cellsMatrix = {
+      S: { Ratownik: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) }, Kierowca: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) } },
+      P: { Ratownik: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) }, Kierowca: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) } }
+    };
+
+    // Przebieg 1 (preferencje zgodne lub brak preferencji) i Przebieg 2 (uzupełnienie brakującej obsady do 100% niezależnie od preferencji zespołu)
+    [false, true].forEach(allowFallback => {
+      for (let d = 1; d <= days; d++) {
+        const dayIdx = d - 1;
+        shifts.forEach(sh => {
+          positions.forEach(position => {
+            const pool = position === "Kierowca" ? driverStates : rescuerStates;
+            // Naprzemienna kolejność zespołów w kolejnych dniach, aby sprawiedliwie dzielić osoby "BOTH"
+            const orderedTeams = (d % 2 === 1) ? [teams[0], teams[1]] : [teams[1], teams[0]];
+
+            // Pierwsze miejsce w każdym zespole
+            orderedTeams.forEach(tm => {
+              const slotArr = cellsMatrix[tm.code][position][sh.code][dayIdx];
+              if (slotArr.length < 1) {
+                const picked = pickAvailablePersonForTeam(pool, d, sh.code, tm.code, allowFallback);
+                if (picked) slotArr.push(picked);
+              }
+            });
+
+            // Drugie miejsce w każdym zespole (jeśli są dalsze dyspozycje)
+            orderedTeams.forEach(tm => {
+              const slotArr = cellsMatrix[tm.code][position][sh.code][dayIdx];
+              if (slotArr.length === 1) {
+                const picked = pickAvailablePersonForTeam(pool, d, sh.code, tm.code, allowFallback);
+                if (picked) slotArr.push(picked);
+              }
+            });
+          });
+        });
+      }
+    });
+
+    const spRows = [];
+    teams.forEach(tm => {
       positions.forEach(position => {
         shifts.forEach(sh => {
-          const pool = position === "Kierowca" ? driverStates : rescuerStates;
-          const cells = [];
-          for (let d = 1; d <= days; d++) {
-            const p1 = pickAvailablePerson(pool, d, sh.code);
-            if (!p1) {
-              cells.push("");
-            } else {
-              const p2 = pickAvailablePerson(pool, d, sh.code);
-              cells.push(p2 ? `${p1.nr}, ${p2.nr}` : `${p1.nr}`);
-            }
-          }
+          const cells = cellsMatrix[tm.code][position][sh.code].map(list =>
+            list.map(p => p.nr).join(", ")
+          );
           spRows.push({
-            team,
+            team: tm.label,
             position,
             shift: sh.label,
             cells
@@ -3024,12 +3106,16 @@
           const resolvedEmail = email || (matchedUser ? matchedUser.email : "");
           const ident = (resolvedEmail || `${imie}_${nazwisko}`).toLowerCase();
           const mapKey = `${m}__${ident}`;
+          const prevLocal = mergedMap.get(mapKey);
 
           let parsedDetails = d.dniSzczegoly;
           if (typeof parsedDetails === "string") {
             try { parsedDetails = JSON.parse(parsedDetails); } catch (_) { parsedDetails = {}; }
           }
           if (!parsedDetails || typeof parsedDetails !== "object") parsedDetails = {};
+
+          const rawPref = d.preferencjaZespolu || d.teamPreference || (prevLocal && prevLocal.preferencjaZespolu) || "BOTH";
+          const prefCode = normalizeTeamPreference(rawPref);
 
           const normalizedDecl = {
             dataWyslania: String(d.dataWyslania || ""),
@@ -3040,6 +3126,8 @@
             funkcja: sanitizeFunction(d.funkcja || (matchedUser ? matchedUser.funkcja : "rat/piel")),
             email: resolvedEmail,
             liczbaDyzurow: Number(d.liczbaDyzurow) || 0,
+            preferencjaZespolu: prefCode,
+            preferencjaZespoluOpis: getTeamPreferenceLabel(prefCode),
             wybraneZmiany: String(d.wybraneZmiany || ""),
             dniSzczegoly: parsedDetails
           };
@@ -3247,6 +3335,7 @@
     if (undoTimer) { clearInterval(undoTimer); undoTimer = null; }
     const submitBtn = document.getElementById("submitBtn");
     const undoBtn = document.getElementById("undoSubmitBtn");
+    const teamPrefEl = document.getElementById("teamPreference");
     const key = getLockKey();
     const rec = key ? submittedLocks[key] : null;
 
@@ -3256,6 +3345,7 @@
       submitBtn.classList.add("btn-sent");
       submitBtn.textContent = "✓ Propozycja wysłana (zablokowano)";
       document.getElementById("dutyCount").disabled = true;
+      if (teamPrefEl) teamPrefEl.disabled = true;
       document.getElementById("daysContainer").classList.add("days-locked");
 
       const tick = () => {
@@ -3277,6 +3367,7 @@
       submitBtn.textContent = "Wyślij propozycję dyżurów";
       undoBtn.style.display = "none";
       document.getElementById("dutyCount").disabled = false;
+      if (teamPrefEl) teamPrefEl.disabled = false;
       document.getElementById("daysContainer").classList.remove("days-locked");
     }
   }
@@ -3790,7 +3881,7 @@
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
-    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Liczba dyż.</th><th>Prośba o odblokowanie</th>`;
+    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Preferencja zespołu</th><th>Liczba dyż.</th><th>Prośba o odblokowanie</th>`;
     for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
     html += `</tr></thead><tbody>`;
 
@@ -3803,6 +3894,11 @@
       );
       const det = decl ? (decl.dniSzczegoly || {}) : {};
       const role = sanitizeFunction((decl && decl.funkcja) || u.funkcja);
+      const prefShort = decl
+        ? (normalizeTeamPreference(decl.preferencjaZespolu) === "S"
+            ? "Zespół S"
+            : (normalizeTeamPreference(decl.preferencjaZespolu) === "P" ? "Zespół P" : "Oba zespoły"))
+        : "—";
       const limitVal = decl && decl.liczbaDyzurow !== undefined ? decl.liczbaDyzurow : "—";
       const personKey = makeMonthPersonKey(mStr, u);
       const encKey = encodeURIComponent(personKey);
@@ -3815,7 +3911,7 @@
       else if (isLocked) actionCell = `<button type="button" class="btn btn-outline btn-sm" onclick="requestUnlockProposal('${encKey}', '${escapeHtml(fullName.replace(/'/g, "\\'"))}', '${escapeHtml(mStr)}')">Poproś o odblokowanie</button>`;
       else actionCell = `<span class="badge badge-k">Edycja otwarta</span>`;
 
-      html += `<tr><td class="center"><strong>${escapeHtml(u.nr)}</strong></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(role)}</td><td class="center">${escapeHtml(limitVal)}</td><td>${actionCell}</td>`;
+      html += `<tr><td class="center"><strong>${escapeHtml(u.nr)}</strong></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(role)}</td><td class="center">${escapeHtml(prefShort)}</td><td class="center">${escapeHtml(limitVal)}</td><td>${actionCell}</td>`;
       for (let d = 1; d <= days; d++) {
         const shiftsArr = det[String(d)] || [];
         html += `<td class="center">${escapeHtml(shiftsArr.length ? shiftsArr.join("") : "-")}</td>`;
@@ -4359,6 +4455,8 @@
 
       const miesiac = `${MONTHS[formMonth.value]} ${formYear.value}`;
       const liczbaDyzurow = parseInt(document.getElementById("dutyCount").value, 10) || 0;
+      const preferencjaZespolu = normalizeTeamPreference(document.getElementById("teamPreference").value);
+      const preferencjaZespoluOpis = getTeamPreferenceLabel(preferencjaZespolu);
       const selected = [];
       const details = {};
       document.querySelectorAll(".shift-chip.selected").forEach(ch => {
@@ -4377,6 +4475,8 @@
         imie: currentUser.imie,
         nazwisko: currentUser.nazwisko,
         liczbaDyzurow,
+        preferencjaZespolu,
+        preferencjaZespoluOpis,
         funkcja: sanitizeFunction(currentUser.funkcja),
         email: currentUser.email,
         wybraneZmiany: selected.join("; "),
@@ -4427,7 +4527,8 @@
         return;
       }
       const last = list[list.length - 1];
-      box.innerHTML = `<strong>#${escapeHtml(last.nr || (currentUser && currentUser.nr) || "—")} ${escapeHtml(last.nazwisko)} ${escapeHtml(last.imie)}</strong> (${escapeHtml(sanitizeFunction(last.funkcja))}) — ${escapeHtml(last.miesiac)} | Liczba dyżurów: <strong>${escapeHtml(last.liczbaDyzurow)}</strong><br>Zmiany: ${escapeHtml(last.wybraneZmiany || "brak")}`;
+      const prefText = getTeamPreferenceLabel(last.preferencjaZespolu);
+      box.innerHTML = `<strong>#${escapeHtml(last.nr || (currentUser && currentUser.nr) || "—")} ${escapeHtml(last.nazwisko)} ${escapeHtml(last.imie)}</strong> (${escapeHtml(sanitizeFunction(last.funkcja))}) — ${escapeHtml(last.miesiac)} | Liczba dyżurów: <strong>${escapeHtml(last.liczbaDyzurow)}</strong> | Preferencja: <strong>${escapeHtml(prefText)}</strong><br>Zmiany: ${escapeHtml(last.wybraneZmiany || "brak")}`;
     });
 
     document.getElementById("indExportCsvBtn").addEventListener("click", () => {
@@ -4438,11 +4539,12 @@
         return;
       }
       const last = list[list.length - 1];
+      const prefText = getTeamPreferenceLabel(last.preferencjaZespolu);
       const sep = ";";
       const q = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
       let csv = "\uFEFF";
-      csv += ["Nr", "Imię", "Nazwisko", "Funkcja", "Miesiąc", "Liczba dyżurów", "Wybrane zmiany"].map(q).join(sep) + "\n";
-      csv += [last.nr || (currentUser && currentUser.nr) || "", last.imie, last.nazwisko, last.funkcja, last.miesiac, last.liczbaDyzurow, last.wybraneZmiany || ""].map(q).join(sep) + "\n";
+      csv += ["Nr", "Imię", "Nazwisko", "Funkcja", "Miesiąc", "Liczba dyżurów", "Preferencja zespołu", "Wybrane zmiany"].map(q).join(sep) + "\n";
+      csv += [last.nr || (currentUser && currentUser.nr) || "", last.imie, last.nazwisko, last.funkcja, last.miesiac, last.liczbaDyzurow, prefText, last.wybraneZmiany || ""].map(q).join(sep) + "\n";
 
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -4713,7 +4815,7 @@
       renderPlannerDrafts();
       initRosterSelectors(mStr);
       renderPublicRosterTab();
-      setStatusMessage("plan", "ok", `Wygenerowano draft Zespół S / Zespół P na ${mStr} (z uwzględnieniem zadeklarowanej liczby dyżurów).`);
+      setStatusMessage("plan", "ok", `Wygenerowano draft Zespół S / Zespół P na ${mStr} (z uwzględnieniem preferencji zespołu S/P, uzupełnienia brakującej obsady oraz zadeklarowanej liczby dyżurów).`);
     });
 
     document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
@@ -4785,21 +4887,33 @@
         ? Number(usersStore[email].nr)
         : getFirstFreeNumber(email);
       const existingPhone = usersStore[email] ? sanitizePhone(usersStore[email].phone) : "";
-      const newUser = { nr, imie, nazwisko, email, pass: starterPass, funkcja, phone: existingPhone, mustChangePass: true };
-      clearDeletedMark(newUser);
-      usersStore[email] = newUser;
+
+      const userObj = {
+        nr,
+        imie,
+        nazwisko,
+        email,
+        pass: starterPass,
+        funkcja,
+        phone: existingPhone,
+        mustChangePass: true
+      };
+      clearDeletedMark(userObj);
+      usersStore[email] = userObj;
       ensureUniqueNumbersAndSync();
-      await postApi({ type: "staff_add", pin: PLANNER_PIN, ...usersStore[email] });
+      await postApi({ type: "register", ...usersStore[email] });
 
       document.getElementById("staffFirst").value = "";
       document.getElementById("staffLast").value = "";
       document.getElementById("staffEmail").value = "";
       document.getElementById("staffStarterPass").value = "";
+      refreshNextRegNr();
       renderStaffTable();
       renderPermsTable();
       renderPhoneListTable();
+      renderPlannerOverview();
       msg.className = "status ok";
-      msg.textContent = `Dodano pracownika #${nr}: ${imie} ${nazwisko} (${email}) z funkcją ${funkcja}.`;
+      msg.textContent = `Dodano pracownika #${usersStore[email].nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym.`;
     });
 
     document.getElementById("clearStaffSelectionBtn").addEventListener("click", () => {
@@ -4809,16 +4923,19 @@
 
     document.getElementById("openDeleteSelectedStaffBtn").addEventListener("click", () => {
       if (!isPlannerAuth || selectedStaffKeysForDelete.size === 0) return;
-      const chosenList = Array.from(selectedStaffKeysForDelete)
+      const chosenUsers = Array.from(selectedStaffKeysForDelete)
         .map(k => usersStore[k])
-        .filter(Boolean);
+        .filter(Boolean)
+        .sort((a, b) => a.nr - b.nr);
 
+      if (!chosenUsers.length) return;
       document.getElementById("deleteStaffSelectedSummary").innerHTML =
-        "Zaznaczeni pracownicy: " +
-        chosenList.map(u => `<strong>#${escapeHtml(u.nr)} ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}</strong>`).join(", ");
-      document.getElementById("deleteStaffConfirmBox").style.display = "block";
+        "Zaznaczeni pracownicy: <strong>" +
+        chosenUsers.map(u => `#${escapeHtml(u.nr)} ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}`).join(", ") +
+        "</strong>";
       document.getElementById("deleteStaffPinStep").style.display = "none";
       document.getElementById("deleteStaffPlannerPinInput").value = "";
+      document.getElementById("deleteStaffConfirmBox").style.display = "block";
     });
 
     document.getElementById("confirmDeleteNoBtn").addEventListener("click", () => {
@@ -4828,9 +4945,10 @@
     });
 
     document.getElementById("confirmDeleteYesBtn").addEventListener("click", () => {
-      if (!isPlannerAuth) return;
       document.getElementById("deleteStaffPinStep").style.display = "block";
-      document.getElementById("deleteStaffPlannerPinInput").focus();
+      const pinInput = document.getElementById("deleteStaffPlannerPinInput");
+      pinInput.value = "";
+      pinInput.focus();
     });
 
     document.getElementById("executeDeleteWithPinBtn").addEventListener("click", async () => {
@@ -4840,25 +4958,46 @@
 
       if (!verifyPlannerPassword(enteredPin)) {
         msg.className = "status err";
-        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Usuwanie pracownika przerwane.";
+        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Usuwanie pracownika zostało przerwane.";
         return;
       }
 
-      const keysToRemove = Array.from(selectedStaffKeysForDelete);
-      let removedCount = 0;
+      const keysToDelete = Array.from(selectedStaffKeysForDelete);
+      const removedNames = [];
+      let protectedAdminSkipped = false;
 
-      for (const key of keysToRemove) {
-        const u = usersStore[key];
+      for (const k of keysToDelete) {
+        const u = usersStore[k];
         if (!u) continue;
-        if (isAdminEmail(u.email)) {
-          alert("Nie można usunąć głównego konta Administratora (Henryk Wiertek).");
+        if (isAdminEmail(u.email) || (currentUser && isSameLoggedUser(u))) {
+          protectedAdminSkipped = true;
           continue;
         }
+        removedNames.push(`#${u.nr} ${u.imie} ${u.nazwisko}`);
         markPermanentlyDeleted(u);
-        delete usersStore[key];
-        removedCount++;
+        delete usersStore[k];
+
+        const lowerEmail = String(u.email || "").trim().toLowerCase();
+        const lowerImie = String(u.imie || "").trim().toLowerCase();
+        const lowerNazwisko = String(u.nazwisko || "").trim().toLowerCase();
+
+        myDeclarations = myDeclarations.filter(d => {
+          const sameMail = lowerEmail && d.email && String(d.email).trim().toLowerCase() === lowerEmail;
+          const sameName = lowerImie && lowerNazwisko &&
+            String(d.imie || "").trim().toLowerCase() === lowerImie &&
+            String(d.nazwisko || "").trim().toLowerCase() === lowerNazwisko;
+          return !(sameMail || sameName);
+        });
+
+        Object.keys(submittedLocks).forEach(lockKey => {
+          if ((lowerEmail && lockKey.includes(lowerEmail)) ||
+              (lowerImie && lowerNazwisko && lockKey.includes(`${lowerImie}_${lowerNazwisko}`))) {
+            delete submittedLocks[lockKey];
+          }
+        });
+
         await postApi({
-          type: "staff_delete",
+          type: "delete_user",
           pin: PLANNER_PIN,
           email: u.email,
           imie: u.imie,
@@ -4872,81 +5011,66 @@
       document.getElementById("deleteStaffPlannerPinInput").value = "";
 
       ensureUniqueNumbersAndSync();
+      refreshNextRegNr();
       renderStaffTable();
       renderPermsTable();
       renderPhoneListTable();
       renderPlannerOverview();
 
-      msg.className = "status warn";
-      msg.textContent = `Usunięto ${removedCount} zaznaczonych pracowników.`;
+      if (removedNames.length > 0) {
+        msg.className = "status warn";
+        msg.textContent = `Usunięto z systemu: ${removedNames.join(", ")}. Zwolnione numery porządkowe są gotowe do przydzielenia nowym osobom.` +
+          (protectedAdminSkipped ? " (Pominięto główne konto Planisty/Administratora)." : "");
+      } else if (protectedAdminSkipped) {
+        msg.className = "status err";
+        msg.textContent = "Nie można usunąć głównego konta Planisty / Administratora.";
+      }
     });
 
-    document.getElementById("sendInviteBtn").addEventListener("click", async () => {
+    document.getElementById("sendInviteBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
-      const targetEmail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
-      const msg = document.getElementById("staffMsg");
-      if (!targetEmail) {
-        msg.className = "status err";
-        msg.textContent = "Wpisz adres e-mail nowego pracownika.";
+      const email = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
+      if (!email) {
+        alert("Wpisz adres e-mail nowego pracownika.");
         return;
       }
-
       const senderEmail = getSenderEmail();
-      const regUrl = new URL(window.location.href);
-      regUrl.searchParams.set("register", "1");
-      regUrl.searchParams.set("email", targetEmail);
-      const activationLink = regUrl.toString();
+      const baseUrl = window.location.href.split("#")[0];
+      const inviteLink = `${baseUrl}#register=${encodeURIComponent(email)}`;
+      const box = document.getElementById("inviteGeneratedLink");
+      box.innerHTML =
+        `<strong>Adres nadawcy:</strong> ${escapeHtml(senderEmail)}<br>` +
+        `<strong>Link aktywacyjny:</strong> <a href="${escapeHtml(inviteLink)}" target="_blank">${escapeHtml(inviteLink)}</a>`;
 
-      await postApi({
-        type: "send_invite",
-        pin: PLANNER_PIN,
-        senderEmail: senderEmail,
-        email: targetEmail,
-        activationLink: activationLink
-      });
-
-      const subject = encodeURIComponent("Aktywacja konta — System Dyżurów i Grafiku MPL Balice");
+      const subject = encodeURIComponent("Aktywacja konta — Grafik Zespołów Zabezpieczenia Medycznego MPL Balice");
       const body = encodeURIComponent(
-        `Cześć,\n\nZapraszam do utworzenia konta w systemie deklaracji dyżurów i grafiku MPL Balice.\n\n` +
-        `Kliknij poniższy link aktywacyjny, aby zarejestrować swoje konto (wpisz swoje imię, nazwisko, adres e-mail, własne hasło oraz wybierz swoją funkcję):\n` +
-        `${activationLink}\n\n` +
-        `Pozdrawiam,\nHenryk Wiertek (${senderEmail})`
+        `Dzień dobry,\n\n` +
+        `Zapraszam do założenia konta w systemie składania dyspozycji i grafików Zespołów Zabezpieczenia Medycznego MPL Balice.\n` +
+        `Link aktywacyjny: ${inviteLink}\n\n` +
+        `Pozdrawiam,\n` +
+        `Henryk Wiertek (${senderEmail})`
       );
-
-      document.getElementById("inviteGeneratedLink").innerHTML =
-        `Link aktywacyjny: <a href="${escapeHtml(activationLink)}">${escapeHtml(activationLink)}</a>`;
-
-      window.location.href = `mailto:${encodeURIComponent(targetEmail)}?subject=${subject}&body=${body}`;
-
-      msg.className = "status ok";
-      msg.textContent = `Otwarto klienta pocztowego dla ${targetEmail} (nadawca: ${senderEmail}) z linkiem aktywacyjnym.`;
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subject}&body=${body}`;
     });
 
-    ensureUniqueNumbersAndSync();
-    const urlParams = new URLSearchParams(window.location.search);
-    const isInviteRegister = urlParams.get("register") === "1";
-    const invitedEmailParam = (urlParams.get("email") || "").trim().toLowerCase();
+    if (window.location.hash.startsWith("#register=")) {
+      const preEmail = decodeURIComponent(window.location.hash.replace("#register=", ""));
+      document.getElementById("tabRegisterBtn").click();
+      document.getElementById("regEmail").value = preEmail;
+      refreshNextRegNr();
+    }
 
-    if (isInviteRegister) {
+    ensureUniqueNumbersAndSync();
+    updateRequestsBadge();
+    renderDays();
+    renderHoursSummary();
+    if (currentUser && !isPermanentlyDeleted(currentUser)) {
+      applySession(currentUser);
+    } else if (currentUser && isPermanentlyDeleted(currentUser)) {
       ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
         localStorage.removeItem(k);
       });
       currentUser = null;
-      document.getElementById("tabRegisterBtn").click();
-      if (invitedEmailParam) {
-        document.getElementById("regEmail").value = invitedEmailParam;
-        refreshNextRegNr();
-      }
-      const authSt = document.getElementById("authStatus");
-      authSt.className = "status ok";
-      authSt.textContent = "Wypełnij imię, nazwisko, e-mail, utwórz własne hasło i wybierz swoją funkcję, aby aktywować konto.";
-    } else if (currentUser) {
-      applySession(currentUser);
-    } else {
-      fetchRemoteUsers().then(() => {
-        refreshNextRegNr();
-        updateRegisterDriverPermVisibility();
-      });
     }
   });
 </script>

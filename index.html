@@ -565,9 +565,8 @@
 
   <div class="topbar">
     <div>
-      <h1>🚑 🛫 Witaj na stronie Zespołów Zabezpieczenia Medycznego</h1>
-                        <p class="subtitle">Międzynarodowego Portu Lotniczego Balice</p>
-    <p class="subtitle">Po zalogowoniu masz dostęp do zgłaszania dyspozycyjności, grafików, listy obecności </p>
+      <h1>🚑 Deklaracje Dyżurów i Grafik — MPL Balice</h1>
+      <p class="subtitle">Zespoły „S”, „P” (Ratownik / Kierowca) • Dzień (7:00–19:00), Noc (19:00–7:00)</p>
     </div>
     <div class="user-box">
       <div class="user-name-line">
@@ -601,7 +600,7 @@
   <div id="authScreen" class="auth-card">
     <h2 style="margin:0 0 6px;">Logowanie lub utworzenie konta</h2>
     <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">
-      Zaloguj się na swoje konto lub utwórz nowe konto.
+      Zaloguj się na swoje konto lub utwórz nowe konto przy pierwszym wejściu.
     </p>
 
     <div class="auth-tabs">
@@ -695,8 +694,8 @@
 
     <div class="home-grid no-print">
       <button type="button" class="tile-btn active" data-tab="tab-form">
-        <div class="tile-title"><span>1. Zgłaszanie dyspozycji</span><span class="badge badge-k">Zgłoszenia</span></div>
-        <div class="tile-desc">Wybierz miesiąc, rok, liczbę dyżurów oraz dni w których możesz pełnić dyżury.</div>
+        <div class="tile-title"><span>1. Dyspozycje na miesiąc</span><span class="badge badge-k">Zgłoszenia</span></div>
+        <div class="tile-desc">Wybierz miesiąc, rok, liczbę dyżurów oraz dni (7:00–19:00 i 19:00–7:00). Cofnięcie przez 30 s.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-ind">
@@ -705,13 +704,13 @@
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
-        <div class="tile-title"><span>3. Lista obecności - rozliczenie godzin</span><span class="badge badge-k">Kalendarz</span></div>
+        <div class="tile-title"><span>3. Wykonanie</span><span class="badge badge-k">Kalendarz</span></div>
         <div class="tile-desc">Wpisuj na bieżąco zrealizowany dyżur. Dni ustawowo wolne, godziny świąteczne oraz zestawienia Planisty.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
         <div class="tile-title"><span>4. Grafik</span><span class="badge badge-d">Wszyscy</span></div>
-        <div class="tile-desc">Miesięczne grafiki, druk/PDF, arkusz, kalendarz (.ics) .</div>
+        <div class="tile-desc">Osobne tabele Zespół S i Zespół P (format A4 poziomo), druk/PDF, arkusz, kalendarz (.ics) i usuwanie grafiku.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-planner" style="display:none;">
@@ -735,8 +734,8 @@
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-phone-list">
-        <div class="tile-title"><span>9. Kontakty</span><span class="badge badge-d">Kontakt</span></div>
-        <div class="tile-desc">Osoby z utworzonymi kontami, edytowalny numer telefonu, szybkie kopiowanie i WhatsApp.</div>
+        <div class="tile-title"><span>9. Lista osób z numerem telefonu</span><span class="badge badge-d">Kontakt</span></div>
+        <div class="tile-desc">Osoby z utworzonymi kontami, edytowalny tylko własny numer telefonu, szybkie kopiowanie i WhatsApp.</div>
       </button>
     </div>
 
@@ -1211,7 +1210,7 @@
         <div>
           <h3 style="margin:0;">Lista osób z numerem telefonu</h3>
           <p class="subtitle" style="margin:4px 0 0;">
-            Kontakt między pracownikami w celu zamiany lub oddania dyżuru. Każdy może samodzielnie zaktualizować swój numer telefonu.
+            Kontakt między pracownikami w celu zamiany lub oddania dyżuru. Własny numer telefonu może dodać i zaktualizować wyłącznie osoba zalogowana przy swoim nazwisku.
           </p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -1364,6 +1363,19 @@
 
   function normalizeNameKey(imie, nazwisko) {
     return `${String(imie || "").trim()}_${String(nazwisko || "").trim()}`.toLowerCase();
+  }
+
+  function isSameLoggedUser(u) {
+    if (!currentUser || !u) return false;
+    const curEmail = String(currentUser.email || "").trim().toLowerCase();
+    const rowEmail = String(u.email || "").trim().toLowerCase();
+    if (curEmail && rowEmail && curEmail === rowEmail) return true;
+    const curKey = getUserIdentityKey(currentUser);
+    const rowKey = getUserIdentityKey(u);
+    if (curKey && rowKey && curKey === rowKey) return true;
+    const curName = normalizeNameKey(currentUser.imie, currentUser.nazwisko);
+    const rowName = normalizeNameKey(u.imie, u.nazwisko);
+    return Boolean(curName && curName !== "_" && curName === rowName);
   }
 
   function getEasterSunday(year) {
@@ -3134,7 +3146,6 @@
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
     const body = document.getElementById("phoneListBody");
     if (!body) return;
-    const curKey = currentUser ? getUserIdentityKey(currentUser) : "";
 
     if (!list.length) {
       body.innerHTML = `<tr><td colspan="6" class="center">Brak kont pracowników w systemie.</td></tr>`;
@@ -3143,12 +3154,14 @@
 
     body.innerHTML = list.map((u, idx) => {
       const key = getUserIdentityKey(u);
-      const canEdit = isPlannerAuth || (curKey && curKey === key);
+      const isOwner = isSameLoggedUser(u);
       const cleanEmail = String(u.email || "").trim().toLowerCase();
       const emailCellHtml = cleanEmail
         ? `<a class="email-link" href="mailto:${encodeURIComponent(cleanEmail)}" title="Wyślij wiadomość e-mail do ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}">${escapeHtml(cleanEmail)}</a>`
         : "—";
       const phoneVal = sanitizePhone(u.phone);
+      const hasPhone = phoneVal.length > 0;
+      const saveBtnLabel = hasPhone ? "Aktualizuj numer" : "Zapisz";
       const waDigits = formatWhatsAppNumber(phoneVal);
       const safeKey = encodeURIComponent(key);
 
@@ -3159,11 +3172,11 @@
           <td>${escapeHtml(sanitizeFunction(u.funkcja))}</td>
           <td>${emailCellHtml}</td>
           <td>
-            <input type="tel" class="phone-input" data-phone-idx="${idx}" value="${escapeHtml(phoneVal)}" placeholder="np. 600 123 456" ${canEdit ? "" : "disabled"} />
+            <input type="tel" class="phone-input" data-phone-idx="${idx}" value="${escapeHtml(phoneVal)}" placeholder="${isOwner ? "np. 600 123 456" : "Brak numeru"}" ${isOwner ? "" : "disabled readonly"} />
           </td>
           <td class="center">
             <div class="contact-actions">
-              <button type="button" class="btn btn-primary btn-sm" onclick="saveUserPhone('${safeKey}', ${idx})" ${canEdit ? "" : "disabled"}>Zapisz</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveUserPhone('${safeKey}', ${idx})" ${isOwner ? "" : "disabled"}>${saveBtnLabel}</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="copyPhoneNumber(${idx}, '${escapeHtml(String(u.imie + " " + u.nazwisko).replace(/'/g, "\\'"))}')">Kopiuj</button>
               ${waDigits
                 ? `<a class="btn btn-wa btn-sm" href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
@@ -3195,11 +3208,10 @@
     const key = decodeURIComponent(encodedKey);
     const userObj = usersStore[key];
     if (!userObj) return;
-    const curKey = currentUser ? getUserIdentityKey(currentUser) : "";
     const msg = document.getElementById("phoneListMsg");
-    if (!isPlannerAuth && curKey !== key) {
+    if (!isSameLoggedUser(userObj)) {
       msg.className = "status err";
-      msg.textContent = "Możesz edytować tylko własny numer telefonu.";
+      msg.textContent = "Tylko zalogowany właściciel może dodać lub zmienić swój numer telefonu.";
       return;
     }
     const inp = document.querySelector(`input[data-phone-idx="${idx}"]`);
@@ -3208,11 +3220,16 @@
     inp.value = cleanPhone;
     userObj.phone = cleanPhone;
     usersStore[key] = userObj;
+    if (currentUser) {
+      currentUser.phone = cleanPhone;
+    }
     ensureUniqueNumbersAndSync();
     renderPhoneListTable();
     await postApi({ type: "phone_update", email: userObj.email, imie: userObj.imie, nazwisko: userObj.nazwisko, phone: cleanPhone });
     msg.className = "status ok";
-    msg.textContent = `Zapisano numer telefonu (${cleanPhone || "brak"}) dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`;
+    msg.textContent = cleanPhone
+      ? `Zapisano numer telefonu (${cleanPhone}) dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`
+      : `Usunięto numer telefonu dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`;
   };
 
   function makeMonthPersonKey(monthStr, user) {

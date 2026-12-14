@@ -3521,7 +3521,7 @@
     const st = $("unlockRequestStatus");
     if (st) { st.className = "status warn"; st.textContent = `Wysłano prośbę o odblokowanie propozycji dla: ${displayPerson} (${mPart}).`; }
     const formSt = $("formStatus");
-    if (formSt) { formSt.className = "status warn"; formSt.textContent = `Wysłano prośbę o odblokowanie dyspozycji na ${mPart}. Prośba jest widoczna w kaflu „8. Prośby o odblokowanie”.`; }
+    if (formSt) { formSt.className = "status warn"; formSt.textContent = `Wysłano prośbę o odblokowanie dyspozycji na ${mPart}.`; }
   };
 
   window.approveUnlockProposal = async function(encodedKey, personName, monthStr) {

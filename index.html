@@ -3028,7 +3028,7 @@
     return (
       "<strong>Legenda numerów porządkowych:</strong> " +
       people.map(p => `<strong>#${escapeHtml(p.nr)}</strong> ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)} (${escapeHtml(sanitizeFunction(p.funkcja))})`).join(" • ") +
-      "<br><span style='font-size:0.78rem;color:var(--muted);'>Grafik uwzględnia wyłącznie zgłoszone dyspozycje na konkretny dzień i zmianę, preferencje zespołu (S / P / Oba zespoły) z uzupełnieniem do 100% obsady oraz zadeklarowaną liczbę dyżurów w miesiącu (nie więcej niż deklaracja pracownika).</span>"
+      "<br><span style='font-size:0.78rem;color:var(--muted);'>Każde stanowisko (Ratownik S, Kierowca S, Ratownik P, Kierowca P) ma przypisaną 1 osobę na zmianę. Kierowcami mogą być wyłącznie pracownicy rat/piel/kier. Algorytm uwzględnia preferencje zespołu, limit zadeklarowanych dyżurów, maks. ciąg 48h oraz łączenie/dzielenie funkcji w blokach 24h–48h.</span>"
     );
   }
 
@@ -3043,6 +3043,7 @@
     }
 
     const monthDecls = myDeclarations.filter(d => d.miesiac === mStr);
+    const totalSlots = days * 2; // 0 = Dzień 1 D, 1 = Dzień 1 N, 2 = Dzień 2 D, ...
 
     const personStateMap = new Map();
     people.forEach(p => {
@@ -3060,113 +3061,181 @@
           maxAllowed = parsedLimit;
         }
       }
-      const minTarget = Math.max(0, maxAllowed - 4);
+
+      const func = sanitizeFunction(p.funkcja);
+      const canDrive = func === "rat/piel/kier";
+      const canRescue = func === "rat/piel" || func === "rat/piel/kier";
       const teamPref = decl ? normalizeTeamPreference(decl.preferencjaZespolu) : "BOTH";
+
+      // Mapa przydzielonych slotów czasowych: slotIdx -> { team: 'S'|'P', position: 'Ratownik'|'Kierowca' }
+      const assignedSlots = new Map();
 
       personStateMap.set(pKey, {
         person: p,
         decl: decl || null,
+        func,
+        canDrive,
+        canRescue,
         maxAllowed,
-        minTarget,
         teamPref,
-        assignedCount: 0,
-        assignedDayShifts: new Set()
+        assignedSlots,
+        assignedTeamCounts: { S: 0, P: 0 },
+        assignedPositionCounts: { Ratownik: 0, Kierowca: 0 }
       });
     });
 
-    const isPersonAvailable = (state, dayNum, shiftCode) => {
+    const getConsecutiveStreakIfAssigned = (state, slotIdx) => {
+      let left = 0;
+      for (let s = slotIdx - 1; s >= 0; s--) {
+        if (state.assignedSlots.has(s)) left++;
+        else break;
+      }
+      let right = 0;
+      for (let s = slotIdx + 1; s < totalSlots; s++) {
+        if (state.assignedSlots.has(s)) right++;
+        else break;
+      }
+      return left + 1 + right;
+    };
+
+    const isPersonEligibleForSlot = (state, dayNum, shiftCode, slotIdx, teamCode, position, allowFallbackOtherPref) => {
       if (!state || !state.decl || !state.decl.dniSzczegoly) return false;
+      if (position === "Kierowca" && !state.canDrive) return false;
+      if (position === "Ratownik" && !state.canRescue) return false;
+
       const dayShifts = state.decl.dniSzczegoly[String(dayNum)] || [];
       if (!Array.isArray(dayShifts) || !dayShifts.includes(shiftCode)) return false;
-      if (state.assignedCount >= state.maxAllowed) return false;
-      if (state.assignedDayShifts.has(`${dayNum}_${shiftCode}`)) return false;
+
+      if (state.assignedSlots.size >= state.maxAllowed) return false;
+      if (state.assignedSlots.has(slotIdx)) return false;
+
+      // Maksymalny nieprzerwany ciąg dyżurowy = 48 godzin (4 kolejne zmiany 12h)
+      if (getConsecutiveStreakIfAssigned(state, slotIdx) > 4) return false;
+
+      if (!allowFallbackOtherPref) {
+        if (state.teamPref !== teamCode && state.teamPref !== "BOTH") return false;
+      }
+
       return true;
     };
 
-    const pickAvailablePersonForTeam = (poolStates, dayNum, shiftCode, teamCode, allowFallbackOtherPref) => {
-      const eligible = poolStates.filter(st => {
-        if (!isPersonAvailable(st, dayNum, shiftCode)) return false;
-        if (allowFallbackOtherPref) return true;
-        return st.teamPref === teamCode || st.teamPref === "BOTH";
-      });
-      if (!eligible.length) return null;
+    const scoreCandidate = (state, slotIdx, teamCode, position) => {
+      // Niższy wynik = wyższy priorytet przydziału
+      let score = 0;
+
+      // 1. Preferencja zespołu (S / P / BOTH)
+      if (state.teamPref === teamCode) score -= 40;
+      else if (state.teamPref === "BOTH") score -= 15;
+      else score += 60; // przypisanie poza preferowanym zespołem tylko awaryjnie
+
+      // 2. Utrzymanie większości dyżurów na preferowanym zespole
+      if (state.teamPref === "S" && teamCode === "P") {
+        if (state.assignedTeamCounts.P >= state.assignedTeamCounts.S) score += 80;
+      }
+      if (state.teamPref === "P" && teamCode === "S") {
+        if (state.assignedTeamCounts.S >= state.assignedTeamCounts.P) score += 80;
+      }
+
+      // 3. Ciągłość na tym samym zespole (np. 24h/36h/48h na Zespole P lub Zespole S ze zmianą lub bez zmiany funkcji)
+      const prevAssignment = state.assignedSlots.get(slotIdx - 1);
+      const nextAssignment = state.assignedSlots.get(slotIdx + 1);
+      const adjacentSameTeam =
+        (prevAssignment && prevAssignment.team === teamCode) ||
+        (nextAssignment && nextAssignment.team === teamCode);
+      const adjacentOtherTeam =
+        (prevAssignment && prevAssignment.team !== teamCode) ||
+        (nextAssignment && nextAssignment.team !== teamCode);
+
+      if (adjacentSameTeam) score -= 32; // premiujemy kontynuację (np. 12h Kierowca P + 12h Ratownik P lub 24h Ratownik P)
+      if (adjacentOtherTeam) score += 45; // unikamy przeskakiwania między Zespołem S a Zespołem P w jednym ciągu
+
+      // 4. Równoważenie obciążenia względem zadeklarowanego limitu dyżurów
+      const fillRatio = state.assignedSlots.size / Math.max(1, state.maxAllowed);
+      score += fillRatio * 35;
+      score += state.assignedSlots.size * 1.5;
+
+      // 5. Dla osób rat/piel/kier delikatnie równoważymy udział w funkcji Kierowca i Ratownik
+      if (state.canDrive) {
+        score += (state.assignedPositionCounts[position] || 0) * 2;
+      }
+
+      return score;
+    };
+
+    const allStates = people.map(p => personStateMap.get(getUserIdentityKey(p)));
+
+    // Macierz obsady: zawsze max 1 osoba na (Zespół, Stanowisko, Zmiana, Dzień)
+    const scheduleMatrix = {
+      S: {
+        Ratownik: { D: Array(days).fill(null), N: Array(days).fill(null) },
+        Kierowca: { D: Array(days).fill(null), N: Array(days).fill(null) }
+      },
+      P: {
+        Ratownik: { D: Array(days).fill(null), N: Array(days).fill(null) },
+        Kierowca: { D: Array(days).fill(null), N: Array(days).fill(null) }
+      }
+    };
+
+    const pickAndAssign = (dayNum, shiftCode, slotIdx, teamCode, position, allowFallbackOtherPref) => {
+      const dayIdx = dayNum - 1;
+      if (scheduleMatrix[teamCode][position][shiftCode][dayIdx] !== null) return;
+
+      const eligible = allStates.filter(st =>
+        isPersonEligibleForSlot(st, dayNum, shiftCode, slotIdx, teamCode, position, allowFallbackOtherPref)
+      );
+      if (!eligible.length) return;
 
       eligible.sort((a, b) => {
-        const aBelowMin = a.assignedCount < a.minTarget ? 0 : 1;
-        const bBelowMin = b.assignedCount < b.minTarget ? 0 : 1;
-        if (aBelowMin !== bBelowMin) return aBelowMin - bBelowMin;
-
-        const prefScoreA = a.teamPref === teamCode ? 0 : (a.teamPref === "BOTH" ? 1 : 2);
-        const prefScoreB = b.teamPref === teamCode ? 0 : (b.teamPref === "BOTH" ? 1 : 2);
-        if (prefScoreA !== prefScoreB) return prefScoreA - prefScoreB;
-
-        const ratioA = a.assignedCount / Math.max(1, a.maxAllowed);
-        const ratioB = b.assignedCount / Math.max(1, b.maxAllowed);
-        if (Math.abs(ratioA - ratioB) > 0.0001) return ratioA - ratioB;
-
-        if (a.assignedCount !== b.assignedCount) return a.assignedCount - b.assignedCount;
+        const diff = scoreCandidate(a, slotIdx, teamCode, position) - scoreCandidate(b, slotIdx, teamCode, position);
+        if (Math.abs(diff) > 0.0001) return diff;
         return Number(a.person.nr) - Number(b.person.nr);
       });
 
       const chosen = eligible[0];
-      chosen.assignedCount += 1;
-      chosen.assignedDayShifts.add(`${dayNum}_${shiftCode}`);
-      return chosen.person;
+      scheduleMatrix[teamCode][position][shiftCode][dayIdx] = chosen.person;
+      chosen.assignedSlots.set(slotIdx, { team: teamCode, position });
+      chosen.assignedTeamCounts[teamCode] += 1;
+      chosen.assignedPositionCounts[position] += 1;
     };
 
-    const allStates = people.map(p => personStateMap.get(getUserIdentityKey(p)));
-    const rescuerStates = allStates.filter(s => ["rat/piel", "rat/piel/kier"].includes(sanitizeFunction(s.person.funkcja)));
-    const driverStates = allStates.filter(s => sanitizeFunction(s.person.funkcja) === "rat/piel/kier");
-
-    const teams = [
-      { label: "Zespół S", code: "S" },
-      { label: "Zespół P", code: "P" }
-    ];
-    const positions = ["Ratownik", "Kierowca"];
-    const shifts = [
-      { label: "Dzień (7:00–19:00)", code: "D" },
-      { label: "Noc (19:00–7:00)", code: "N" }
+    const shiftsOrder = [
+      { label: "Dzień (7:00–19:00)", code: "D", offset: 0 },
+      { label: "Noc (19:00–7:00)", code: "N", offset: 1 }
     ];
 
-    const cellsMatrix = {
-      S: { Ratownik: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) }, Kierowca: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) } },
-      P: { Ratownik: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) }, Kierowca: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) } }
-    };
-
-    [false, true].forEach(allowFallback => {
+    // Przebieg 1: ścisłe poszanowanie preferencji zespołu (S / P / Oba zespoły)
+    // Przebieg 2: uzupełnienie pozostałych wolnych stanowisk w celu uzyskania pełnej obsady
+    [false, true].forEach(allowFallbackOtherPref => {
       for (let d = 1; d <= days; d++) {
-        const dayIdx = d - 1;
-        shifts.forEach(sh => {
-          positions.forEach(position => {
-            const pool = position === "Kierowca" ? driverStates : rescuerStates;
-            const orderedTeams = (d % 2 === 1) ? [teams[0], teams[1]] : [teams[1], teams[0]];
+        const orderedTeams = (d % 2 === 1) ? ["S", "P"] : ["P", "S"];
+        shiftsOrder.forEach(sh => {
+          const slotIdx = (d - 1) * 2 + sh.offset;
 
-            orderedTeams.forEach(tm => {
-              const slotArr = cellsMatrix[tm.code][position][sh.code][dayIdx];
-              if (slotArr.length < 1) {
-                const picked = pickAvailablePersonForTeam(pool, d, sh.code, tm.code, allowFallback);
-                if (picked) slotArr.push(picked);
-              }
-            });
+          // Najpierw obsadzamy stanowiska Kierowca (wymagają uprawnień rat/piel/kier)
+          orderedTeams.forEach(tmCode => {
+            pickAndAssign(d, sh.code, slotIdx, tmCode, "Kierowca", allowFallbackOtherPref);
+          });
 
-            orderedTeams.forEach(tm => {
-              const slotArr = cellsMatrix[tm.code][position][sh.code][dayIdx];
-              if (slotArr.length === 1) {
-                const picked = pickAvailablePersonForTeam(pool, d, sh.code, tm.code, allowFallback);
-                if (picked) slotArr.push(picked);
-              }
-            });
+          // Następnie obsadzamy stanowiska Ratownik (rat/piel oraz rat/piel/kier)
+          orderedTeams.forEach(tmCode => {
+            pickAndAssign(d, sh.code, slotIdx, tmCode, "Ratownik", allowFallbackOtherPref);
           });
         });
       }
     });
 
+    const teamsMeta = [
+      { label: "Zespół S", code: "S" },
+      { label: "Zespół P", code: "P" }
+    ];
+    const positionsOrder = ["Ratownik", "Kierowca"];
+
     const spRows = [];
-    teams.forEach(tm => {
-      positions.forEach(position => {
-        shifts.forEach(sh => {
-          const cells = cellsMatrix[tm.code][position][sh.code].map(list =>
-            list.map(p => p.nr).join(", ")
+    teamsMeta.forEach(tm => {
+      positionsOrder.forEach(position => {
+        shiftsOrder.forEach(sh => {
+          const cells = scheduleMatrix[tm.code][position][sh.code].map(personObj =>
+            personObj ? String(personObj.nr) : ""
           );
           spRows.push({
             team: tm.label,
@@ -4784,684 +4853,98 @@
       initRosterSelectors(mStr);
       renderPublicRosterTab();
       renderPlannerDrafts();
-      setStatusMessage(scope, "warn", `Usunięto grafik dla miesiąca: ${mStr}.`);
+
+      setStatusMessage(scope, "ok", `Usunięto grafik dla miesiąca ${mStr}.`);
     });
 
     document.getElementById("acceptRosterBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
       const mStr = getActiveRosterMonthKey();
-      const { roster } = getRosterForContext("pub");
-      const st = document.getElementById("rosterViewStatus");
-      if (!roster || !hasAnyRosterData(roster)) {
-        st.className = "status err";
-        st.textContent = "Brak wygenerowanego grafiku do zaakceptowania.";
-        return;
-      }
+      const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
+      if (!roster) return;
+
+      document.querySelectorAll("#publicRosterSpContainer input.roster-cell-input").forEach(inp => {
+        const rIdx = parseInt(inp.dataset.r, 10);
+        const cIdx = parseInt(inp.dataset.c, 10);
+        if (roster.spRows && roster.spRows[rIdx]) {
+          roster.spRows[rIdx].cells[cIdx] = String(inp.value || "").trim();
+        }
+      });
 
       roster.accepted = true;
       roster.acceptedAt = new Date().toLocaleString("pl-PL");
       rostersStore[mStr] = roster;
       persistAllStores();
+      await postApi({ type: "roster_accepted", pin: PLANNER_PIN, monthStr: mStr, roster });
 
+      activeRosterSourceMode = "approved";
       initRosterSelectors(mStr);
       document.getElementById("approvedRostersDropdown").value = mStr;
-      activeRosterSourceMode = "approved";
       renderPublicRosterTab();
-      renderPlannerDrafts();
 
-      await postApi({
-        type: "roster_accepted",
-        pin: PLANNER_PIN,
-        monthStr: mStr,
-        acceptedAt: roster.acceptedAt,
-        roster: roster
-      });
-
-      st.className = "status ok";
-      st.textContent = `Grafiki na ${mStr} zostały zaakceptowane. Pola są teraz nieaktywne i pojawiły się na liście zatwierdzonych grafików.`;
+      const st = document.getElementById("rosterViewStatus");
+      st.className = "status ok no-print";
+      st.textContent = `Grafik Zespół S / Zespół P na ${mStr} został zaakceptowany, zapisany na liście zatwierdzonych grafików i zablokowany.`;
     });
 
-    document.getElementById("unlockRosterBtn").addEventListener("click", () => {
+    document.getElementById("unlockRosterBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
       const mStr = getActiveRosterMonthKey();
       const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
-      const passInp = document.getElementById("unlockRosterPassInput");
       const st = document.getElementById("rosterViewStatus");
+      const entered = document.getElementById("unlockRosterPassInput").value.trim();
 
-      if (!verifyPlannerPassword(passInp ? passInp.value : "")) {
-        st.className = "status err";
-        st.textContent = "Nieprawidłowe hasło Planisty / Administratora. Ponowna aktywacja pól wymaga poprawnego hasła.";
+      if (!roster) return;
+      if (!verifyPlannerPassword(entered)) {
+        st.className = "status err no-print";
+        st.textContent = "Nieprawidłowe hasło Planisty / Administratora. Pola grafiku pozostają nieaktywne.";
         return;
       }
 
-      if (roster) {
-        roster.accepted = false;
-        rostersStore[mStr] = roster;
-        persistAllStores();
-      }
-      if (passInp) passInp.value = "";
+      roster.accepted = false;
+      rostersStore[mStr] = roster;
+      persistAllStores();
+      document.getElementById("unlockRosterPassInput").value = "";
       activeRosterSourceMode = "month";
       initRosterSelectors(mStr);
       renderPublicRosterTab();
       renderPlannerDrafts();
+      await postApi({ type: "roster_unlocked", pin: PLANNER_PIN, monthStr: mStr });
 
-      st.className = "status warn";
-      st.textContent = `Ponownie aktywowano pola grafików (${mStr}) do korekty.`;
-    });
-
-    document.getElementById("hoursMonthDropdown").addEventListener("change", () => {
-      selectedCalendarDays.clear();
-      selectedEntryIds.clear();
-      renderHoursSummary();
-    });
-    document.getElementById("regEmail").addEventListener("input", refreshNextRegNr);
-
-    document.getElementById("tabLoginBtn").addEventListener("click", () => {
-      document.getElementById("tabLoginBtn").classList.add("active");
-      document.getElementById("tabRegisterBtn").classList.remove("active");
-      document.getElementById("loginBox").style.display = "block";
-      document.getElementById("registerBox").style.display = "none";
-      document.getElementById("authStatus").className = "status";
-    });
-    document.getElementById("tabRegisterBtn").addEventListener("click", () => {
-      refreshNextRegNr();
-      updateRegisterDriverPermVisibility();
-      document.getElementById("tabRegisterBtn").classList.add("active");
-      document.getElementById("tabLoginBtn").classList.remove("active");
-      document.getElementById("registerBox").style.display = "block";
-      document.getElementById("loginBox").style.display = "none";
-      document.getElementById("authStatus").className = "status";
-    });
-
-    document.getElementById("doRegisterBtn").addEventListener("click", async () => {
-      const imie = document.getElementById("regFirst").value.trim();
-      const nazwisko = document.getElementById("regLast").value.trim();
-      const email = document.getElementById("regEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("regPass").value;
-      const funkcja = sanitizeFunction(document.getElementById("regFunction").value);
-      const st = document.getElementById("authStatus");
-
-      if (!imie || !nazwisko || !email || pass.length < 4) {
-        st.className = "status err"; st.textContent = "Uzupełnij imię, nazwisko, e-mail oraz hasło (min. 4 znaki)."; return;
-      }
-
-      if (funkcja === "rat/piel/kier") {
-        const driverPermChecked = Boolean(document.getElementById("regDriverPermCheck").checked);
-        if (!driverPermChecked) {
-          st.className = "status err";
-          st.textContent = "Aby utworzyć konto z funkcją rat/piel/kier, zaznacz potwierdzenie uprawnień kierowcy pojazdu uprzywilejowanego oraz egzaminu z biegłości językowej uprawniających do poruszania się po Polu Ruchu Naziemnego.";
-          return;
-        }
-      }
-
-      await fetchRemoteUsers();
-      clearDeletedMark({ email, imie, nazwisko });
-      ensureUniqueNumbersAndSync();
-      const existing = usersStore[email];
-      const assignedNr = existing && Number.isInteger(Number(existing.nr)) && Number(existing.nr) >= 1
-        ? Number(existing.nr)
-        : getFirstFreeNumber(email);
-      document.getElementById("regNr").value = assignedNr;
-
-      const user = {
-        nr: assignedNr,
-        imie,
-        nazwisko,
-        email,
-        pass,
-        funkcja,
-        phone: existing ? sanitizePhone(existing.phone) : "",
-        mustChangePass: false
-      };
-      usersStore[email] = user;
-      ensureUniqueNumbersAndSync();
-      await postApi({ type: "register", ...usersStore[email] });
-      await applySession(usersStore[email]);
-    });
-
-    document.getElementById("doLoginBtn").addEventListener("click", async () => {
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("loginPass").value.trim();
-      const st = document.getElementById("authStatus");
-      if (!email || !pass) {
-        st.className = "status err"; st.textContent = "Podaj adres e-mail i hasło."; return;
-      }
-      st.className = "status warn"; st.textContent = "Sprawdzam konto w bazie...";
-      await fetchRemoteUsers();
-      if (isPermanentlyDeleted({ email })) {
-        st.className = "status err"; st.textContent = "To konto zostało usunięte z systemu przez Planistę / Administratora."; return;
-      }
-      const user = usersStore[email];
-      if (!user) {
-        st.className = "status err"; st.textContent = "Nie znaleziono konta dla tego adresu e-mail."; return;
-      }
-      if (user.pass && user.pass !== pass) {
-        st.className = "status err"; st.textContent = "Nieprawidłowe hasło."; return;
-      }
-      if (!user.pass) {
-        user.pass = pass;
-        usersStore[email] = user;
-        persistAllStores();
-      }
-      st.className = "status";
-      await applySession(user);
-    });
-
-    document.getElementById("forgotPassBtn").addEventListener("click", async () => {
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-      const st = document.getElementById("authStatus");
-      if (!email) { st.className = "status err"; st.textContent = "Wpisz najpierw swój adres e-mail powyżej."; return; }
-      await fetchRemoteUsers();
-      if (!usersStore[email]) { st.className = "status err"; st.textContent = "Brak konta dla podanego adresu e-mail."; return; }
-      const tempPass = String(Math.floor(100000 + Math.random() * 900000));
-      usersStore[email].pass = tempPass;
-      usersStore[email].mustChangePass = true;
-      persistAllStores();
-      await postApi({ type: "reset_password", email, tempPass });
-      st.className = "status warn";
-      st.textContent = `Wygenerowano nowe hasło tymczasowe: ${tempPass} (po zalogowaniu zmień je na własne).`;
-    });
-
-    document.getElementById("saveOwnPassBtn").addEventListener("click", async () => {
-      const newP = document.getElementById("ownNewPassInput").value.trim();
-      const st = document.getElementById("ownPassStatus");
-      if (newP.length < 4) { st.className = "status err"; st.textContent = "Nowe hasło musi mieć min. 4 znaki."; return; }
-      currentUser.pass = newP;
-      currentUser.mustChangePass = false;
-      usersStore[currentUser.email] = currentUser;
-      persistAllStores();
-      ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
-        localStorage.setItem(k, JSON.stringify(currentUser));
-      });
-      await postApi({ type: "register", ...currentUser });
-      st.className = "status ok";
-      st.textContent = "Hasło startowe zostało zmienione na Twoje własne.";
-      setTimeout(() => { document.getElementById("changeStarterPassBox").style.display = "none"; }, 1200);
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", () => {
-      ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
-        localStorage.removeItem(k);
-      });
-      currentUser = null;
-      isPlannerAuth = false;
-      if (plannerIdleTimer) {
-        clearTimeout(plannerIdleTimer);
-        plannerIdleTimer = null;
-      }
-      document.getElementById("mainApp").style.display = "none";
-      document.getElementById("authScreen").style.display = "block";
-      document.getElementById("logoutBtn").style.display = "none";
-      document.getElementById("openPlannerUnlockBarBtn").style.display = "none";
-      document.getElementById("lockPlannerNowBtn").style.display = "none";
-      document.getElementById("plannerUnlockModalBar").style.display = "none";
-      document.getElementById("loggedUserRole").style.display = "none";
-      document.getElementById("loggedUserBadge").textContent = "Niezalogowany";
-      refreshNextRegNr();
-    });
-
-    document.querySelectorAll(".tile-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        if (btn.classList.contains("admin-only-tile") && !isPlannerAuth) return;
-        document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "tab-hours") {
-          renderHoursSummary();
-        }
-        if (btn.dataset.tab === "tab-roster") {
-          initRosterSelectors();
-          renderPublicRosterTab();
-        }
-        if (btn.dataset.tab === "tab-requests" && isPlannerAuth) renderUnlockRequestsTab();
-        if (btn.dataset.tab === "tab-phone-list") renderPhoneListTable();
-        if (btn.dataset.tab === "tab-ind") {
-          const loadBtn = document.getElementById("loadMyBtn");
-          if (loadBtn) loadBtn.click();
-        }
-      });
-    });
-
-    formMonth.addEventListener("change", renderDays);
-    formYear.addEventListener("change", renderDays);
-
-    document.getElementById("clearShiftsBtn").addEventListener("click", () => {
-      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-      const isGrantedOpen = Boolean(currentUser && isProposalUnlockedForMonthUser(mStr, currentUser));
-      if (!isGrantedOpen && currentUser && getActiveLockRecordForMonthUser(mStr, currentUser)) return;
-      document.querySelectorAll(".shift-chip.selected").forEach(c => c.classList.remove("selected"));
-      document.getElementById("selectedCounter").textContent = "0";
-    });
-
-    document.getElementById("requestUnlockMyDeclBtn").addEventListener("click", async () => {
-      if (!currentUser) return;
-      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-      const reqKey = makeMonthPersonKey(mStr, currentUser);
-      const fullName = `${currentUser.imie} ${currentUser.nazwisko}`;
-      await requestUnlockProposal(encodeURIComponent(reqKey), fullName, mStr);
-    });
-
-    document.getElementById("dutyForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-      const isGrantedOpen = Boolean(currentUser && isProposalUnlockedForMonthUser(mStr, currentUser));
-      if (!isGrantedOpen && currentUser && getActiveLockRecordForMonthUser(mStr, currentUser)) return;
-
-      const selected = Array.from(document.querySelectorAll(".shift-chip.selected"));
-      const st = document.getElementById("formStatus");
-      if (selected.length === 0) {
-        st.className = "status err"; st.textContent = "Zaznacz przynajmniej jedną zmianę (Dzień lub Noc)."; return;
-      }
-
-      const byDay = {};
-      selected.forEach(el => {
-        const d = el.dataset.day;
-        if (!byDay[d]) byDay[d] = [];
-        byDay[d].push(el.dataset.shift);
-      });
-
-      const summaryList = Object.keys(byDay).sort((a, b) => Number(a) - Number(b))
-        .map(d => `${String(d).padStart(2, "0")}.${String(Number(formMonth.value) + 1).padStart(2, "0")} (${byDay[d].join("+")})`);
-
-      const prefCode = normalizeTeamPreference(document.getElementById("teamPreference").value);
-
-      const payload = {
-        dataWyslania: new Date().toLocaleString("pl-PL"),
-        miesiac: mStr,
-        nr: currentUser.nr,
-        imie: currentUser.imie,
-        nazwisko: currentUser.nazwisko,
-        funkcja: sanitizeFunction(currentUser.funkcja),
-        email: currentUser.email,
-        liczbaDyzurow: Number(document.getElementById("dutyCount").value),
-        preferencjaZespolu: prefCode,
-        preferencjaZespoluOpis: getTeamPreferenceLabel(prefCode),
-        wybraneZmiany: summaryList.join(", "),
-        dniSzczegoly: byDay
-      };
-
-      const lk = getLockKey();
-      const aliasKeys = getMonthPersonAliasKeys(mStr, currentUser);
-      clearUnlockGrantForPerson(mStr, currentUser);
-      aliasKeys.forEach(k => {
-        if (unlockRequests[k]) delete unlockRequests[k];
-      });
-      submittedLocks[lk] = { submittedAt: Date.now(), payload };
-      myDeclarations = myDeclarations.filter(d => !(
-        d.miesiac === mStr &&
-        ((d.email && currentUser.email && d.email.toLowerCase() === currentUser.email.toLowerCase()) ||
-         (String(d.imie || "").trim().toLowerCase() === String(currentUser.imie || "").trim().toLowerCase() &&
-          String(d.nazwisko || "").trim().toLowerCase() === String(currentUser.nazwisko || "").trim().toLowerCase()))
-      ));
-      myDeclarations.push(payload);
-      persistAllStores();
-      syncLockState();
-      renderUnlockRequestsTab();
-
-      await postApi({ type: "declaration", ...payload });
-      st.className = "status ok";
-      st.textContent = "Propozycja wysłana do Planisty. Przez 30 sekund możesz jeszcze użyć przycisku „Cofnij wysłanie”.";
-    });
-
-    document.getElementById("undoSubmitBtn").addEventListener("click", async () => {
-      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-      const activeLock = currentUser ? getActiveLockRecordForMonthUser(mStr, currentUser) : null;
-      if (!activeLock || (Date.now() - activeLock.rec.submittedAt) > UNDO_WINDOW_MS) return;
-
-      const idx = myDeclarations.findIndex(d => d.dataWyslania === activeLock.rec.payload.dataWyslania && d.miesiac === mStr);
-      if (idx >= 0) myDeclarations.splice(idx, 1);
-      getMonthPersonAliasKeys(mStr, currentUser).forEach(k => {
-        if (submittedLocks[k]) delete submittedLocks[k];
-      });
-      persistAllStores();
-
-      await postApi({ type: "undo_declaration", ...activeLock.rec.payload });
-      syncLockState();
-      const st = document.getElementById("formStatus");
-      st.className = "status warn";
-      st.textContent = "Wysłanie zostało cofnięte. Możesz teraz poprawić dyspozycje i wysłać je ponownie.";
-    });
-
-    document.getElementById("loadMyBtn").addEventListener("click", async () => {
-      const mIdx = Number(document.getElementById("indMonthFilter").value);
-      const yVal = Number(document.getElementById("indYearFilter").value);
-      const mStr = `${MONTHS[mIdx]} ${yVal}`;
-      const box = document.getElementById("indContent");
-      box.style.display = "block";
-      await fetchRemoteUsers();
-      const list = myDeclarations.filter(d => d.miesiac === mStr && (
-        (d.email && currentUser && d.email.toLowerCase() === currentUser.email.toLowerCase()) ||
-        (currentUser && String(d.imie || "").trim().toLowerCase() === String(currentUser.imie || "").trim().toLowerCase() &&
-         String(d.nazwisko || "").trim().toLowerCase() === String(currentUser.nazwisko || "").trim().toLowerCase())
-      ));
-      const latestDecl = list.length ? list[list.length - 1] : null;
-      box.innerHTML = renderMyDeclarationsCalendarView(mIdx, yVal, mStr, latestDecl);
-    });
-
-    document.getElementById("indExportCsvBtn").addEventListener("click", () => {
-      const mStr = `${MONTHS[document.getElementById("indMonthFilter").value]} ${document.getElementById("indYearFilter").value}`;
-      const list = myDeclarations.filter(d => d.miesiac === mStr && (!d.email || d.email === currentUser.email));
-      if (!list.length) { alert("Brak wysłanych dyspozycji dla wybranego miesiąca i roku."); return; }
-      const d = list[list.length - 1];
-      const prefLabel = getTeamPreferenceLabel(d.preferencjaZespolu);
-      const csv = "\uFEFFMiesiąc;Nr;Imię i nazwisko;Funkcja;Preferencja zespołu;Liczba dyżurów;Wybrane zmiany\n" +
-        `"${d.miesiac}";"${d.nr || currentUser.nr}";"${d.imie} ${d.nazwisko}";"${sanitizeFunction(d.funkcja || currentUser.funkcja)}";"${prefLabel}";"${d.liczbaDyzurow}";"${d.wybraneZmiany}"\n`;
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-      a.download = `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.csv`;
-      a.click();
-    });
-
-    document.getElementById("exportIcsBtn").addEventListener("click", () => {
-      const mIdx = Number(document.getElementById("indMonthFilter").value);
-      const yVal = Number(document.getElementById("indYearFilter").value);
-      const mStr = `${MONTHS[mIdx]} ${yVal}`;
-      const list = myDeclarations.filter(d => d.miesiac === mStr && (!d.email || d.email === currentUser.email));
-      if (!list.length) { alert("Brak wysłanych dyspozycji do wyeksportowania dla wybranego miesiąca i roku."); return; }
-      const last = list[list.length - 1];
-      const mm = String(mIdx + 1).padStart(2, "0");
-      let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MPL Balice//Dyspozycje//PL\r\n";
-      Object.entries(last.dniSzczegoly || {}).forEach(([day, shifts]) => {
-        const dd = String(day).padStart(2, "0");
-        shifts.forEach(s => {
-          const isNight = s === "N";
-          const start = `${yVal}${mm}${dd}T${isNight ? "190000" : "070000"}`;
-          const nextDt = new Date(yVal, mIdx, Number(day) + (isNight ? 1 : 0));
-          const end = `${nextDt.getFullYear()}${String(nextDt.getMonth() + 1).padStart(2, "0")}${String(nextDt.getDate()).padStart(2, "0")}T${isNight ? "070000" : "190000"}`;
-          ics += `BEGIN:VEVENT\r\nDTSTART:${start}\r\nDTEND:${end}\r\nSUMMARY:Dyspozycja MPL Balice (${s === "D" ? "Dzień" : "Noc"})\r\nEND:VEVENT\r\n`;
-        });
-      });
-      ics += "END:VCALENDAR\r\n";
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8;" }));
-      a.download = `Dyspozycje_Balice_${yVal}_${mm}.ics`;
-      a.click();
-    });
-
-    document.getElementById("addConfirmBtn").addEventListener("click", async () => {
-      const selectedMonth = getSelectedHoursMonth();
-      const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
-      const st = document.getElementById("confStatus");
-
-      const sortedDays = Array.from(selectedCalendarDays).sort((a, b) => a - b);
-      if (!sortedDays.length) {
-        st.className = "status err";
-        st.textContent = "Zaznacz w kalendarzu przynajmniej jeden dzień zrealizowanego dyżuru.";
-        return;
-      }
-
-      const [sysMode, rangeStr] = document.getElementById("confShiftSystem").value.split("|");
-      const chosenRoles = Array.from(selectedRoleChips);
-      const allowedRoles = getAllowedRoleTeamsForUser();
-
-      if (sysMode === "12") {
-        if (chosenRoles.length !== 1 || !allowedRoles.includes(chosenRoles[0])) {
-          st.className = "status err";
-          st.textContent = "Dla dyżuru 12-godzinnego wybierz 1 stanowisko / zespół.";
-          return;
-        }
-      } else {
-        if ((chosenRoles.length !== 1 && chosenRoles.length !== 2) || !chosenRoles.every(r => allowedRoles.includes(r))) {
-          st.className = "status err";
-          st.textContent = "Dla dyżuru 24-godzinnego wybierz 1 stanowisko (24h) albo 2 stanowiska (po 12h każde).";
-          return;
-        }
-      }
-
-      const newItems = [];
-      sortedDays.forEach((dayNum, dIdx) => {
-        if (sysMode === "12") {
-          const holHours = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "12", rangeStr, 12);
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser.imie,
-            nazwisko: currentUser.nazwisko,
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "12",
-            godziny: rangeStr,
-            godzinLiczba: 12,
-            godzinySwiateczne: holHours,
-            stanowiskoZespol: chosenRoles[0]
-          });
-        } else if (chosenRoles.length === 1) {
-          const holHours = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "24", "7:00-7:00 (24h)", 24);
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser.imie,
-            nazwisko: currentUser.nazwisko,
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "24",
-            godziny: "7:00-7:00 (24h)",
-            godzinLiczba: 24,
-            godzinySwiateczne: holHours,
-            stanowiskoZespol: chosenRoles[0]
-          });
-        } else {
-          const splitHours = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "24", "7:00-7:00 (24h)", 24) / 2;
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_a_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser.imie,
-            nazwisko: currentUser.nazwisko,
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "24",
-            godziny: "7:00-7:00 (24h, cz. 1)",
-            godzinLiczba: 12,
-            godzinySwiateczne: splitHours,
-            stanowiskoZespol: chosenRoles[0]
-          });
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_b_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser.imie,
-            nazwisko: currentUser.nazwisko,
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "24",
-            godziny: "7:00-7:00 (24h, cz. 2)",
-            godzinLiczba: 12,
-            godzinySwiateczne: splitHours,
-            stanowiskoZespol: chosenRoles[1]
-          });
-        }
-      });
-
-      confirmations.push(...newItems);
-      persistAllStores();
-      selectedCalendarDays.clear();
-      renderHoursSummary();
-
-      for (const item of newItems) {
-        await postApi({ type: "confirmation", ...item });
-      }
-
-      st.className = "status ok";
-      st.textContent = `Potwierdzono zrealizowany dyżur dla ${sortedDays.length} zaznaczonych dni (${selectedMonth}).`;
-    });
-
-    document.getElementById("selectAllEntriesBtn").addEventListener("click", () => {
-      const selectedMonth = getSelectedHoursMonth();
-      getUserMonthConfirmations(selectedMonth).forEach(c => selectedEntryIds.add(c.id));
-      renderHoursSummary();
-    });
-
-    document.getElementById("clearSelectedEntriesBtn").addEventListener("click", () => {
-      selectedEntryIds.clear();
-      renderHoursSummary();
-    });
-
-    document.getElementById("revertSelectedEntryBtn").addEventListener("click", async () => {
-      if (selectedEntryIds.size === 0) return;
-      const toRemove = confirmations.filter(c => selectedEntryIds.has(c.id));
-      confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
-      selectedEntryIds.clear();
-      persistAllStores();
-      renderHoursSummary();
-      for (const item of toRemove) {
-        await postApi({ type: "revert_confirmation", ...item });
-      }
-      const st = document.getElementById("confStatus");
-      st.className = "status warn";
-      st.textContent = `Cofnięto ${toRemove.length} błędnych wpisów. Suma godzin została zaktualizowana.`;
-    });
-
-    document.getElementById("syncSheetBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const st = document.getElementById("unlockRequestStatus");
       st.className = "status warn no-print";
-      st.textContent = "Pobieram najświeższe propozycje i listę pracowników z Arkusza Google...";
-      const ok = await fetchRemoteUsers();
-      refreshPlannerAccessUI();
-      st.className = ok ? "status ok no-print" : "status err no-print";
-      st.textContent = ok
-        ? "Zsynchronizowano dane pracowników oraz ich propozycje dyżurów z Arkuszem Google."
-        : "Nie udało się połączyć z Arkuszem Google (sprawdź wdrożenie skryptu Web App).";
-    });
-
-    document.getElementById("genDraftSpBtn").addEventListener("click", () => {
-      if (!isPlannerAuth) return;
-      const mStr = document.getElementById("planMonthSelect").value;
-      const generated = buildShiftAssignmentForMonth(mStr, "sp");
-      const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || {
-        monthStr: mStr,
-        spRows: [],
-        legendHtml: "",
-        accepted: false,
-        acceptedAt: null
-      };
-
-      rostersStore[mStr] = {
-        ...existing,
-        monthStr: mStr,
-        spRows: generated.spRows,
-        legendHtml: generated.legendHtml || existing.legendHtml,
-        accepted: false,
-        acceptedAt: null
-      };
-      persistAllStores();
-      renderPlannerDrafts();
-
-      activeRosterSourceMode = "month";
-      initRosterSelectors(mStr);
-      renderPublicRosterTab();
-      setStatusMessage("plan", "ok", `Wygenerowano draft „Zespół S / Zespół P” na miesiąc ${mStr} (z zachowaniem zgłoszonych dni i limitu dyżurów pracowników).`);
-    });
-
-    document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const newPass = document.getElementById("newPlannerPassInput").value.trim();
-      if (newPass.length < 4) { alert("Nowe hasło planisty musi mieć min. 4 znaki."); return; }
-      PLANNER_PIN = newPass;
-      ["balice_planner_pin_v16", "balice_planner_pin_v15", "balice_planner_pin_v14", "balice_planner_pin_v13"].forEach(k => {
-        localStorage.setItem(k, newPass);
-      });
-      await postApi({ type: "planner_password_change", newPin: newPass });
-      document.getElementById("newPlannerPassInput").value = "";
-      alert("Hasło planisty zostało zmienione.");
-    });
-
-    document.getElementById("refreshStaffBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const msg = document.getElementById("staffMsg");
-      msg.className = "status warn"; msg.textContent = "Odświeżam listę pracowników z Arkusza...";
-      const ok = await fetchRemoteUsers();
-      ensureUniqueNumbersAndSync();
-      renderStaffTable();
-      renderPermsTable();
-      renderPlannerOverview();
-      renderPhoneListTable();
-      msg.className = ok ? "status ok" : "status warn";
-      msg.textContent = ok
-        ? "Zaktualizowano listę pracowników z Arkusza Google."
-        : "Wyświetlono lokalną listę pracowników (brak odpowiedzi z Arkusza).";
+      st.textContent = `Odblokowano grafik na ${mStr}. Pola są aktywne do wprowadzenia zmian.`;
     });
 
     document.getElementById("refreshPhoneListBtn").addEventListener("click", async () => {
       const msg = document.getElementById("phoneListMsg");
       msg.className = "status warn";
-      msg.textContent = "Odświeżam listę kontaktów...";
-      const ok = await fetchRemoteUsers();
-      ensureUniqueNumbersAndSync();
-      renderPhoneListTable();
-      msg.className = ok ? "status ok" : "status warn";
-      msg.textContent = ok
-        ? "Zaktualizowano listę numerów telefonów."
-        : "Wyświetlono zapisaną listę numerów telefonów.";
-    });
-
-    document.getElementById("addStaffBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const imie = document.getElementById("staffFirst").value.trim();
-      const nazwisko = document.getElementById("staffLast").value.trim();
-      const email = document.getElementById("staffEmail").value.trim().toLowerCase();
-      const starterPass = document.getElementById("staffStarterPass").value.trim();
-      const funkcja = sanitizeFunction(document.getElementById("staffFunc").value);
-      const msg = document.getElementById("staffMsg");
-
-      if (!imie || !nazwisko || !email || starterPass.length < 4) {
-        msg.className = "status err"; msg.textContent = "Podaj imię, nazwisko, e-mail i hasło startowe (min. 4 znaki)."; return;
-      }
-
-      clearDeletedMark({ email, imie, nazwisko });
-      ensureUniqueNumbersAndSync();
-      const existing = usersStore[email];
-      const assignedNr = existing && Number.isInteger(Number(existing.nr)) && Number(existing.nr) >= 1
-        ? Number(existing.nr)
-        : getFirstFreeNumber(email);
-
-      const user = {
-        nr: assignedNr,
-        imie,
-        nazwisko,
-        email,
-        pass: starterPass,
-        funkcja,
-        phone: existing ? sanitizePhone(existing.phone) : "",
-        mustChangePass: true
-      };
-      usersStore[email] = user;
-      ensureUniqueNumbersAndSync();
-      await postApi({ type: "register", ...usersStore[email] });
-
-      document.getElementById("staffFirst").value = "";
-      document.getElementById("staffLast").value = "";
-      document.getElementById("staffEmail").value = "";
-      document.getElementById("staffStarterPass").value = "";
-
-      renderStaffTable();
-      renderPermsTable();
-      renderPlannerOverview();
+      msg.textContent = "Odświeżanie listy kontaktów...";
+      await fetchRemoteUsers();
       renderPhoneListTable();
       msg.className = "status ok";
-      msg.textContent = `Dodano pracownika #${usersStore[email].nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym: ${starterPass}`;
+      msg.textContent = "Lista kontaktów została zaktualizowana.";
+    });
+
+    document.getElementById("openDeleteSelectedStaffBtn").addEventListener("click", () => {
+      if (!isPlannerAuth || !selectedStaffKeysForDelete.size) return;
+      const selectedPeople = Array.from(selectedStaffKeysForDelete)
+        .map(k => usersStore[k])
+        .filter(Boolean)
+        .sort((a, b) => a.nr - b.nr);
+
+      if (!selectedPeople.length) return;
+      document.getElementById("deleteStaffSelectedSummary").innerHTML =
+        `Zaznaczone osoby (${selectedPeople.length}): ` +
+        selectedPeople.map(p => `<strong>#${escapeHtml(p.nr)} ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)}</strong> (${escapeHtml(p.email)})`).join(", ");
+
+      document.getElementById("deleteStaffPinStep").style.display = "none";
+      document.getElementById("deleteStaffPlannerPinInput").value = "";
+      document.getElementById("deleteStaffConfirmBox").style.display = "block";
     });
 
     document.getElementById("clearStaffSelectionBtn").addEventListener("click", () => {
       selectedStaffKeysForDelete.clear();
       renderStaffTable();
-    });
-
-    document.getElementById("openDeleteSelectedStaffBtn").addEventListener("click", () => {
-      if (!isPlannerAuth || selectedStaffKeysForDelete.size === 0) return;
-      const chosenUsers = Array.from(selectedStaffKeysForDelete)
-        .map(k => usersStore[k])
-        .filter(Boolean)
-        .sort((a, b) => a.nr - b.nr);
-
-      if (!chosenUsers.length) return;
-      document.getElementById("deleteStaffSelectedSummary").innerHTML =
-        `Zaznaczeni pracownicy (${chosenUsers.length}): <strong>` +
-        chosenUsers.map(u => `#${escapeHtml(u.nr)} ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}`).join(", ") +
-        `</strong>`;
-      document.getElementById("deleteStaffPinStep").style.display = "none";
-      document.getElementById("deleteStaffPlannerPinInput").value = "";
-      document.getElementById("deleteStaffConfirmBox").style.display = "block";
     });
 
     document.getElementById("confirmDeleteNoBtn").addEventListener("click", () => {
@@ -5477,74 +4960,669 @@
 
     document.getElementById("executeDeleteWithPinBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
-      const enteredPin = document.getElementById("deleteStaffPlannerPinInput").value;
       const msg = document.getElementById("staffMsg");
+      const pinVal = document.getElementById("deleteStaffPlannerPinInput").value.trim();
 
-      if (!verifyPlannerPassword(enteredPin)) {
+      if (!verifyPlannerPassword(pinVal)) {
         msg.className = "status err";
-        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Usuwanie pracowników zostało przerwane.";
+        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Usunięcie pracowników zostało przerwane.";
         return;
       }
 
-      const toDelete = Array.from(selectedStaffKeysForDelete)
-        .map(k => ({ key: k, user: usersStore[k] }))
-        .filter(item => Boolean(item.user));
+      const keysToDelete = Array.from(selectedStaffKeysForDelete);
+      const removedNames = [];
 
-      if (!toDelete.length) return;
-
-      for (const { key, user } of toDelete) {
-        if (isAdminEmail(user.email)) continue;
-        markPermanentlyDeleted(user);
+      for (const key of keysToDelete) {
+        const u = usersStore[key];
+        if (!u) continue;
+        if (isAdminEmail(u.email) || (currentUser && isSameLoggedUser(u))) {
+          msg.className = "status warn";
+          msg.textContent = "Pominięto konto głównego Administratora / aktualnie zalogowanego Planisty.";
+          continue;
+        }
+        removedNames.push(`#${u.nr} ${u.imie} ${u.nazwisko}`);
+        markPermanentlyDeleted(u);
         delete usersStore[key];
+        await postApi({ type: "delete_user", pin: PLANNER_PIN, email: u.email, imie: u.imie, nazwisko: u.nazwisko });
       }
 
       selectedStaffKeysForDelete.clear();
-      ensureUniqueNumbersAndSync();
       document.getElementById("deleteStaffConfirmBox").style.display = "none";
       document.getElementById("deleteStaffPinStep").style.display = "none";
       document.getElementById("deleteStaffPlannerPinInput").value = "";
 
+      ensureUniqueNumbersAndSync();
+      refreshNextRegNr();
       renderStaffTable();
       renderPermsTable();
       renderPlannerOverview();
       renderPhoneListTable();
-      refreshNextRegNr();
 
-      for (const { user } of toDelete) {
-        if (isAdminEmail(user.email)) continue;
-        await postApi({
-          type: "delete_user",
-          pin: PLANNER_PIN,
-          email: user.email,
-          imie: user.imie,
-          nazwisko: user.nazwisko
-        });
+      if (removedNames.length) {
+        msg.className = "status ok";
+        msg.textContent = `Usunięto trwale zaznaczonych pracowników (${removedNames.length}): ${removedNames.join(", ")}.`;
+      }
+    });
+
+    document.getElementById("tabLoginBtn").addEventListener("click", () => {
+      document.getElementById("tabLoginBtn").classList.add("active");
+      document.getElementById("tabRegisterBtn").classList.remove("active");
+      document.getElementById("loginBox").style.display = "block";
+      document.getElementById("registerBox").style.display = "none";
+      document.getElementById("authStatus").className = "status";
+    });
+
+    document.getElementById("tabRegisterBtn").addEventListener("click", () => {
+      document.getElementById("tabRegisterBtn").classList.add("active");
+      document.getElementById("tabLoginBtn").classList.remove("active");
+      document.getElementById("registerBox").style.display = "block";
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("authStatus").className = "status";
+      refreshNextRegNr();
+      updateRegisterDriverPermVisibility();
+    });
+
+    document.getElementById("regEmail").addEventListener("input", refreshNextRegNr);
+
+    document.getElementById("doRegisterBtn").addEventListener("click", async () => {
+      const imie = document.getElementById("regFirst").value.trim();
+      const nazwisko = document.getElementById("regLast").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("regPass").value.trim();
+      const funkcja = sanitizeFunction(document.getElementById("regFunction").value);
+      const driverPermChecked = document.getElementById("regDriverPermCheck").checked;
+      const st = document.getElementById("authStatus");
+
+      if (!imie || !nazwisko || !email || pass.length < 4) {
+        st.className = "status err";
+        st.textContent = "Uzupełnij imię, nazwisko, poprawny adres e-mail oraz hasło (min. 4 znaki).";
+        return;
       }
 
+      if (funkcja === "rat/piel/kier" && !driverPermChecked) {
+        st.className = "status err";
+        st.textContent = "Dla funkcji rat/piel/kier musisz zaznaczyć potwierdzenie uprawnień kierowcy pojazdu uprzywilejowanego oraz egzaminu z biegłości językowej na Polu Ruchu Naziemnego.";
+        return;
+      }
+
+      await fetchRemoteUsers();
+      clearDeletedMark({ email, imie, nazwisko });
+
+      const existing = usersStore[email];
+      const assignedNr = existing && Number(existing.nr) >= 1 ? Number(existing.nr) : getFirstFreeNumber(email);
+      const userObj = {
+        nr: assignedNr,
+        imie,
+        nazwisko,
+        email,
+        pass,
+        funkcja,
+        phone: existing ? sanitizePhone(existing.phone) : "",
+        mustChangePass: false,
+        driverPermConfirmed: funkcja === "rat/piel/kier"
+      };
+      usersStore[email] = userObj;
+      ensureUniqueNumbersAndSync();
+      await postApi({ type: "register", ...usersStore[email] });
+      await applySession(usersStore[email]);
+    });
+
+    document.getElementById("doLoginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value.trim();
+      const st = document.getElementById("authStatus");
+
+      if (!email || !pass) {
+        st.className = "status err";
+        st.textContent = "Wpisz adres e-mail oraz hasło.";
+        return;
+      }
+
+      st.className = "status warn";
+      st.textContent = "Sprawdzanie konta w bazie...";
+      await fetchRemoteUsers();
+
+      if (isPermanentlyDeleted({ email })) {
+        st.className = "status err";
+        st.textContent = "To konto zostało usunięte przez Planistę / Administratora.";
+        return;
+      }
+
+      let user = usersStore[email];
+
+      if (!user && isAdminEmail(email) && pass === PLANNER_PIN) {
+        user = {
+          nr: getFirstFreeNumber(email),
+          imie: "Henryk",
+          nazwisko: "Wiertek",
+          email: ADMIN_EMAIL,
+          pass: PLANNER_PIN,
+          funkcja: "rat/piel/kier",
+          phone: "",
+          mustChangePass: false
+        };
+        usersStore[email] = user;
+        ensureUniqueNumbersAndSync();
+        await postApi({ type: "register", ...usersStore[email] });
+      }
+
+      if (!user || user.pass !== pass) {
+        st.className = "status err";
+        st.textContent = "Nieprawidłowy e-mail lub hasło.";
+        return;
+      }
+
+      st.className = "status";
+      await applySession(user);
+    });
+
+    document.getElementById("forgotPassBtn").addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const st = document.getElementById("authStatus");
+      await fetchRemoteUsers();
+      if (!email || !usersStore[email]) {
+        st.className = "status err";
+        st.textContent = "Wpisz swój zarejestrowany adres e-mail powyżej, aby zresetować hasło.";
+        return;
+      }
+      const newPass = prompt("Podaj nowe hasło (min. 4 znaki):");
+      if (!newPass || newPass.trim().length < 4) return;
+      usersStore[email].pass = newPass.trim();
+      usersStore[email].mustChangePass = false;
+      persistAllStores();
+      await postApi({ type: "password_reset", email, newPass: usersStore[email].pass });
+      st.className = "status ok";
+      st.textContent = "Hasło zostało zmienione. Możesz się teraz zalogować.";
+    });
+
+    document.getElementById("saveOwnPassBtn").addEventListener("click", async () => {
+      const newPass = document.getElementById("ownNewPassInput").value.trim();
+      const st = document.getElementById("ownPassStatus");
+      if (!currentUser || newPass.length < 4) {
+        st.className = "status err";
+        st.textContent = "Nowe hasło musi mieć minimum 4 znaki.";
+        return;
+      }
+      currentUser.pass = newPass;
+      currentUser.mustChangePass = false;
+      usersStore[currentUser.email] = { ...currentUser };
+      ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
+        localStorage.setItem(k, JSON.stringify(currentUser));
+      });
+      persistAllStores();
+      await postApi({ type: "password_reset", email: currentUser.email, newPass });
+      document.getElementById("ownNewPassInput").value = "";
+      st.className = "status ok";
+      st.textContent = "Hasło startowe zostało zmienione na Twoje własne hasło.";
+      setTimeout(() => { document.getElementById("changeStarterPassBox").style.display = "none"; }, 1800);
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      isPlannerAuth = false;
+      if (plannerIdleTimer) {
+        clearTimeout(plannerIdleTimer);
+        plannerIdleTimer = null;
+      }
+      ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
+        localStorage.removeItem(k);
+      });
+      location.reload();
+    });
+
+    document.querySelectorAll(".tile-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.classList.contains("admin-only-tile") && !isPlannerAuth) return;
+        document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+
+        if (btn.dataset.tab === "tab-hours") renderHoursSummary();
+        if (btn.dataset.tab === "tab-roster") renderPublicRosterTab();
+        if (btn.dataset.tab === "tab-phone-list") renderPhoneListTable();
+        if (btn.dataset.tab === "tab-ind") document.getElementById("loadMyBtn").click();
+        if (btn.dataset.tab === "tab-planner" && isPlannerAuth) {
+          renderPlannerOverview();
+          renderPlannerDrafts();
+        }
+        if (btn.dataset.tab === "tab-perms" && isPlannerAuth) renderPermsTable();
+        if (btn.dataset.tab === "tab-staff" && isPlannerAuth) renderStaffTable();
+        if (btn.dataset.tab === "tab-requests" && isPlannerAuth) renderUnlockRequestsTab();
+      });
+    });
+
+    document.getElementById("formMonth").addEventListener("change", renderDays);
+    document.getElementById("formYear").addEventListener("change", renderDays);
+
+    document.getElementById("clearShiftsBtn").addEventListener("click", () => {
+      if (currentUser && getActiveLockRecordForMonthUser(`${MONTHS[formMonth.value]} ${formYear.value}`, currentUser)) return;
+      document.querySelectorAll(".shift-chip.selected").forEach(c => c.classList.remove("selected"));
+      document.getElementById("selectedCounter").textContent = "0";
+    });
+
+    document.getElementById("requestUnlockMyDeclBtn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
+      const reqKey = makeMonthPersonKey(mStr, currentUser);
+      const personName = `#${currentUser.nr} ${currentUser.imie} ${currentUser.nazwisko}`;
+      await window.requestUnlockProposal(encodeURIComponent(reqKey), personName, mStr);
+    });
+
+    document.getElementById("undoSubmitBtn").addEventListener("click", async () => {
+      const k = getLockKey();
+      const rec = submittedLocks[k];
+      if (!rec || Date.now() > rec.submittedAt + UNDO_WINDOW_MS) return;
+
+      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
+      getMonthPersonAliasKeys(mStr, currentUser).forEach(aliasKey => {
+        if (submittedLocks[aliasKey]) delete submittedLocks[aliasKey];
+      });
+      myDeclarations = myDeclarations.filter(d => !(d.email === currentUser.email && d.miesiac === mStr));
+      persistAllStores();
+      syncLockState();
+      if (isPlannerAuth) renderPlannerOverview();
+
+      await postApi({ type: "undo", email: currentUser.email, miesiac: mStr });
+      const st = document.getElementById("formStatus");
+      st.className = "status warn";
+      st.textContent = "Cofnięto wysłanie propozycji. Możesz poprawić dyspozycje i wysłać je ponownie.";
+    });
+
+    document.getElementById("dutyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const dutyCountRaw = document.getElementById("dutyCount").value.trim();
+      const st = document.getElementById("formStatus");
+      if (dutyCountRaw === "" || isNaN(Number(dutyCountRaw)) || Number(dutyCountRaw) < 0) {
+        st.className = "status err";
+        st.textContent = "Uzupełnij poprawnie obowiązkowe pole: Liczba dyżurów w miesiącu które mogę zabezpieczyć.";
+        return;
+      }
+
+      const m = parseInt(formMonth.value, 10);
+      const y = parseInt(formYear.value, 10);
+      const mStr = `${MONTHS[m]} ${y}`;
+      const teamPrefCode = normalizeTeamPreference(document.getElementById("teamPreference").value);
+      const teamPrefLabel = getTeamPreferenceLabel(teamPrefCode);
+      const selected = Array.from(document.querySelectorAll(".shift-chip.selected"));
+      const details = {};
+      selected.forEach(el => {
+        const d = el.dataset.day;
+        if (!details[d]) details[d] = [];
+        details[d].push(el.dataset.shift);
+      });
+
+      const summary = Object.entries(details).map(([d, arr]) => `${String(d).padStart(2, "0")}.${String(m + 1).padStart(2, "0")}: ${arr.join("+")}`).join(", ");
+      const payload = {
+        type: "declaration",
+        dataWyslania: new Date().toLocaleString("pl-PL"),
+        miesiac: mStr,
+        nr: currentUser.nr,
+        imie: currentUser.imie,
+        nazwisko: currentUser.nazwisko,
+        funkcja: sanitizeFunction(currentUser.funkcja),
+        email: currentUser.email,
+        liczbaDyzurow: Number(dutyCountRaw),
+        preferencjaZespolu: teamPrefCode,
+        preferencjaZespoluOpis: teamPrefLabel,
+        wybraneZmiany: summary,
+        dniSzczegoly: details
+      };
+
+      const aliasKeys = getMonthPersonAliasKeys(mStr, currentUser);
+      clearUnlockGrantForPerson(mStr, currentUser);
+      aliasKeys.forEach(ak => {
+        if (unlockRequests[ak]) delete unlockRequests[ak];
+      });
+      myDeclarations = myDeclarations.filter(d => {
+        if (d.miesiac !== mStr) return true;
+        const sameEmail = d.email && currentUser.email && d.email.toLowerCase() === currentUser.email.toLowerCase();
+        const sameName = String(d.imie || "").trim().toLowerCase() === String(currentUser.imie || "").trim().toLowerCase() &&
+                         String(d.nazwisko || "").trim().toLowerCase() === String(currentUser.nazwisko || "").trim().toLowerCase();
+        return !(sameEmail || sameName);
+      });
+      myDeclarations.push(payload);
+      submittedLocks[getLockKey()] = { submittedAt: Date.now(), payload };
+      persistAllStores();
+      syncLockState();
+      if (isPlannerAuth) {
+        renderPlannerOverview();
+        renderUnlockRequestsTab();
+      }
+      await postApi(payload);
+
+      st.className = "status ok";
+      st.textContent = `Zapisano deklarację na ${mStr} (${teamPrefLabel}). Pola zostały zablokowane (masz 30 sek. na ewentualne cofnięcie).`;
+    });
+
+    document.getElementById("loadMyBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      const mIdx = parseInt(document.getElementById("indMonthFilter").value, 10);
+      const yVal = parseInt(document.getElementById("indYearFilter").value, 10);
+      const mStr = `${MONTHS[mIdx]} ${yVal}`;
+      const match = findDeclarationForCurrentUserMonth(mStr);
+      const box = document.getElementById("indContent");
+      box.style.display = "block";
+
+      box.innerHTML = renderMyDeclarationsCalendarView(mIdx, yVal, mStr, match);
+    });
+
+    document.getElementById("indMonthFilter").addEventListener("change", () => {
+      if (currentUser) document.getElementById("loadMyBtn").click();
+    });
+    document.getElementById("indYearFilter").addEventListener("change", () => {
+      if (currentUser) document.getElementById("loadMyBtn").click();
+    });
+
+    document.getElementById("indExportCsvBtn").addEventListener("click", () => {
+      const mIdx = parseInt(document.getElementById("indMonthFilter").value, 10);
+      const yVal = parseInt(document.getElementById("indYearFilter").value, 10);
+      const mStr = `${MONTHS[mIdx]} ${yVal}`;
+      const match = findDeclarationForCurrentUserMonth(mStr);
+      if (!match) return;
+      const csv = "\uFEFFMiesiąc;Nr;Imię;Nazwisko;Funkcja;Preferencja zespołu;Liczba dyżurów;Wybrane zmiany\n" +
+        `"${match.miesiac}";"${match.nr}";"${match.imie}";"${match.nazwisko}";"${sanitizeFunction(match.funkcja)}";"${getTeamPreferenceLabel(match.preferencjaZespolu)}";"${match.liczbaDyzurow}";"${match.wybraneZmiany}"`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.csv`;
+      a.click();
+    });
+
+    document.getElementById("exportIcsBtn").addEventListener("click", () => {
+      const mIdx = parseInt(document.getElementById("indMonthFilter").value, 10);
+      const yVal = parseInt(document.getElementById("indYearFilter").value, 10);
+      const mStr = `${MONTHS[mIdx]} ${yVal}`;
+      const match = findDeclarationForCurrentUserMonth(mStr);
+      if (!match || !match.dniSzczegoly) return;
+
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//MPL Balice//Moje Dyspozycje//PL",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH"
+      ];
+      const dtStamp = formatIcsLocalDateTime(new Date(), new Date().getHours(), new Date().getMinutes());
+
+      Object.entries(match.dniSzczegoly).forEach(([dayStr, shifts]) => {
+        const d = parseInt(dayStr, 10);
+        (shifts || []).forEach(s => {
+          const isNight = s === "N";
+          const startDt = new Date(yVal, mIdx, d);
+          const endDt = isNight ? new Date(yVal, mIdx, d + 1) : new Date(yVal, mIdx, d);
+          const dtStart = formatIcsLocalDateTime(startDt, isNight ? 19 : 7, 0);
+          const dtEnd = formatIcsLocalDateTime(endDt, isNight ? 7 : 19, 0);
+          lines.push("BEGIN:VEVENT");
+          lines.push(`UID:balice-decl-${yVal}${String(mIdx + 1).padStart(2, "0")}${String(d).padStart(2, "0")}-${s}@mplbalice.local`);
+          lines.push(`DTSTAMP:${dtStamp}`);
+          lines.push(`DTSTART:${dtStart}`);
+          lines.push(`DTEND:${dtEnd}`);
+          lines.push(`SUMMARY:${escapeIcsText(`Moja dyspozycja MPL Balice — ${isNight ? "Noc (19:00-7:00)" : "Dzień (7:00-19:00)"}`)}`);
+          lines.push(`DESCRIPTION:${escapeIcsText(`Preferencja: ${getTeamPreferenceLabel(match.preferencjaZespolu)}`)}`);
+          lines.push("END:VEVENT");
+        });
+      });
+
+      lines.push("END:VCALENDAR");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8;" }));
+      a.download = `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.ics`;
+      a.click();
+    });
+
+    document.getElementById("hoursMonthDropdown").addEventListener("change", () => {
+      selectedCalendarDays.clear();
+      selectedEntryIds.clear();
+      renderHoursSummary();
+    });
+
+    document.getElementById("addConfirmBtn").addEventListener("click", async () => {
+      const selectedMonth = getSelectedHoursMonth();
+      const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
+      const st = document.getElementById("confStatus");
+
+      const daysArr = Array.from(selectedCalendarDays).sort((a, b) => a - b);
+      if (!daysArr.length) {
+        st.className = "status err";
+        st.textContent = "Zaznacz w kalendarzu powyżej przynajmniej jeden dzień.";
+        return;
+      }
+
+      const [sysMode, rangeStr] = document.getElementById("confShiftSystem").value.split("|");
+      const chosenRoles = Array.from(selectedRoleChips);
+      if (!chosenRoles.length) {
+        st.className = "status err";
+        st.textContent = "Wybierz Stanowisko / Zespół.";
+        return;
+      }
+
+      if (sysMode === "12" && chosenRoles.length !== 1) {
+        st.className = "status err";
+        st.textContent = "Dla dyżuru 12-godzinnego wybierz dokładnie 1 stanowisko / zespół.";
+        return;
+      }
+
+      if (sysMode === "24" && (chosenRoles.length < 1 || chosenRoles.length > 2)) {
+        st.className = "status err";
+        st.textContent = "Dla dyżuru 24-godzinnego wybierz 1 stanowisko (24h) albo 2 stanowiska (po 12h każde).";
+        return;
+      }
+
+      const hoursPerRole = sysMode === "24" ? (chosenRoles.length === 2 ? 12 : 24) : 12;
+      const uKey = getCurrentUserKey();
+      const createdEntries = [];
+
+      daysArr.forEach(dayNum => {
+        const holHoursForSplit = calcHolidayHoursForEntry(yVal, mIdx, dayNum, sysMode, rangeStr, hoursPerRole);
+
+        chosenRoles.forEach((roleTeam, idx) => {
+          const entry = {
+            id: `conf_${Date.now()}_${dayNum}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            userKey: uKey,
+            imie: currentUser ? currentUser.imie : "",
+            nazwisko: currentUser ? currentUser.nazwisko : "",
+            miesiac: selectedMonth,
+            dzien: dayNum,
+            systemGodzin: sysMode,
+            godziny: sysMode === "24" && chosenRoles.length === 2
+              ? `24h podział (${hoursPerRole}h) • ${rangeStr}`
+              : rangeStr,
+            godzinLiczba: hoursPerRole,
+            godzinySwiateczne: holHoursForSplit,
+            stanowiskoZespol: roleTeam
+          };
+          confirmations.push(entry);
+          createdEntries.push(entry);
+        });
+      });
+
+      selectedCalendarDays.clear();
+      persistAllStores();
+      renderHoursSummary();
+      for (const entry of createdEntries) {
+        await postApi({ type: "confirmation", ...entry });
+      }
+
+      st.className = "status ok";
+      st.textContent = `Potwierdzono dyżur dla ${daysArr.length} ${daysArr.length === 1 ? "dnia" : "dni"} (${selectedMonth}): ${chosenRoles.map(r => `${r} (${hoursPerRole}h/dzień)`).join(", ")}.`;
+    });
+
+    document.getElementById("selectAllEntriesBtn").addEventListener("click", () => {
+      const selectedMonth = getSelectedHoursMonth();
+      getUserMonthConfirmations(selectedMonth).forEach(c => selectedEntryIds.add(c.id));
+      renderHoursSummary();
+    });
+
+    document.getElementById("clearSelectedEntriesBtn").addEventListener("click", () => {
+      selectedEntryIds.clear();
+      renderHoursSummary();
+    });
+
+    document.getElementById("revertSelectedEntryBtn").addEventListener("click", () => {
+      if (!selectedEntryIds.size) return;
+      const removedCount = selectedEntryIds.size;
+      confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
+      selectedEntryIds.clear();
+      persistAllStores();
+      renderHoursSummary();
+      const st = document.getElementById("confStatus");
+      st.className = "status warn";
+      st.textContent = `Cofnięto zaznaczone błędne wpisy (${removedCount}) i przeliczono sumę godzin oraz kwotę w tabeli.`;
+    });
+
+    document.getElementById("genDraftSpBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const mStr = document.getElementById("planMonthSelect").value;
+      const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || {
+        monthStr: mStr,
+        spRows: [],
+        legendHtml: "",
+        accepted: false,
+        acceptedAt: null
+      };
+
+      const built = buildShiftAssignmentForMonth(mStr, "sp");
+      existing.spRows = built.spRows;
+      existing.legendHtml = built.legendHtml;
+      existing.accepted = false;
+      existing.acceptedAt = null;
+      rostersStore[mStr] = existing;
+      persistAllStores();
+
+      renderPlannerDrafts();
+      activeRosterSourceMode = "month";
+      initRosterSelectors(mStr);
+      renderPublicRosterTab();
+      await postApi({ type: "roster_draft", pin: PLANNER_PIN, monthStr: mStr, roster: existing });
+
+      setStatusMessage(
+        "plan",
+        "ok",
+        `Wygenerowano draft: Grafik Zespół S / Zespół P (${mStr}) — każda zmiana obsadzona 1 osobą na stanowisku, zgodnie z uprawnieniami (Kierowca = rat/piel/kier), preferencjami zespołu i maks. ciągiem 48h.`
+      );
+    });
+
+    document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const np = document.getElementById("newPlannerPassInput").value.trim();
+      const st = document.getElementById("unlockRequestStatus");
+      if (np.length < 4) {
+        st.className = "status err no-print";
+        st.textContent = "Nowe hasło planisty musi mieć min. 4 znaki.";
+        return;
+      }
+      PLANNER_PIN = np;
+      ["balice_planner_pin_v16", "balice_planner_pin_v15", "balice_planner_pin_v14", "balice_planner_pin_v13"].forEach(k => {
+        localStorage.setItem(k, PLANNER_PIN);
+      });
+      if (usersStore[ADMIN_EMAIL]) {
+        usersStore[ADMIN_EMAIL].pass = PLANNER_PIN;
+        persistAllStores();
+      }
+      document.getElementById("newPlannerPassInput").value = "";
+      await postApi({ type: "planner_pin_change", newPin: PLANNER_PIN });
+      st.className = "status ok no-print";
+      st.textContent = "Zmieniono hasło planisty.";
+    });
+
+    document.getElementById("addStaffBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const imie = document.getElementById("staffFirst").value.trim();
+      const nazwisko = document.getElementById("staffLast").value.trim();
+      const email = document.getElementById("staffEmail").value.trim().toLowerCase();
+      const starterPass = document.getElementById("staffStarterPass").value.trim();
+      const funkcja = sanitizeFunction(document.getElementById("staffFunc").value);
+      const msg = document.getElementById("staffMsg");
+
+      if (!imie || !nazwisko || !email || starterPass.length < 4) {
+        msg.className = "status err";
+        msg.textContent = "Wpisz imię, nazwisko, e-mail oraz hasło pierwszego logowania (min. 4 znaki).";
+        return;
+      }
+
+      clearDeletedMark({ email, imie, nazwisko });
+      const existing = usersStore[email];
+      const assignedNr = existing && Number(existing.nr) >= 1 ? Number(existing.nr) : getFirstFreeNumber(email);
+      const userObj = {
+        nr: assignedNr,
+        imie,
+        nazwisko,
+        email,
+        pass: starterPass,
+        funkcja,
+        phone: existing ? sanitizePhone(existing.phone) : "",
+        mustChangePass: true
+      };
+      usersStore[email] = userObj;
+      ensureUniqueNumbersAndSync();
+      refreshNextRegNr();
+      await postApi({ type: "register", ...usersStore[email] });
+
+      document.getElementById("staffFirst").value = "";
+      document.getElementById("staffLast").value = "";
+      document.getElementById("staffEmail").value = "";
+      document.getElementById("staffStarterPass").value = "";
+      renderStaffTable();
+      renderPermsTable();
+      renderPlannerOverview();
+      renderPhoneListTable();
       msg.className = "status ok";
-      msg.textContent = `Usunięto zaznaczonych pracowników (${toDelete.length}). Zwolnione numery porządkowe wracają do puli wolnych numerów.`;
+      msg.textContent = `Dodano pracownika: #${usersStore[email].nr} ${imie} ${nazwisko} (${funkcja}). Konto zostało utworzone automatycznie z hasłem startowym.`;
     });
 
     document.getElementById("sendInviteBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
-      const toEmail = document.getElementById("inviteEmailInput").value.trim();
-      if (!toEmail) { alert("Wpisz adres e-mail nowego pracownika."); return; }
+      const targetEmail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
       const senderEmail = getSenderEmail();
-      const baseUrl = window.location.href.split("#")[0].split("?")[0];
-      const inviteUrl = `${baseUrl}?invite=${encodeURIComponent(toEmail)}`;
-      document.getElementById("inviteGeneratedLink").innerHTML =
-        `Nadawca (Planista / Admin): <strong>${escapeHtml(senderEmail)}</strong><br>` +
-        `Link aktywacyjny: <a href="${escapeHtml(inviteUrl)}">${escapeHtml(inviteUrl)}</a>`;
-
-      const subject = encodeURIComponent("Zaproszenie do systemu dyspozycji i grafików — MPL Balice");
+      const msg = document.getElementById("staffMsg");
+      if (!targetEmail) {
+        msg.className = "status err";
+        msg.textContent = "Wpisz adres e-mail pracownika, do którego chcesz wysłać zaproszenie.";
+        return;
+      }
+      const baseUrl = window.location.href.split("?")[0];
+      const inviteLink = `${baseUrl}?invite=${encodeURIComponent(targetEmail)}`;
+      document.getElementById("inviteGeneratedLink").textContent = `Wygenerowany link aktywacyjny: ${inviteLink}`;
+      const subject = encodeURIComponent("Zaproszenie do systemu Dyżury i Grafik — MPL Balice");
       const body = encodeURIComponent(
-        `Dzień dobry,\n\n` +
-        `Planista / Administrator (${senderEmail}) zaprasza Cię do rejestracji w systemie dyspozycji i grafików MPL Balice.\n\n` +
-        `Kliknij poniższy link, wybierz zakładkę „Utwórz konto (pierwszy raz)”, uzupełnij swoje dane oraz zatwierdź rejestrację:\n` +
-        `${inviteUrl}\n\n` +
-        `Pozdrawiam,\n${senderEmail}`
+        `Cześć,\n\nZapraszam do systemu Dyżury i Grafik MPL Balice (nadawca: ${senderEmail}).\nKliknij w link aktywacyjny, aby przejść do logowania / utworzenia konta:\n${inviteLink}\n\nPozdrawiam,\nHenryk Wiertek (${senderEmail})`
       );
-      window.location.href = `mailto:${encodeURIComponent(toEmail)}?cc=${encodeURIComponent(senderEmail)}&subject=${subject}&body=${body}`;
+      window.location.href = `mailto:${encodeURIComponent(targetEmail)}?cc=${encodeURIComponent(senderEmail)}&subject=${subject}&body=${body}`;
+      msg.className = "status ok";
+      msg.textContent = `Otwarto program pocztowy z zaproszeniem dla ${targetEmail} (kopia do ${senderEmail}).`;
+    });
+
+    document.getElementById("refreshStaffBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const msg = document.getElementById("staffMsg");
+      msg.className = "status warn";
+      msg.textContent = "Odświeżanie listy pracowników z bazy...";
+      await fetchRemoteUsers();
+      refreshNextRegNr();
+      renderStaffTable();
+      renderPermsTable();
+      renderPlannerOverview();
+      renderPhoneListTable();
+      msg.className = "status ok";
+      msg.textContent = "Lista pracowników została zaktualizowana.";
+    });
+
+    document.getElementById("syncSheetBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const st = document.getElementById("unlockRequestStatus");
+      st.className = "status warn no-print";
+      st.textContent = "Synchronizacja z Arkuszem Google...";
+      await fetchRemoteUsers();
+      refreshNextRegNr();
+      renderPlannerOverview();
+      renderStaffTable();
+      renderPermsTable();
+      renderPhoneListTable();
+      renderUnlockRequestsTab();
+      renderPlannerExecutionSection();
+      st.className = "status ok no-print";
+      st.textContent = "Zsynchronizowano dane z Arkuszem Google.";
     });
 
     const params = new URLSearchParams(window.location.search);
@@ -5554,13 +5632,10 @@
       refreshNextRegNr();
     }
 
-    ensureUniqueNumbersAndSync();
-    if (currentUser) applySession(currentUser);
-    else {
-      fetchRemoteUsers().then(() => {
-        ensureUniqueNumbersAndSync();
-        refreshNextRegNr();
-      });
+    if (currentUser) {
+      applySession(currentUser);
+    } else {
+      fetchRemoteUsers().then(() => refreshNextRegNr());
     }
   });
 </script>

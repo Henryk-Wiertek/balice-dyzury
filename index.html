@@ -640,6 +640,7 @@
         <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <button type="submit" class="btn btn-primary" id="submitBtn">Wyślij propozycję dyżurów</button>
           <button type="button" class="btn btn-outline" id="requestUnlockMyDeclBtn" style="display:none;">🔓 Poproś o odblokowanie dyspozycji</button>
+          <button type="button" class="btn btn-outline btn-sm" id="checkMyUnlockStatusBtn" style="display:none;">↻ Sprawdź czy odblokowano</button>
           <button type="button" class="btn btn-undo" id="undoSubmitBtn" style="display:none;">↩ Cofnij wysłanie (30s)</button>
           <button type="button" class="btn btn-outline" id="clearShiftsBtn">Wyczyść zaznaczenia</button>
         </div>
@@ -1165,6 +1166,7 @@
   const UNDO_WINDOW_MS = 30000;
   const PLANNER_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
   const REJECTED_REQUEST_TTL_MS = 24 * 60 * 60 * 1000;
+  const UNLOCK_POLL_INTERVAL_MS = 12000;
   const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier"]);
 
   const STORAGE_KEYS = Object.freeze({
@@ -1216,7 +1218,7 @@
   if (defM > 11) { defM = 0; defY++; }
 
   // =========================================================================
-  // 2. ZOPTYMALIZOWANY STORAGE (Jednorazowa migracja + Debounced Save)
+  // 2. ZOPTYMALIZOWANY STORAGE (Migracja + Debounced Save)
   // =========================================================================
   function migrateLegacyStorageOnce() {
     Object.values(STORAGE_KEYS).forEach(v17Key => {
@@ -1276,7 +1278,7 @@
       return;
     }
     if (persistTimer) clearTimeout(persistTimer);
-    persistTimer = setTimeout(flushAllStoresNow, 200);
+    persistTimer = setTimeout(flushAllStoresNow, 180);
   }
   window.addEventListener("beforeunload", flushAllStoresNow);
 
@@ -1294,6 +1296,8 @@
   let isPlannerAuth = false;
   let plannerIdleTimer = null;
   let undoTimer = null;
+  let unlockPollTimer = null;
+  let isSyncInProgress = false;
   let pendingPdfExportContext = null;
 
   const movableHolidaysCache = new Map();
@@ -1329,7 +1333,7 @@
   }
 
   // =========================================================================
-  // 4. NARZĘDZIA POMOCNICZE (HTML, DATY, WALIDACJA)
+  // 4. NARZĘDZIA POMOCNICZE
   // =========================================================================
   const $ = (id) => document.getElementById(id);
 
@@ -1600,7 +1604,7 @@
   }
 
   // =========================================================================
-  // 6. BLOKADY, PROŚBY O ODBLOKOWANIE I PRZYPISYWANIE UŻYTKOWNIKÓW
+  // 6. BLOKADY, PROŚBY O ODBLOKOWANIE I SYNCHRONIZACJA MIĘDZY URZĄDZENIAMI
   // =========================================================================
   function cleanupExpiredRejectedRequests(shouldSave = true) {
     const nowTs = Date.now();
@@ -1648,6 +1652,27 @@
     return null;
   }
 
+  function parseCompositeKey(rawKey, fallbackMonth = "") {
+    const cleanKey = String(rawKey || "").trim();
+    const parts = cleanKey.split("__");
+    const mPart = String(fallbackMonth || parts[0] || "").trim();
+    const identPart = String(parts.slice(1).join("__") || "").trim().toLowerCase();
+
+    const nrMatch = identPart.match(/^#?(\d+)$/);
+    const guessedNr = nrMatch ? parseInt(nrMatch[1], 10) : NaN;
+    const guessedImie = (!identPart.includes("@") && identPart.includes("_")) ? identPart.split("_")[0] : "";
+    const guessedNazw = (!identPart.includes("@") && identPart.includes("_")) ? identPart.split("_").slice(1).join("_") : "";
+
+    const matchedUser = findMatchedUser({
+      email: identPart.includes("@") ? identPart : "",
+      imie: guessedImie,
+      nazwisko: guessedNazw,
+      nr: guessedNr
+    });
+
+    return { mPart, identPart, matchedUser };
+  }
+
   function makeMonthPersonKey(monthStr, user) {
     const matched = findMatchedUser(user) || user || {};
     const email = String(matched.email || "").trim().toLowerCase();
@@ -1663,15 +1688,56 @@
     [user, matched].filter(Boolean).forEach(u => {
       const email = String(u.email || "").trim().toLowerCase();
       const namePart = normalizeNameKey(u.imie, u.nazwisko);
+      const nrNum = Number(u.nr);
       if (email) keys.add(`${m}__${email}`);
       if (namePart && namePart !== "_") keys.add(`${m}__${namePart}`);
+      if (Number.isInteger(nrNum) && nrNum >= 1) {
+        keys.add(`${m}__#${nrNum}`);
+        keys.add(`${m}__${nrNum}`);
+      }
     });
     return Array.from(keys);
   }
 
+  function expandAllAliasKeys(baseKey, meta = {}) {
+    const { mPart, identPart, matchedUser } = parseCompositeKey(baseKey, meta.monthStr);
+    const m = String(meta.monthStr || mPart || "").trim();
+    const userFromMeta = findMatchedUser({
+      email: meta.email || (identPart.includes("@") ? identPart : ""),
+      imie: meta.imie,
+      nazwisko: meta.nazwisko,
+      nr: meta.nr
+    }) || matchedUser;
+
+    const aliasKeys = new Set();
+    if (baseKey) aliasKeys.add(String(baseKey).trim());
+    if (m) {
+      if (identPart) aliasKeys.add(`${m}__${identPart}`);
+      if (meta.email) aliasKeys.add(`${m}__${String(meta.email).trim().toLowerCase()}`);
+      if (userFromMeta) getAllMonthPersonKeys(m, userFromMeta).forEach(k => aliasKeys.add(k));
+    }
+    return { monthStr: m, matchedUser: userFromMeta, aliasKeys: Array.from(aliasKeys) };
+  }
+
   const clearAllLocksForMonthUser = (mStr, user) => getAllMonthPersonKeys(mStr, user).forEach(k => delete submittedLocks[k]);
   const clearUnlockGrantForPerson = (mStr, user) => getAllMonthPersonKeys(mStr, user).forEach(k => delete unlockedGrants[k]);
-  const isProposalUnlockedForMonthUser = (mStr, user) => getAllMonthPersonKeys(mStr, user).some(k => Boolean(unlockedGrants[k]?.unlocked));
+
+  function isProposalUnlockedForMonthUser(mStr, user) {
+    const keys = getAllMonthPersonKeys(mStr, user);
+    if (keys.some(k => Boolean(unlockedGrants[k]?.unlocked))) return true;
+    const matched = findMatchedUser(user) || user || {};
+    const targetEmail = String(matched.email || "").trim().toLowerCase();
+    const targetName = normalizeNameKey(matched.imie, matched.nazwisko);
+
+    return Object.entries(unlockedGrants).some(([gKey, gVal]) => {
+      if (!gVal?.unlocked) return false;
+      const parsed = parseCompositeKey(gKey, gVal.monthStr);
+      if (parsed.monthStr && parsed.monthStr !== String(mStr || "").trim()) return false;
+      if (targetEmail && (parsed.identPart === targetEmail || parsed.matchedUser?.email?.toLowerCase() === targetEmail)) return true;
+      if (targetName && targetName !== "_" && parsed.matchedUser && normalizeNameKey(parsed.matchedUser.imie, parsed.matchedUser.nazwisko) === targetName) return true;
+      return false;
+    });
+  }
 
   function findDeclarationForUserMonth(monthStr, user) {
     if (!user) return null;
@@ -1727,40 +1793,33 @@
     return null;
   }
 
-  function setUnlockGrantForPerson(baseKey, grantPayload) {
-    const [rawM, rawIdent] = baseKey.split("__");
-    const mPart = String(grantPayload?.monthStr || rawM || "").trim();
-    const identPart = String(rawIdent || "").trim().toLowerCase();
-    const matchedUser = findMatchedUser({ email: identPart, imie: identPart.split("_")[0] || "", nazwisko: identPart.split("_").slice(1).join("_") || "" });
-    const aliasKeys = new Set([baseKey]);
-    if (mPart) {
-      if (identPart) aliasKeys.add(`${mPart}__${identPart}`);
-      if (matchedUser) getAllMonthPersonKeys(mPart, matchedUser).forEach(k => aliasKeys.add(k));
-    }
-    const approvedAt = grantPayload?.approvedAt || new Date().toLocaleString("pl-PL");
-    const personName = grantPayload?.personName || (matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : "");
+  function setUnlockGrantForPerson(baseKey, grantPayload = {}) {
+    const { monthStr, matchedUser, aliasKeys } = expandAllAliasKeys(baseKey, grantPayload);
+    const approvedAt = grantPayload.approvedAt || new Date().toLocaleString("pl-PL");
+    const personName = grantPayload.personName || (matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : "");
 
     aliasKeys.forEach(k => {
-      unlockedGrants[k] = { unlocked: true, approvedAt, personName, monthStr: mPart };
+      unlockedGrants[k] = {
+        unlocked: true,
+        approvedAt,
+        personName,
+        monthStr,
+        email: matchedUser?.email || grantPayload.email || ""
+      };
       delete submittedLocks[k];
       delete unlockRequests[k];
     });
-    return Array.from(aliasKeys);
+    return { aliasKeys, monthStr, matchedUser, personName };
   }
 
   function rejectUnlockRequestForPerson(baseKey, personName, monthStr) {
-    const [rawM, rawIdent] = baseKey.split("__");
-    const mPart = String(monthStr || rawM || "").trim();
-    const identPart = String(rawIdent || "").trim().toLowerCase();
-    const matchedUser = findMatchedUser({ email: identPart, imie: identPart.split("_")[0] || "", nazwisko: identPart.split("_").slice(1).join("_") || "" });
-    const aliasKeys = new Set([baseKey]);
-    if (mPart) {
-      if (identPart) aliasKeys.add(`${mPart}__${identPart}`);
-      if (matchedUser) getAllMonthPersonKeys(mPart, matchedUser).forEach(k => aliasKeys.add(k));
-    }
+    const expanded = expandAllAliasKeys(baseKey, { monthStr });
+    const mPart = expanded.monthStr;
+    const matchedUser = expanded.matchedUser;
+    const aliasKeys = expanded.aliasKeys;
     const nowTs = Date.now();
     const rejectedAt = new Date(nowTs).toLocaleString("pl-PL");
-    const restoredLock = restoreActiveLockForMonthUser(mPart, matchedUser || { email: identPart });
+    const restoredLock = restoreActiveLockForMonthUser(mPart, matchedUser || { email: parseCompositeKey(baseKey, mPart).identPart });
     const canonicalKey = matchedUser ? makeMonthPersonKey(mPart, matchedUser) : baseKey;
 
     aliasKeys.forEach(k => {
@@ -1773,15 +1832,16 @@
       requestedAt: unlockRequests[baseKey]?.requestedAt || rejectedAt,
       rejectedAt,
       rejectedAtTs: nowTs,
-      personName: personName || (matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : identPart),
+      personName: personName || (matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : baseKey),
       monthStr: mPart,
+      email: matchedUser?.email || "",
       status: "rejected"
     };
-    return Array.from(aliasKeys);
+    return { aliasKeys, monthStr: mPart, matchedUser };
   }
 
   // =========================================================================
-  // 7. KOMUNIKACJA Z API (GOOGLE APPS SCRIPT)
+  // 7. KOMUNIKACJA Z API (POST + FALLBACK GET DLA NIEZAWODNEJ SYNCHRONIZACJI)
   // =========================================================================
   async function postApi(payload) {
     if (!API_URL || API_URL.startsWith("WKLEJ_")) return false;
@@ -1798,17 +1858,20 @@
     }
   }
 
-  async function sendUnlockRequestToBackend(reqObj) {
-    await postApi(reqObj);
+  async function sendUnlockActionToBackend(actionType, payloadObj) {
+    await postApi({ type: actionType, ...payloadObj });
     if (!API_URL || API_URL.startsWith("WKLEJ_")) return;
     try {
       const qs = new URLSearchParams({
-        action: "unlock_request",
-        reqKey: reqObj.reqKey || "",
-        personName: reqObj.personName || "",
-        monthStr: reqObj.monthStr || "",
-        requestedAt: reqObj.requestedAt || "",
-        email: reqObj.email || "",
+        action: actionType,
+        reqKey: String(payloadObj.reqKey || ""),
+        aliasKeys: Array.isArray(payloadObj.aliasKeys) ? payloadObj.aliasKeys.join(",") : "",
+        personName: String(payloadObj.personName || ""),
+        monthStr: String(payloadObj.monthStr || ""),
+        email: String(payloadObj.email || ""),
+        requestedAt: String(payloadObj.requestedAt || ""),
+        approvedAt: String(payloadObj.approvedAt || ""),
+        rejectedAt: String(payloadObj.rejectedAt || ""),
         t: String(Date.now())
       });
       await fetch(`${API_URL}${API_URL.includes("?") ? "&" : "?"}${qs.toString()}`, { method: "GET" });
@@ -1816,8 +1879,11 @@
   }
 
   async function fetchRemoteUsers() {
+    if (isSyncInProgress) return false;
     cleanupExpiredRejectedRequests(false);
     if (!API_URL || API_URL.startsWith("WKLEJ_")) return false;
+
+    isSyncInProgress = true;
     try {
       const resp = await fetch(`${API_URL}${API_URL.includes("?") ? "&" : "?"}t=${Date.now()}`, { method: "GET" });
       if (!resp.ok) return false;
@@ -1847,9 +1913,12 @@
         });
       }
 
+      // Najpierw zaczytujemy zgody na odblokowanie z serwera
       if (data.unlockedGrants && typeof data.unlockedGrants === "object") {
         Object.entries(data.unlockedGrants).forEach(([gKey, gVal]) => {
-          if (gVal?.unlocked) setUnlockGrantForPerson(gKey, gVal);
+          if (gVal && (gVal.unlocked === true || String(gVal.unlocked).toLowerCase() === "true")) {
+            setUnlockGrantForPerson(gKey, gVal);
+          }
         });
       }
 
@@ -1900,8 +1969,8 @@
           mergedMap.set(mapKey, normalizedDecl);
 
           const personRef = matchedUser || { email: resolvedEmail, imie: normalizedDecl.imie, nazwisko: normalizedDecl.nazwisko };
+          const hasOpenGrant = isProposalUnlockedForMonthUser(m, personRef);
           const candidateKeys = getAllMonthPersonKeys(m, personRef);
-          const hasOpenGrant = candidateKeys.some(k => Boolean(unlockedGrants[k]?.unlocked));
 
           if (hasOpenGrant) {
             candidateKeys.forEach(k => delete submittedLocks[k]);
@@ -1928,51 +1997,72 @@
       if (data.unlockRequests && typeof data.unlockRequests === "object") {
         Object.entries(data.unlockRequests).forEach(([reqKey, reqVal]) => {
           if (!reqVal) return;
-          const [rawM, rawIdent] = reqKey.split("__");
-          const mPart = String(reqVal.monthStr || rawM || "").trim();
-          const identPart = String(rawIdent || "").trim().toLowerCase();
-          const matchedUser = findMatchedUser({ email: identPart, imie: identPart.split("_")[0] || "", nazwisko: identPart.split("_").slice(1).join("_") || "" });
-          const aliases = new Set([reqKey]);
-          if (mPart && matchedUser) getAllMonthPersonKeys(mPart, matchedUser).forEach(k => aliases.add(k));
-          const alreadyUnlocked = Array.from(aliases).some(k => Boolean(unlockedGrants[k]?.unlocked));
+          const expanded = expandAllAliasKeys(reqKey, reqVal);
+          const mPart = expanded.monthStr;
+          const matchedUser = expanded.matchedUser;
+          const aliases = expanded.aliasKeys;
+          const alreadyUnlocked = matchedUser
+            ? isProposalUnlockedForMonthUser(mPart, matchedUser)
+            : aliases.some(k => Boolean(unlockedGrants[k]?.unlocked));
 
           if (reqVal.status === "pending" && !alreadyUnlocked) {
-            const existingRejected = Array.from(aliases).map(k => unlockRequests[k]).find(r => r?.status === "rejected");
+            const existingRejected = aliases.map(k => unlockRequests[k]).find(r => r?.status === "rejected");
             const remoteReqTs = parsePolishDateToTimestamp(reqVal.requestedAt);
             const localRejTs = existingRejected ? (Number(existingRejected.rejectedAtTs) || parsePolishDateToTimestamp(existingRejected.rejectedAt)) : 0;
 
             if (!existingRejected || (remoteReqTs > 0 && localRejTs > 0 && remoteReqTs > localRejTs)) {
-              Array.from(aliases).forEach(k => { if (unlockRequests[k]?.status === "rejected") delete unlockRequests[k]; });
+              aliases.forEach(k => { if (unlockRequests[k]?.status === "rejected") delete unlockRequests[k]; });
               const targetKey = matchedUser ? makeMonthPersonKey(mPart, matchedUser) : reqKey;
               unlockRequests[targetKey] = {
                 requestedAt: reqVal.requestedAt || new Date().toLocaleString("pl-PL"),
-                personName: reqVal.personName || (matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : identPart),
+                personName: reqVal.personName || (matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : reqKey),
                 monthStr: mPart,
+                email: matchedUser?.email || reqVal.email || "",
                 status: "pending"
               };
             }
           } else if (reqVal.status === "rejected") {
             const rejTs = Number(reqVal.rejectedAtTs) || parsePolishDateToTimestamp(reqVal.rejectedAt) || Date.now();
             if ((Date.now() - rejTs) < REJECTED_REQUEST_TTL_MS) {
-              Array.from(aliases).forEach(k => {
+              aliases.forEach(k => {
                 delete unlockedGrants[k];
                 unlockRequests[k] = { ...reqVal, status: "rejected", monthStr: mPart, rejectedAtTs: rejTs };
               });
             }
+          } else if (reqVal.status === "approved" || reqVal.status === "unlocked") {
+            setUnlockGrantForPerson(reqKey, reqVal);
           }
         });
       }
 
       ensureUniqueNumbersAndSync();
       updateRequestsBadge();
-      if (isPlannerAuth) renderUnlockRequestsTab();
+      if (isPlannerAuth) {
+        renderPlannerOverview();
+        renderUnlockRequestsTab();
+      }
       refreshEmployeeFormStateIfNeeded();
       return true;
     } catch (_) {
       cleanupExpiredRejectedRequests();
       updateRequestsBadge();
       return false;
+    } finally {
+      isSyncInProgress = false;
     }
+  }
+
+  function startUnlockBackgroundSync() {
+    if (unlockPollTimer) clearInterval(unlockPollTimer);
+    unlockPollTimer = setInterval(() => {
+      if (!currentUser || $("mainApp").style.display === "none") return;
+      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
+      const hasPending = hasPendingUnlockRequestForMonthUser(mStr, currentUser);
+      const isLocked = Boolean(getActiveLockRecordForMonthUser(mStr, currentUser));
+      if (hasPending || isLocked || isPlannerAuth) {
+        fetchRemoteUsers();
+      }
+    }, UNLOCK_POLL_INTERVAL_MS);
   }
 
   // =========================================================================
@@ -2097,6 +2187,7 @@
     const submitBtn = $("submitBtn");
     const undoBtn = $("undoSubmitBtn");
     const reqUnlockBtn = $("requestUnlockMyDeclBtn");
+    const checkUnlockBtn = $("checkMyUnlockStatusBtn");
     const teamPrefEl = $("teamPreference");
     const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
     const isGrantedOpen = Boolean(currentUser && isProposalUnlockedForMonthUser(mStr, currentUser));
@@ -2122,6 +2213,8 @@
       reqUnlockBtn.disabled = hasPendingReq;
       reqUnlockBtn.textContent = hasPendingReq ? "⏳ Prośba o odblokowanie wysłana" : "🔓 Poproś o odblokowanie dyspozycji";
 
+      checkUnlockBtn.style.display = hasPendingReq ? "inline-flex" : "none";
+
       const tick = () => {
         const left = (rec.submittedAt + UNDO_WINDOW_MS) - Date.now();
         if (left > 0) {
@@ -2141,6 +2234,7 @@
       undoBtn.style.display = "none";
       reqUnlockBtn.style.display = "none";
       reqUnlockBtn.disabled = false;
+      checkUnlockBtn.style.display = "none";
       $("dutyCount").disabled = false;
       teamPrefEl.disabled = false;
       $("daysContainer").classList.remove("days-locked");
@@ -2150,10 +2244,20 @@
   function refreshEmployeeFormStateIfNeeded() {
     if (!currentUser || $("mainApp").style.display === "none") return;
     const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-    if (isProposalUnlockedForMonthUser(mStr, currentUser)) {
+    const wasLockedBefore = $("submitBtn")?.disabled === true;
+    const isNowUnlocked = isProposalUnlockedForMonthUser(mStr, currentUser);
+
+    if (isNowUnlocked) {
       clearAllLocksForMonthUser(mStr, currentUser);
-      const decl = findDeclarationForUserMonth(mStr, currentUser);
-      if (decl) applySavedDeclarationToForm(decl);
+      if (wasLockedBefore) {
+        const decl = findDeclarationForUserMonth(mStr, currentUser);
+        if (decl) applySavedDeclarationToForm(decl);
+        const formSt = $("formStatus");
+        if (formSt) {
+          formSt.className = "status ok";
+          formSt.textContent = `✓ Planista zatwierdził odblokowanie dyspozycji na ${mStr}. Możesz teraz poprawić wpis i wysłać ponownie.`;
+        }
+      }
     }
     syncLockState();
   }
@@ -3106,7 +3210,6 @@
     `;
   }
 
-  // Algorytm generowania grafiku (zoptymalizowany pod kątem minimalizacji alokacji)
   function buildShiftAssignmentForMonth(mStr) {
     ensureUniqueNumbersAndSync();
     const { mIdx, yVal } = parseMonthYearStr(mStr);
@@ -3340,15 +3443,28 @@
     updateRequestsBadge();
     const body = $("unlockRequestsBody");
     if (!body) return;
-    const entries = Object.entries(unlockRequests).filter(([, req]) => Boolean(req));
+
+    // Deduplikacja wpisów po (miesiąc + pracownik), aby nigdy nie wyświetlać zduplikowanych wierszy
+    const dedupedMap = new Map();
+    Object.entries(unlockRequests).forEach(([reqKey, req]) => {
+      if (!req) return;
+      const expanded = expandAllAliasKeys(reqKey, req);
+      const canonical = expanded.matchedUser ? makeMonthPersonKey(expanded.monthStr, expanded.matchedUser) : reqKey;
+      const existing = dedupedMap.get(canonical);
+      if (!existing || req.status === "pending") {
+        dedupedMap.set(canonical, { reqKey: canonical, req });
+      }
+    });
+
+    const entries = Array.from(dedupedMap.values());
     if (!entries.length) {
       body.innerHTML = `<tr><td colspan="5" class="center">Brak zgłoszonych próśb o odblokowanie propozycji.</td></tr>`;
       return;
     }
 
-    entries.sort((a, b) => (a[1].status === "pending" ? 0 : 1) - (b[1].status === "pending" ? 0 : 1) || String(b[1].requestedAt || "").localeCompare(String(a[1].requestedAt || "")));
+    entries.sort((a, b) => (a.req.status === "pending" ? 0 : 1) - (b.req.status === "pending" ? 0 : 1) || String(b.req.requestedAt || "").localeCompare(String(a.req.requestedAt || "")));
 
-    body.innerHTML = entries.map(([reqKey, req]) => {
+    body.innerHTML = entries.map(({ reqKey, req }) => {
       const encKey = encodeURIComponent(reqKey);
       const safeName = escapeHtml(String(req.personName || reqKey).replace(/'/g, "\\'"));
       const safeMonth = escapeHtml(String(req.monthStr || "").replace(/'/g, "\\'"));
@@ -3497,18 +3613,23 @@
   window.requestUnlockProposal = async function(encodedKey, personName, monthStr) {
     cleanupExpiredRejectedRequests();
     const reqKey = decodeURIComponent(encodedKey);
-    const [rawM, rawIdent] = reqKey.split("__");
-    const mPart = String(monthStr || rawM || "").trim();
-    const identPart = String(rawIdent || "").trim().toLowerCase();
-    const matchedUser = findMatchedUser({ email: identPart, imie: identPart.split("_")[0] || "", nazwisko: identPart.split("_").slice(1).join("_") || "" }) || currentUser;
+    const expanded = expandAllAliasKeys(reqKey, { monthStr });
+    const mPart = expanded.monthStr;
+    const matchedUser = expanded.matchedUser || currentUser;
 
     const canonicalKey = matchedUser ? makeMonthPersonKey(mPart, matchedUser) : reqKey;
-    const aliasKeys = matchedUser ? getAllMonthPersonKeys(mPart, matchedUser) : [reqKey];
+    const aliasKeys = matchedUser ? getAllMonthPersonKeys(mPart, matchedUser) : expanded.aliasKeys;
     const displayPerson = matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : personName;
 
     aliasKeys.forEach(k => { delete unlockedGrants[k]; if (k !== canonicalKey) delete unlockRequests[k]; });
     const requestedAt = new Date().toLocaleString("pl-PL");
-    unlockRequests[canonicalKey] = { requestedAt, personName: displayPerson, monthStr: mPart, status: "pending" };
+    unlockRequests[canonicalKey] = {
+      requestedAt,
+      personName: displayPerson,
+      monthStr: mPart,
+      email: matchedUser?.email || "",
+      status: "pending"
+    };
 
     persistAllStores(true);
     updateRequestsBadge();
@@ -3516,24 +3637,38 @@
     renderUnlockRequestsTab();
     syncLockState();
 
-    await sendUnlockRequestToBackend({ type: "unlock_request", reqKey: canonicalKey, aliasKeys, personName: displayPerson, monthStr: mPart, requestedAt, email: matchedUser?.email || "" });
+    await sendUnlockActionToBackend("unlock_request", {
+      reqKey: canonicalKey,
+      aliasKeys,
+      personName: displayPerson,
+      monthStr: mPart,
+      requestedAt,
+      email: matchedUser?.email || ""
+    });
 
     const st = $("unlockRequestStatus");
     if (st) { st.className = "status warn"; st.textContent = `Wysłano prośbę o odblokowanie propozycji dla: ${displayPerson} (${mPart}).`; }
     const formSt = $("formStatus");
-    if (formSt) { formSt.className = "status warn"; formSt.textContent = `Wysłano prośbę o odblokowanie dyspozycji na ${mPart}.`; }
+    if (formSt) { formSt.className = "status warn"; formSt.textContent = `Wysłano prośbę o odblokowanie dyspozycji na ${mPart}. System automatycznie sprawdzi zatwierdzenie przez Planistę.`; }
   };
 
   window.approveUnlockProposal = async function(encodedKey, personName, monthStr) {
     if (!isPlannerAuth) return;
     const reqKey = decodeURIComponent(encodedKey);
-    const [rawM, rawIdent] = reqKey.split("__");
-    const mPart = String(monthStr || rawM || "").trim();
-    const matchedUser = findMatchedUser({ email: String(rawIdent || "").trim().toLowerCase() });
-    const reqObj = (matchedUser ? getAllMonthPersonKeys(mPart, matchedUser) : [reqKey]).map(k => unlockRequests[k]).find(Boolean) || unlockRequests[reqKey];
-    const resolvedPersonName = reqObj?.personName || personName;
+    const expanded = expandAllAliasKeys(reqKey, { monthStr });
+    const mPart = expanded.monthStr;
+    const matchedUser = expanded.matchedUser;
+    const reqObj = expanded.aliasKeys.map(k => unlockRequests[k]).find(Boolean) || unlockRequests[reqKey];
+    const resolvedPersonName = reqObj?.personName || personName || (matchedUser ? `#${matchedUser.nr} ${matchedUser.imie} ${matchedUser.nazwisko}` : reqKey);
+    const approvedAt = new Date().toLocaleString("pl-PL");
 
-    const aliasKeys = setUnlockGrantForPerson(reqKey, { approvedAt: new Date().toLocaleString("pl-PL"), personName: resolvedPersonName, monthStr: mPart });
+    const grantInfo = setUnlockGrantForPerson(reqKey, {
+      approvedAt,
+      personName: resolvedPersonName,
+      monthStr: mPart,
+      email: matchedUser?.email || reqObj?.email || ""
+    });
+
     persistAllStores(true);
     updateRequestsBadge();
     renderPlannerOverview();
@@ -3545,7 +3680,16 @@
       syncLockState();
     }
 
-    await postApi({ type: "unlock_grant", reqKey, aliasKeys, personName: resolvedPersonName, monthStr: mPart });
+    const canonicalGrantKey = matchedUser ? makeMonthPersonKey(mPart, matchedUser) : reqKey;
+    await sendUnlockActionToBackend("unlock_grant", {
+      reqKey: canonicalGrantKey,
+      aliasKeys: grantInfo.aliasKeys,
+      personName: resolvedPersonName,
+      monthStr: mPart,
+      approvedAt,
+      email: matchedUser?.email || reqObj?.email || ""
+    });
+
     const msgText = `Odblokowano edycję propozycji dla: ${resolvedPersonName} (${mPart}). Po ponownym wysłaniu dyspozycji pola zablokują się automatycznie.`;
     if ($("unlockRequestStatus")) { $("unlockRequestStatus").className = "status ok"; $("unlockRequestStatus").textContent = msgText; }
     if ($("requestsActionMsg")) { $("requestsActionMsg").className = "status ok"; $("requestsActionMsg").textContent = msgText; }
@@ -3554,20 +3698,29 @@
   window.rejectUnlockProposal = async function(encodedKey, personName, monthStr) {
     if (!isPlannerAuth) return;
     const reqKey = decodeURIComponent(encodedKey);
-    const [rawM, rawIdent] = reqKey.split("__");
-    const mPart = String(monthStr || rawM || "").trim();
-    const matchedUser = findMatchedUser({ email: String(rawIdent || "").trim().toLowerCase() });
-    const reqObj = (matchedUser ? getAllMonthPersonKeys(mPart, matchedUser) : [reqKey]).map(k => unlockRequests[k]).find(Boolean) || unlockRequests[reqKey];
+    const expanded = expandAllAliasKeys(reqKey, { monthStr });
+    const mPart = expanded.monthStr;
+    const matchedUser = expanded.matchedUser;
+    const reqObj = expanded.aliasKeys.map(k => unlockRequests[k]).find(Boolean) || unlockRequests[reqKey];
     const resolvedPersonName = reqObj?.personName || personName;
 
-    const aliasKeys = rejectUnlockRequestForPerson(reqKey, resolvedPersonName, mPart);
+    const rejInfo = rejectUnlockRequestForPerson(reqKey, resolvedPersonName, mPart);
     persistAllStores(true);
     updateRequestsBadge();
     renderPlannerOverview();
     renderUnlockRequestsTab();
     syncLockState();
 
-    await postApi({ type: "unlock_reject", reqKey, aliasKeys, personName: resolvedPersonName, monthStr: mPart });
+    const canonicalKey = matchedUser ? makeMonthPersonKey(mPart, matchedUser) : reqKey;
+    await sendUnlockActionToBackend("unlock_reject", {
+      reqKey: canonicalKey,
+      aliasKeys: rejInfo.aliasKeys,
+      personName: resolvedPersonName,
+      monthStr: mPart,
+      rejectedAt: new Date().toLocaleString("pl-PL"),
+      email: matchedUser?.email || reqObj?.email || ""
+    });
+
     const msgText = `Odrzucono prośbę o odblokowanie propozycji dla: ${resolvedPersonName} (${mPart}). Złożona propozycja pozostaje zablokowana, a wpis zniknie automatycznie po 24 godzinach.`;
     if ($("unlockRequestStatus")) { $("unlockRequestStatus").className = "status warn"; $("unlockRequestStatus").textContent = msgText; }
     if ($("requestsActionMsg")) { $("requestsActionMsg").className = "status warn"; $("requestsActionMsg").textContent = msgText; }
@@ -3602,6 +3755,7 @@
     renderRoleTeamChips();
     renderDays();
     renderHoursSummary();
+    startUnlockBackgroundSync();
   }
 
   function refreshNextRegNr() {
@@ -3616,13 +3770,20 @@
   }
 
   // =========================================================================
-  // 15. PODPIĘCIE ZDARZEŃ (EVENT LISTENERS + DELEGACJA)
+  // 15. PODPIĘCIE ZDARZEŃ
   // =========================================================================
   function bindEvents() {
     $("darkModeToggle").addEventListener("change", e => applyDarkMode(e.target.checked));
 
     ["click", "keydown", "input", "change"].forEach(evt => {
       document.addEventListener(evt, () => { if (isPlannerAuth) resetPlannerIdleTimer(); }, true);
+    });
+
+    // Odświeżenie stanu po powrocie do karty przeglądarki (np. z innego okna / urządzenia)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentUser && $("mainApp").style.display !== "none") {
+        fetchRemoteUsers();
+      }
     });
 
     // Delegacja kliknięć w siatce dni (Zakładka 1)
@@ -3821,6 +3982,7 @@
       currentUser = null;
       isPlannerAuth = false;
       if (plannerIdleTimer) { clearTimeout(plannerIdleTimer); plannerIdleTimer = null; }
+      if (unlockPollTimer) { clearInterval(unlockPollTimer); unlockPollTimer = null; }
       selectedEntryIds.clear();
       selectedCalendarDays.clear();
       selectedRoleChips.clear();
@@ -3852,8 +4014,8 @@
     });
 
     // Formularz dyspozycji
-    formMonth.addEventListener("change", renderDays);
-    formYear.addEventListener("change", renderDays);
+    formMonth.addEventListener("change", async () => { await fetchRemoteUsers(); renderDays(); });
+    formYear.addEventListener("change", async () => { await fetchRemoteUsers(); renderDays(); });
 
     $("clearShiftsBtn").addEventListener("click", () => {
       const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
@@ -3866,6 +4028,25 @@
       if (!currentUser) return;
       const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
       await requestUnlockProposal(encodeURIComponent(makeMonthPersonKey(mStr, currentUser)), `#${currentUser.nr} ${currentUser.imie} ${currentUser.nazwisko}`, mStr);
+    });
+
+    $("checkMyUnlockStatusBtn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      const btn = $("checkMyUnlockStatusBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Sprawdzanie...";
+      await fetchRemoteUsers();
+      btn.disabled = false;
+      btn.textContent = "↻ Sprawdź czy odblokowano";
+
+      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
+      const formSt = $("formStatus");
+      if (isProposalUnlockedForMonthUser(mStr, currentUser)) {
+        refreshEmployeeFormStateIfNeeded();
+      } else if (formSt) {
+        formSt.className = "status warn";
+        formSt.textContent = `Prośba o odblokowanie na ${mStr} nadal oczekuje na zatwierdzenie przez Planistę.`;
+      }
     });
 
     $("dutyForm").addEventListener("submit", async e => {
@@ -3902,107 +4083,90 @@
 
       myDeclarations = myDeclarations.filter(d => d.miesiac !== mStr || !(
         (currentUser.email && d.email && d.email.toLowerCase() === currentUser.email.toLowerCase()) ||
-        (String(d.imie || "").trim().toLowerCase() === String(currentUser.imie || "").trim().toLowerCase() && String(d.nazwisko || "").trim().toLowerCase() === String(currentUser.nazwisko || "").trim().toLowerCase())
+        (String(d.imie).trim().toLowerCase() === String(currentUser.imie).trim().toLowerCase() && String(d.nazwisko).trim().toLowerCase() === String(currentUser.nazwisko).trim().toLowerCase())
       ));
       myDeclarations.push(payload);
 
-      clearUnlockGrantForPerson(mStr, currentUser);
-      getAllMonthPersonKeys(mStr, currentUser).forEach(k => delete unlockRequests[k]);
-      updateRequestsBadge();
+      const lockKey = makeMonthPersonKey(mStr, currentUser);
+      const aliasKeys = getAllMonthPersonKeys(mStr, currentUser);
+      aliasKeys.forEach(k => { delete unlockedGrants[k]; delete unlockRequests[k]; });
+      submittedLocks[lockKey] = { submittedAt: Date.now(), payload };
 
-      submittedLocks[makeMonthPersonKey(mStr, currentUser)] = { submittedAt: Date.now(), payload };
       persistAllStores(true);
+      updateRequestsBadge();
       syncLockState();
 
-      await postApi({ type: "declaration", ...payload, dniSzczegoly: JSON.stringify(details), clearUnlockGrant: true });
+      await postApi({ type: "declaration", ...payload });
+      await sendUnlockActionToBackend("lock_again", { reqKey: lockKey, aliasKeys, monthStr: mStr, email: currentUser.email || "" });
+
       st.className = "status ok";
-      st.textContent = `Wysłano i zablokowano dyspozycje na ${mStr} (${teamPrefDesc}). Masz 30 sekund na ewentualne cofnięcie.`;
+      st.textContent = `Wysłano propozycję grafiku na ${mStr} (${teamPrefDesc}). Masz 30 sekund na cofnięcie lub możesz wysłać prośbę o odblokowanie do Planisty.`;
     });
 
     $("undoSubmitBtn").addEventListener("click", () => {
       if (!currentUser) return;
       const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-      const rec = getActiveLockRecordForMonthUser(mStr, currentUser)?.rec;
-      if (!rec || (Date.now() - rec.submittedAt) > UNDO_WINDOW_MS) return;
-
-      myDeclarations = myDeclarations.filter(d => d.miesiac !== mStr || !(
-        (currentUser.email && d.email && d.email.toLowerCase() === currentUser.email.toLowerCase()) ||
-        (String(d.imie || "").trim().toLowerCase() === String(currentUser.imie || "").trim().toLowerCase() && String(d.nazwisko || "").trim().toLowerCase() === String(currentUser.nazwisko || "").trim().toLowerCase())
-      ));
-      clearAllLocksForMonthUser(mStr, currentUser);
-      persistAllStores(true);
-      syncLockState();
-      const st = $("formStatus");
-      st.className = "status warn";
-      st.textContent = `Cofnięto wysłanie dla ${mStr}. Możesz poprawić zmiany.`;
+      const activeLock = getActiveLockRecordForMonthUser(mStr, currentUser);
+      if (activeLock && (Date.now() - activeLock.rec.submittedAt) <= UNDO_WINDOW_MS) {
+        clearAllLocksForMonthUser(mStr, currentUser);
+        persistAllStores(true);
+        syncLockState();
+        const st = $("formStatus");
+        st.className = "status warn";
+        st.textContent = "Cofnięto wysłanie — formularz odblokowany.";
+      }
     });
 
-    // Moje dyspozycje (podgląd i eksport)
+    // Moje dyspozycje (Zakładka 2)
     $("loadMyBtn").addEventListener("click", () => {
-      if (!currentUser) return;
-      const mIdx = Math.max(0, MONTHS.indexOf(indMonthFilter.value));
-      const yVal = parseInt(indYearFilter.value, 10) || curY;
+      const mIdx = parseInt(indMonthFilter.value, 10);
+      const yVal = parseInt(indYearFilter.value, 10);
       const mStr = `${MONTHS[mIdx]} ${yVal}`;
+      const decl = findDeclarationForUserMonth(mStr, currentUser);
       const box = $("indContent");
       box.style.display = "block";
-      box.innerHTML = renderMyDeclarationsCalendarView(mIdx, yVal, mStr, findDeclarationForUserMonth(mStr, currentUser));
+      box.innerHTML = renderMyDeclarationsCalendarView(mIdx, yVal, mStr, decl);
     });
 
     $("indExportCsvBtn").addEventListener("click", () => {
-      if (!currentUser) return;
-      const mIdx = Math.max(0, MONTHS.indexOf(indMonthFilter.value));
-      const yVal = parseInt(indYearFilter.value, 10) || curY;
-      const mStr = `${MONTHS[mIdx]} ${yVal}`;
+      const mStr = `${MONTHS[indMonthFilter.value]} ${indYearFilter.value}`;
       const decl = findDeclarationForUserMonth(mStr, currentUser);
-      if (!decl) { alert(`Brak wysłanej dyspozycji dla miesiąca ${mStr}.`); return; }
-
-      const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
-      const det = decl.dniSzczegoly || {};
+      if (!decl) { alert(`Brak wysłanych deklaracji dla miesiąca ${mStr}.`); return; }
       const q = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
-      const lines = ["\uFEFF" + ["Nr", "Pracownik", "Funkcja", "Miesiąc", "Deklarowana liczba dyżurów", "Preferencja zespołu", "Data", "Dzień tygodnia", "Święto", "Dzień (7:00-19:00)", "Noc (19:00-7:00)"].map(q).join(";")];
-
-      for (let d = 1; d <= daysInMonth; d++) {
-        const shifts = Array.isArray(det[String(d)]) ? det[String(d)] : [];
-        lines.push([
-          decl.nr || currentUser.nr, `${decl.imie} ${decl.nazwisko}`, sanitizeFunction(decl.funkcja), mStr, decl.liczbaDyzurow ?? 0,
-          getTeamPreferenceLabel(decl.preferencjaZespolu), `${String(d).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}.${yVal}`,
-          WEEKDAYS_FULL[new Date(yVal, mIdx, d).getDay()], getHolidayName(yVal, mIdx, d) || "", shifts.includes("D") ? "TAK" : "", shifts.includes("N") ? "TAK" : ""
-        ].map(q).join(";"));
-      }
-      downloadBlobFile(lines.join("\n"), "text/csv;charset=utf-8;", `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.csv`);
+      const csv = ["\uFEFF" + ["Miesiąc", "Nr", "Imię", "Nazwisko", "Funkcja", "Preferencja zespołu", "Liczba dyżurów", "Wybrane zmiany"].map(q).join(";"),
+        [decl.miesiac, decl.nr, decl.imie, decl.nazwisko, sanitizeFunction(decl.funkcja), getTeamPreferenceLabel(decl.preferencjaZespolu), decl.liczbaDyzurow, decl.wybraneZmiany].map(q).join(";")].join("\n");
+      downloadBlobFile(csv, "text/csv;charset=utf-8;", `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.csv`);
     });
 
     $("exportIcsBtn").addEventListener("click", () => {
-      if (!currentUser) return;
-      const mIdx = Math.max(0, MONTHS.indexOf(indMonthFilter.value));
-      const yVal = parseInt(indYearFilter.value, 10) || curY;
+      const mIdx = parseInt(indMonthFilter.value, 10);
+      const yVal = parseInt(indYearFilter.value, 10);
       const mStr = `${MONTHS[mIdx]} ${yVal}`;
       const decl = findDeclarationForUserMonth(mStr, currentUser);
-      if (!decl) { alert(`Brak wysłanej dyspozycji dla miesiąca ${mStr}.`); return; }
+      if (!decl?.dniSzczegoly || !Object.keys(decl.dniSzczegoly).length) { alert(`Brak zgłoszonych dyżurów do wyeksportowania do kalendarza (.ics) dla miesiąca ${mStr}.`); return; }
 
       const events = [];
-      Object.entries(decl.dniSzczegoly || {}).forEach(([dayStr, shiftsArr]) => {
+      Object.entries(decl.dniSzczegoly).sort((a, b) => Number(a[0]) - Number(b[0])).forEach(([dayStr, shiftsArr]) => {
         const dayNum = parseInt(dayStr, 10);
-        if (!Number.isInteger(dayNum) || !Array.isArray(shiftsArr)) return;
+        if (!Array.isArray(shiftsArr) || !dayNum) return;
         shiftsArr.forEach(sCode => {
           const isNight = sCode === "N";
           const startDt = new Date(yVal, mIdx, dayNum);
+          const endDt = isNight ? new Date(yVal, mIdx, dayNum + 1) : startDt;
           events.push({
             uid: `balice-mydecl-${yVal}${String(mIdx + 1).padStart(2, "0")}${String(dayNum).padStart(2, "0")}-${sCode}@mplbalice.local`,
             dtStart: formatIcsLocalDateTime(startDt, isNight ? 19 : 7, 0),
-            dtEnd: formatIcsLocalDateTime(isNight ? new Date(yVal, mIdx, dayNum + 1) : startDt, isNight ? 7 : 19, 0),
-            summary: `Moja dyspozycja MPL Balice — ${isNight ? "Noc (19:00–7:00)" : "Dzień (7:00–19:00)"}`,
-            description: `Pracownik: #${decl.nr || currentUser.nr} ${decl.imie} ${decl.nazwisko}\\nPreferencja zespołu: ${getTeamPreferenceLabel(decl.preferencjaZespolu)}`
+            dtEnd: formatIcsLocalDateTime(endDt, isNight ? 7 : 19, 0),
+            summary: `Deklaracja dyżuru (${isNight ? "Noc" : "Dzień"}) — MPL Balice`,
+            description: `Miesiąc: ${mStr}\\nPracownik: #${decl.nr} ${decl.imie} ${decl.nazwisko}\\nPreferencja zespołu: ${getTeamPreferenceLabel(decl.preferencjaZespolu)}`
           });
         });
       });
 
-      if (!events.length) { alert(`Brak zaznaczonych zmian w dyspozycji na miesiąc ${mStr}.`); return; }
       const dtStamp = formatIcsLocalDateTime(new Date(), new Date().getHours(), new Date().getMinutes());
       const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MPL Balice//Moje Dyspozycje//PL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
       events.forEach(ev => lines.push("BEGIN:VEVENT", `UID:${ev.uid}`, `DTSTAMP:${dtStamp}`, `DTSTART:${ev.dtStart}`, `DTEND:${ev.dtEnd}`, `SUMMARY:${escapeIcsText(ev.summary)}`, `DESCRIPTION:${escapeIcsText(ev.description)}`, "END:VEVENT"));
       lines.push("END:VCALENDAR");
-
       downloadBlobFile(lines.join("\r\n"), "text/calendar;charset=utf-8;", `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.ics`);
     });
 
@@ -4011,191 +4175,142 @@
     $("prevHoursMonthBtn").addEventListener("click", () => stepHoursMonth(-1));
     $("nextHoursMonthBtn").addEventListener("click", () => stepHoursMonth(1));
     $("clearSelectedDaysBtn").addEventListener("click", () => { selectedCalendarDays.clear(); renderHoursSummary(); });
-    $("confShiftSystem").addEventListener("change", renderRoleTeamChips);
+    $("confShiftSystem").addEventListener("change", () => {
+      if ($("confShiftSystem").value.split("|")[0] === "12" && selectedRoleChips.size > 1) {
+        selectedRoleChips = new Set([Array.from(selectedRoleChips)[0]]);
+      }
+      renderRoleTeamChips();
+    });
+
+    $("addConfirmBtn").addEventListener("click", async () => {
+      const selectedMonth = getSelectedHoursMonth();
+      const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
+      const sortedDays = Array.from(selectedCalendarDays).sort((a, b) => a - b);
+      const st = $("confStatus");
+      if (!sortedDays.length) { st.className = "status err"; st.textContent = "Zaznacz w kalendarzu powyżej co najmniej jeden dzień dyżuru."; return; }
+
+      const allowedRoles = getAllowedRoleTeamsForUser();
+      const chosenRoles = Array.from(selectedRoleChips).filter(r => allowedRoles.includes(r));
+      const [sysMode, rangeStr] = $("confShiftSystem").value.split("|");
+
+      if (!chosenRoles.length) { st.className = "status err"; st.textContent = "Wybierz Stanowisko / Zespół powyżej."; return; }
+      if (sysMode === "12" && chosenRoles.length !== 1) { st.className = "status err"; st.textContent = "Dla dyżuru 12-godzinnego wybierz dokładnie 1 stanowisko."; return; }
+      if (sysMode === "24" && (chosenRoles.length < 1 || chosenRoles.length > 2)) { st.className = "status err"; st.textContent = "Dla dyżuru 24-godzinnego wybierz 1 stanowisko (24h) albo 2 stanowiska (po 12h)."; return; }
+
+      const uKey = getCurrentUserKey();
+      const newRecords = [];
+      sortedDays.forEach(day => {
+        if (sysMode === "12") {
+          const holH = calcHolidayHoursForEntry(yVal, mIdx, day, "12", rangeStr, 12);
+          newRecords.push({ id: `${Date.now()}_${day}_${Math.random().toString(36).slice(2, 7)}`, userKey: uKey, imie: currentUser?.imie || "", nazwisko: currentUser?.nazwisko || "", miesiac: selectedMonth, dzien: day, godziny: rangeStr, systemGodzin: "12", godzinLiczba: 12, godzinySwiateczne: holH, stanowiskoZespol: chosenRoles[0] });
+        } else if (chosenRoles.length === 1) {
+          const holH = calcHolidayHoursForEntry(yVal, mIdx, day, "24", "7:00-7:00", 24);
+          newRecords.push({ id: `${Date.now()}_${day}_${Math.random().toString(36).slice(2, 7)}`, userKey: uKey, imie: currentUser?.imie || "", nazwisko: currentUser?.nazwisko || "", miesiac: selectedMonth, dzien: day, godziny: "7:00-7:00 (24h)", systemGodzin: "24", godzinLiczba: 24, godzinySwiateczne: holH, stanowiskoZespol: chosenRoles[0] });
+        } else {
+          const isHol = isBonusRateHoliday(yVal, mIdx, day);
+          newRecords.push(
+            { id: `${Date.now()}_${day}_A_${Math.random().toString(36).slice(2, 6)}`, userKey: uKey, imie: currentUser?.imie || "", nazwisko: currentUser?.nazwisko || "", miesiac: selectedMonth, dzien: day, godziny: "7:00-19:00 (cz. 1 z 24h)", systemGodzin: "24", godzinLiczba: 12, godzinySwiateczne: isHol ? 12 : 0, stanowiskoZespol: chosenRoles[0] },
+            { id: `${Date.now()}_${day}_B_${Math.random().toString(36).slice(2, 6)}`, userKey: uKey, imie: currentUser?.imie || "", nazwisko: currentUser?.nazwisko || "", miesiac: selectedMonth, dzien: day, godziny: "19:00-7:00 (cz. 2 z 24h)", systemGodzin: "24", godzinLiczba: 12, godzinySwiateczne: isHol ? 12 : 0, stanowiskoZespol: chosenRoles[1] }
+          );
+        }
+      });
+
+      confirmations.push(...newRecords);
+      selectedCalendarDays.clear();
+      persistAllStores(true);
+      renderHoursSummary();
+      for (const rec of newRecords) await postApi({ type: "confirmation", ...rec });
+
+      st.className = "status ok";
+      st.textContent = `Potwierdzono dyżur(y) dla dni: ${sortedDays.join(", ")} (${selectedMonth}) — ${chosenRoles.join(" + ")}.`;
+    });
 
     $("approveAllRatesBtn").addEventListener("click", () => {
-      const mStr = getSelectedHoursMonth();
+      const selectedMonth = getSelectedHoursMonth();
       document.querySelectorAll("#hoursSummaryBody input[data-rate-role]").forEach(inp => {
-        const val = parseFloat(inp.value);
-        hourlyRates[getRateKey(mStr, inp.dataset.rateRole)] = Number.isFinite(val) && val >= 0 ? val : 0;
+        const val = parseFloat(String(inp.value).replace(",", "."));
+        hourlyRates[getRateKey(selectedMonth, inp.dataset.rateRole)] = Number.isFinite(val) && val >= 0 ? val : 0;
       });
       document.querySelectorAll("#hoursSummaryBody input[data-hol-inc-role]").forEach(inp => {
-        const val = parseFloat(inp.value);
-        holidayRateIncreases[getRateKey(mStr, inp.dataset.holIncRole)] = Number.isFinite(val) && val >= 0 ? val : 0;
+        const val = parseFloat(String(inp.value).replace(",", "."));
+        holidayRateIncreases[getRateKey(selectedMonth, inp.dataset.holIncRole)] = Number.isFinite(val) && val >= 0 ? val : 0;
       });
       persistAllStores(true);
       renderHoursSummary();
       const st = $("confStatus");
       st.className = "status ok";
-      st.textContent = `Zatwierdzono stawki godzinowe oraz stawki zwiększenia za święta dla miesiąca ${mStr}.`;
+      st.textContent = `Zatwierdzono stawki godzinowe oraz zwiększenie za święta dla miesiąca ${selectedMonth}.`;
     });
 
     $("selectAllEntriesBtn").addEventListener("click", () => {
       getUserMonthConfirmations(getSelectedHoursMonth()).forEach(c => selectedEntryIds.add(c.id));
       renderHoursSummary();
     });
-
-    $("clearSelectedEntriesBtn").addEventListener("click", () => {
-      selectedEntryIds.clear();
-      renderHoursSummary();
-    });
-
-    $("revertSelectedEntryBtn").addEventListener("click", () => {
+    $("clearSelectedEntriesBtn").addEventListener("click", () => { selectedEntryIds.clear(); renderHoursSummary(); });
+    $("revertSelectedEntryBtn").addEventListener("click", async () => {
       if (!selectedEntryIds.size) return;
-      const selectedMonth = getSelectedHoursMonth();
-      const prevLen = confirmations.length;
-      confirmations = confirmations.filter(c => !(selectedEntryIds.has(c.id) && (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth));
-      const removedCount = prevLen - confirmations.length;
+      const toRemove = confirmations.filter(c => selectedEntryIds.has(c.id));
+      if (!confirm(`Czy na pewno chcesz cofnąć zaznaczone wpisy (${toRemove.length})?`)) return;
+      confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
       selectedEntryIds.clear();
       persistAllStores(true);
       renderHoursSummary();
+      for (const item of toRemove) await postApi({ type: "delete_confirmation", id: item.id, miesiac: item.miesiac, userKey: item.userKey });
       const st = $("confStatus");
       st.className = "status warn";
-      st.textContent = `Cofnięto i usunięto ${removedCount} zaznaczonych wpisów z miesiąca ${selectedMonth}.`;
+      st.textContent = `Cofnięto zaznaczone błędne wpisy (${toRemove.length}).`;
     });
 
-    // Równoległe wysyłanie potwierdzeń dla zaznaczonych dni (Promise.all)
-    $("addConfirmBtn").addEventListener("click", async () => {
-      if (!currentUser) return;
-      const selectedMonth = getSelectedHoursMonth();
-      const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
-      const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
-      const chosenDays = Array.from(selectedCalendarDays).filter(d => Number.isInteger(d) && d >= 1 && d <= daysInMonth).sort((a, b) => a - b);
-      const st = $("confStatus");
-
-      if (!chosenDays.length) { st.className = "status err"; st.textContent = "Zaznacz w kalendarzu co najmniej jeden dzień."; return; }
-
-      const [sysMode, rangeStr] = $("confShiftSystem").value.split("|");
-      const is24h = sysMode === "24";
-      const chosenRoles = Array.from(selectedRoleChips);
-      const allowedRoles = getAllowedRoleTeamsForUser();
-
-      if (!chosenRoles.length || chosenRoles.some(r => !allowedRoles.includes(r))) {
-        st.className = "status err";
-        st.textContent = "Wybierz prawidłowe stanowisko / zespół z dostępnej listy.";
-        return;
-      }
-      if (!is24h && chosenRoles.length !== 1) {
-        st.className = "status err";
-        st.textContent = "Dla dyżuru 12-godzinnego wybierz dokładnie 1 stanowisko / zespół.";
-        return;
-      }
-      if (is24h && chosenRoles.length > 2) {
-        st.className = "status err";
-        st.textContent = "Dla dyżuru 24-godzinnego wybierz 1 lub 2 stanowiska.";
-        return;
-      }
-
-      const uKey = getCurrentUserKey();
-      const newItems = [];
-      const baseTs = Date.now();
-      let seq = 0;
-
-      chosenDays.forEach(d => {
-        if (!is24h) {
-          const holH = calcHolidayHoursForEntry(yVal, mIdx, d, "12", rangeStr, 12);
-          newItems.push({ id: `conf_${baseTs}_${seq++}`, userKey: uKey, imie: currentUser.imie, nazwisko: currentUser.nazwisko, email: currentUser.email, miesiac: selectedMonth, dzien: d, godziny: rangeStr, godzinLiczba: 12, godzinySwiateczne: holH, systemGodzin: "12", stanowiskoZespol: chosenRoles[0] });
-        } else if (chosenRoles.length === 1) {
-          const holH = calcHolidayHoursForEntry(yVal, mIdx, d, "24", "7:00-7:00", 24);
-          newItems.push({ id: `conf_${baseTs}_${seq++}`, userKey: uKey, imie: currentUser.imie, nazwisko: currentUser.nazwisko, email: currentUser.email, miesiac: selectedMonth, dzien: d, godziny: "7:00-7:00 (24h)", godzinLiczba: 24, godzinySwiateczne: holH, systemGodzin: "24", stanowiskoZespol: chosenRoles[0] });
-        } else {
-          const holHDay = calcHolidayHoursForEntry(yVal, mIdx, d, "12", "7:00-19:00", 12);
-          const holHNight = calcHolidayHoursForEntry(yVal, mIdx, d, "12", "19:00-7:00", 12);
-          newItems.push({ id: `conf_${baseTs}_${seq++}`, userKey: uKey, imie: currentUser.imie, nazwisko: currentUser.nazwisko, email: currentUser.email, miesiac: selectedMonth, dzien: d, godziny: "7:00-19:00 (12h z 24h)", godzinLiczba: 12, godzinySwiateczne: holHDay, systemGodzin: "24", stanowiskoZespol: chosenRoles[0] });
-          newItems.push({ id: `conf_${baseTs}_${seq++}`, userKey: uKey, imie: currentUser.imie, nazwisko: currentUser.nazwisko, email: currentUser.email, miesiac: selectedMonth, dzien: d, godziny: "19:00-7:00 (12h z 24h)", godzinLiczba: 12, godzinySwiateczne: holHNight, systemGodzin: "24", stanowiskoZespol: chosenRoles[1] });
-        }
-      });
-
-      confirmations.push(...newItems);
-      persistAllStores(true);
-      await Promise.all(newItems.map(item => postApi({ type: "confirmation", ...item })));
-
-      selectedCalendarDays.clear();
-      selectedRoleChips.clear();
-      renderHoursSummary();
-      st.className = "status ok";
-      st.textContent = `Potwierdzono zrealizowany dyżur dla ${chosenDays.length} dni (${chosenDays.join(", ")}) w miesiącu ${selectedMonth}.`;
+    // Panel Wykonania Planisty
+    $("execMonthSelect").addEventListener("change", renderPlannerExecutionSection);
+    $("execEmployeeSelect").addEventListener("change", () => {
+      const choiceTile = $("pdfExportChoiceTile");
+      if (choiceTile) choiceTile.style.display = "none";
+      renderExecutionEmployeePreview();
     });
-
-    // Panel wykonania Planisty
-    $("execMonthSelect").addEventListener("change", () => {
-      const m = getPlannerExecutionMonth();
-      $("execAdminMonthBadge").textContent = `Miesiąc: ${m}`;
-      $("pdfExportChoiceTile").style.display = "none";
-      renderPlannerExecutionSection();
-    });
-    $("execEmployeeSelect").addEventListener("change", () => { $("pdfExportChoiceTile").style.display = "none"; renderExecutionEmployeePreview(); });
-    $("generateHoursPreviewBtn").addEventListener("click", () => {
-      if (!isPlannerAuth) return;
-      renderPlannerExecutionSection();
-      runAndDisplayExecutionValidation();
-      $("execEmployeePreviewBody").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-    $("verifyExecutionRulesBtn").addEventListener("click", () => { if (isPlannerAuth) runAndDisplayExecutionValidation(); });
+    $("generateHoursPreviewBtn").addEventListener("click", () => { renderPlannerExecutionSection(); runAndDisplayExecutionValidation(); });
+    $("verifyExecutionRulesBtn").addEventListener("click", runAndDisplayExecutionValidation);
     $("exportExecSpSheetBtn").addEventListener("click", exportExecutionToSheetCsv);
     $("exportExecSpPdfBtn").addEventListener("click", openPdfExportChoiceTile);
     $("closePdfChoiceTileBtn").addEventListener("click", () => { $("pdfExportChoiceTile").style.display = "none"; });
-
     $("choiceSavePdfBtn").addEventListener("click", () => {
-      if (!isPlannerAuth || !pendingPdfExportContext?.pagesHtml) return;
+      if (!pendingPdfExportContext) return;
+      $("pdfExportChoiceTile").style.display = "none";
       triggerExecutionPrintWithPages(pendingPdfExportContext.pagesHtml);
     });
-
-    $("choiceSendPdfWhatsappBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth || !pendingPdfExportContext?.singleEmployee) return;
-      const { singleEmployee, selectedMonth, waDigits } = pendingPdfExportContext;
+    $("choiceSendPdfWhatsappBtn").addEventListener("click", () => {
+      if (!pendingPdfExportContext?.singleEmployee) return;
+      const emp = pendingPdfExportContext.singleEmployee;
+      const waDigits = pendingPdfExportContext.waDigits;
       const helperEl = $("pdfWhatsappHelperStatus");
-      if (!waDigits) {
-        helperEl.className = "status err";
-        helperEl.textContent = `Brak zapisanego numeru telefonu dla pracownika #${singleEmployee.nr} ${singleEmployee.fullName}. Uzupełnij numer w zakładce „9. Kontakty”.`;
-        return;
-      }
+      if (!waDigits) { helperEl.className = "status err"; helperEl.textContent = `Brak zapisanego numeru telefonu dla pracownika #${emp.nr} ${emp.fullName}.`; return; }
 
-      const totalHours = singleEmployee.entries.reduce((acc, e) => acc + e.godzinLiczba, 0);
-      const { mIdx } = parseMonthYearStr(selectedMonth);
-      const summaryText = [
-        `Podgląd potwierdzonych dyżurów (${selectedMonth}) — MPL Balice`,
-        `Pracownik: #${singleEmployee.nr} ${singleEmployee.fullName} (${singleEmployee.funkcja})`,
-        `Łączna liczba godzin: ${totalHours} godz.`,
-        ...(singleEmployee.entries.length
-          ? ["Wykaz dni:", ...singleEmployee.entries.map(e => `• ${String(e.dzien).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}.${e.rok} — ${e.godziny} (${e.stanowiskoZespol}, ${e.godzinLiczba}h)`)]
-          : ["Brak potwierdzonych dyżurów w tym miesiącu."])
-      ].join("\n");
-
-      await copyTextToClipboard(summaryText);
-      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(summaryText)}`, "_blank", "noopener,noreferrer");
+      const totalHours = emp.entries.reduce((acc, e) => acc + e.godzinLiczba, 0);
+      const linesList = emp.entries.length ? emp.entries.map((e, i) => `${i + 1}. Dzień ${e.dzien}.${emp.miesiacNazwa}.${e.rok} — ${e.godziny} (${e.stanowiskoZespol}, ${e.godzinLiczba}h)`).join("\n") : "Brak potwierdzonych dyżurów w tym okresie.";
+      const messageText = `Cześć ${emp.fullName},\nprzesyłam podsumowanie potwierdzonych dyżurów za ${emp.miesiacNazwa} ${emp.rok} (MPL Balice):\n\n${linesList}\n\nŁącznie: ${totalHours} godz.`;
+      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(messageText)}`, "_blank", "noopener,noreferrer");
       helperEl.className = "status ok";
-      helperEl.textContent = `Otwarto WhatsApp z wiadomością dla pracownika #${singleEmployee.nr} ${singleEmployee.fullName} (bez pobierania pliku na komputer).`;
+      helperEl.textContent = `Otwarto WhatsApp dla pracownika #${emp.nr} ${emp.fullName} (${pendingPdfExportContext.rawPhone}).`;
     });
 
-    // Grafik publiczny (Zakładka 4)
-    $("rosterViewMonthSelect").addEventListener("change", () => {
-      activeRosterSourceMode = "month";
-      $("approvedRostersDropdown").value = "";
-      $("deleteRosterConfirmBox").style.display = "none";
-      renderPublicRosterTab();
-    });
-    $("approvedRostersDropdown").addEventListener("change", () => {
-      const val = $("approvedRostersDropdown").value;
-      activeRosterSourceMode = val ? "approved" : "month";
-      if (val) $("rosterViewMonthSelect").value = val;
-      $("deleteRosterConfirmBox").style.display = "none";
-      renderPublicRosterTab();
-    });
+    // Grafik i Planista (Zakładka 4 & 5)
+    $("rosterViewMonthSelect").addEventListener("change", () => { activeRosterSourceMode = "month"; $("approvedRostersDropdown").value = ""; $("rosterViewStatus").className = "status no-print"; renderPublicRosterTab(); });
+    $("approvedRostersDropdown").addEventListener("change", () => { activeRosterSourceMode = $("approvedRostersDropdown").value ? "approved" : "month"; $("rosterViewStatus").className = "status no-print"; renderPublicRosterTab(); });
 
     $("acceptRosterBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
-      const { monthStr, roster } = getRosterForContext("pub");
-      if (!hasAnyRosterData(roster)) return;
+      const mStr = getActiveRosterMonthKey();
+      const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
+      if (!roster) return;
       roster.accepted = true;
       roster.acceptedAt = new Date().toLocaleString("pl-PL");
-      rostersStore[monthStr] = roster;
+      rostersStore[mStr] = roster;
       persistAllStores(true);
-      initRosterSelectors(monthStr);
+      activeRosterSourceMode = "approved";
+      initRosterSelectors(mStr);
+      $("approvedRostersDropdown").value = mStr;
       renderPublicRosterTab();
-      const st = $("rosterViewStatus");
-      st.className = "status ok no-print";
-      st.textContent = `Zaakceptowano grafik dla miesiąca ${monthStr}. Pola zostały zablokowane, a grafik zapisano na liście „Zatwierdzone grafiki”.`;
+      setStatusMessage("pub", "ok", `Grafik na ${mStr} został zaakceptowany i zablokowany do edycji.`);
     });
 
     $("unlockRosterBtn").addEventListener("click", () => {
@@ -4203,131 +4318,111 @@
       const mStr = getActiveRosterMonthKey();
       const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
       if (!roster) return;
-      const st = $("rosterViewStatus");
-      if (!verifyPlannerPassword($("unlockRosterPassInput").value)) {
-        st.className = "status err no-print";
-        st.textContent = "Nieprawidłowe hasło Planisty / Administratora. Grafik pozostaje zablokowany.";
-        return;
-      }
+      const entered = $("unlockRosterPassInput").value.trim();
+      if (!verifyPlannerPassword(entered)) { setStatusMessage("pub", "err", "Nieprawidłowe hasło Planisty / Administratora."); return; }
       roster.accepted = false;
       roster.acceptedAt = null;
       rostersStore[mStr] = roster;
       $("unlockRosterPassInput").value = "";
       persistAllStores(true);
+      activeRosterSourceMode = "month";
       initRosterSelectors(mStr);
       renderPublicRosterTab();
-      st.className = "status warn no-print";
-      st.textContent = `Odblokowano grafik dla miesiąca ${mStr}. Możesz teraz poprawić obsadę i ponownie kliknąć „Zaakceptuj grafik”.`;
+      setStatusMessage("pub", "warn", `Odblokowano grafik na ${mStr}. Po naniesieniu poprawek kliknij „Zaakceptuj grafik”.`);
     });
 
-    const openDeleteRosterBox = () => {
+    const openDeleteRosterDialog = () => {
       if (!isPlannerAuth) return;
       const mStr = getActiveRosterMonthKey();
-      if (!normalizeRosterRecord(rostersStore[mStr], mStr)) return;
+      if (!normalizeRosterRecord(rostersStore[mStr], mStr)) { setStatusMessage("pub", "warn", `Brak grafiku do usunięcia dla miesiąca ${mStr}.`); return; }
       $("deleteRosterMonthLabel").textContent = mStr;
       $("deleteRosterPassInput").value = "";
       $("deleteRosterConfirmBox").style.display = "block";
-      $("deleteRosterPassInput").focus();
     };
-    $("openDeleteRosterPubBtn").addEventListener("click", openDeleteRosterBox);
+    $("openDeleteRosterPubBtn").addEventListener("click", openDeleteRosterDialog);
     $("openDeleteRosterPlanBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       const mStr = $("planMonthSelect").value;
       activeRosterSourceMode = "month";
       initRosterSelectors(mStr);
       $("rosterViewMonthSelect").value = mStr;
+      document.querySelectorAll(".tile-btn, .panel").forEach(el => el.classList.remove("active"));
+      document.querySelector('.tile-btn[data-tab="tab-roster"]')?.classList.add("active");
+      $("tab-roster").classList.add("active");
       renderPublicRosterTab();
-      document.querySelector('.tile-btn[data-tab="tab-roster"]')?.click();
-      openDeleteRosterBox();
+      openDeleteRosterDialog();
     });
-    $("cancelDeleteRosterBtn").addEventListener("click", () => {
-      $("deleteRosterConfirmBox").style.display = "none";
-      $("deleteRosterPassInput").value = "";
-    });
+    $("cancelDeleteRosterBtn").addEventListener("click", () => { $("deleteRosterConfirmBox").style.display = "none"; $("deleteRosterPassInput").value = ""; });
     $("confirmDeleteRosterBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       const mStr = getActiveRosterMonthKey();
-      const st = $("rosterViewStatus");
-      if (!verifyPlannerPassword($("deleteRosterPassInput").value)) {
-        st.className = "status err no-print";
-        st.textContent = "Nieprawidłowe hasło Planisty / Administratora. Grafik nie został usunięty.";
-        return;
-      }
+      if (!verifyPlannerPassword($("deleteRosterPassInput").value.trim())) { setStatusMessage("pub", "err", "Nieprawidłowe hasło Planisty / Administratora — usunięcie anulowane."); return; }
       delete rostersStore[mStr];
       $("deleteRosterConfirmBox").style.display = "none";
       $("deleteRosterPassInput").value = "";
-      activeRosterSourceMode = "month";
       persistAllStores(true);
+      activeRosterSourceMode = "month";
       initRosterSelectors(mStr);
       renderPublicRosterTab();
-      renderPlannerDrafts();
-      st.className = "status ok no-print";
-      st.textContent = `Usunięto grafik dla miesiąca ${mStr}.`;
+      if (isPlannerAuth) renderPlannerDrafts();
+      setStatusMessage("pub", "ok", `Usunięto grafik dla miesiąca ${mStr}.`);
     });
 
-    // Planista (Zakładka 5)
     $("planMonthSelect").addEventListener("change", () => { renderPlannerOverview(); renderPlannerDrafts(); });
-
     $("syncSheetBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const ok = await fetchRemoteUsers();
+      await fetchRemoteUsers();
       renderPlannerOverview();
       renderPlannerDrafts();
       renderPermsTable();
       renderStaffTable();
       renderUnlockRequestsTab();
       renderPhoneListTable();
-      const st = $("unlockRequestStatus");
-      st.className = ok ? "status ok no-print" : "status warn no-print";
-      st.textContent = ok ? "Zsynchronizowano konta, prośby i propozycje z Google Sheets." : "Brak połączenia z Google Sheets — wyświetlono dane lokalne.";
     });
-
+    $("genDraftSpBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      const mStr = $("planMonthSelect").value;
+      const built = buildShiftAssignmentForMonth(mStr);
+      rostersStore[mStr] = { monthStr: mStr, spRows: built.spRows, legendHtml: built.legendHtml, accepted: false, acceptedAt: null };
+      persistAllStores(true);
+      renderPlannerDrafts();
+      activeRosterSourceMode = "month";
+      initRosterSelectors(mStr);
+      renderPublicRosterTab();
+      setStatusMessage("plan", "ok", `Wygenerowano draft: Grafik Zespół S / Zespół P (${mStr}) wraz z zestawieniem przydzielonych dyżurów.`);
+    });
     $("changePlannerPassBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       const np = $("newPlannerPassInput").value.trim();
-      if (np.length < 4) { alert("Hasło musi mieć minimum 4 znaki."); return; }
+      if (np.length < 4) { alert("Nowe hasło musi mieć min. 4 znaki."); return; }
       PLANNER_PIN = np;
       localStorage.setItem(STORAGE_KEYS.pin, np);
       $("newPlannerPassInput").value = "";
       alert("Hasło planisty zostało zmienione.");
     });
 
-    $("genDraftSpBtn").addEventListener("click", () => {
-      if (!isPlannerAuth) return;
-      const mStr = $("planMonthSelect").value;
-      const generated = buildShiftAssignmentForMonth(mStr);
-      const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || { monthStr: mStr, spRows: [], legendHtml: "", accepted: false, acceptedAt: null };
-      rostersStore[mStr] = { ...existing, monthStr: mStr, spRows: generated.spRows, legendHtml: generated.legendHtml };
-      persistAllStores(true);
-      renderPlannerDrafts();
-      activeRosterSourceMode = "month";
-      initRosterSelectors(mStr);
-      renderPublicRosterTab();
-      setStatusMessage("plan", "ok", `Wygenerowano draft grafiku Zespół S / Zespół P dla miesiąca ${mStr} oraz zaktualizowano tabelę podsumowania.`);
-    });
-
-    // Kadry i zaproszenia (Zakładka 7)
-    $("refreshStaffBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
+    // Kadry i prośby (Zakładka 7 & 8)
+    $("refreshStaffBtn").addEventListener("click", async () => { await fetchRemoteUsers(); renderStaffTable(); renderPermsTable(); renderPhoneListTable(); });
+    $("refreshUnlockRequestsBtn").addEventListener("click", async () => { await fetchRemoteUsers(); renderUnlockRequestsTab(); renderPlannerOverview(); });
+    $("refreshPhoneListBtn").addEventListener("click", async () => {
       await fetchRemoteUsers();
-      renderStaffTable();
-      renderPermsTable();
       renderPhoneListTable();
-      const msg = $("staffMsg");
+      const msg = $("phoneListMsg");
       msg.className = "status ok";
-      msg.textContent = "Lista pracowników została odświeżona z Arkusza.";
+      msg.textContent = "Lista kontaktów została odświeżona.";
     });
 
     $("sendInviteBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
-      const mail = $("inviteEmailInput").value.trim();
-      if (!mail) { alert("Wpisz adres e-mail nowego pracownika."); return; }
-      const sender = getSenderEmail();
-      const baseUrl = window.location.href.split("#")[0].split("?")[0];
-      const inviteLink = `${baseUrl}?invite=${encodeURIComponent(mail)}&from=${encodeURIComponent(sender)}`;
-      const msgBox = $("inviteGeneratedLink");
-      msgBox.innerHTML = `<strong>Wygenerowany link aktywacyjny (nadawca: ${escapeHtml(sender)}):</strong> <a href="${escapeHtml(inviteLink)}" target="_blank">${escapeHtml(inviteLink)}</a>`;
-      window.location.href = `mailto:${encodeURIComponent(mail)}?cc=${encodeURIComponent(sender)}&subject=${encodeURIComponent("Zaproszenie do systemu Dyżurów — MPL Balice")}&body=${encodeURIComponent(`Dzień dobry,\n\nZapraszam do założenia konta w systemie dyspozycji i grafików Zespołów Zabezpieczenia Medycznego MPL Balice.\nKliknij w link aktywacyjny:\n${inviteLink}\n\nPozdrawiam,\nHenryk Wiertek (${sender})`)}`;
+      const recipientEmail = $("inviteEmailInput").value.trim().toLowerCase();
+      const msg = $("staffMsg");
+      if (!recipientEmail || !recipientEmail.includes("@")) { msg.className = "status err"; msg.textContent = "Wpisz poprawny adres e-mail nowego pracownika."; return; }
+      const senderEmail = getSenderEmail();
+      const baseUrl = window.location.href.split("?")[0].split("#")[0];
+      const inviteLink = `${baseUrl}?invite=${encodeURIComponent(recipientEmail)}`;
+      $("inviteGeneratedLink").innerHTML = `<strong>Nadawca:</strong> ${escapeHtml(senderEmail)} &nbsp;|&nbsp; <strong>Link aktywacyjny:</strong> <a href="${escapeHtml(inviteLink)}">${escapeHtml(inviteLink)}</a>`;
+      window.location.href = `mailto:${encodeURIComponent(recipientEmail)}?cc=${encodeURIComponent(senderEmail)}&subject=${encodeURIComponent("Zaproszenie do systemu dyżurów — MPL Balice")}&body=${encodeURIComponent(`Dzień dobry,\n\nZapraszam do utworzenia konta w systemie dyżurowym Zespołów Zabezpieczenia Medycznego MPL Balice.\n\nLink aktywacyjny do rejestracji:\n${inviteLink}\n\nPozdrawiam,\nHenryk Wiertek (${senderEmail})`)}`;
+      msg.className = "status ok";
+      msg.textContent = `Otwarto program pocztowy (nadawca: ${senderEmail}) z zaproszeniem i linkiem aktywacyjnym dla: ${recipientEmail}.`;
     });
 
     $("addStaffBtn").addEventListener("click", async () => {
@@ -4338,17 +4433,12 @@
       const starterPass = $("staffStarterPass").value.trim();
       const funkcja = sanitizeFunction($("staffFunc").value);
       const msg = $("staffMsg");
+      if (!imie || !nazwisko || !email || starterPass.length < 4) { msg.className = "status err"; msg.textContent = "Wpisz imię, nazwisko, poprawny e-mail oraz hasło pierwszego logowania (min. 4 znaki)."; return; }
 
-      if (!imie || !nazwisko || !email || starterPass.length < 4) {
-        msg.className = "status err";
-        msg.textContent = "Wpisz imię, nazwisko, poprawny e-mail oraz hasło pierwszego logowania (min. 4 znaki).";
-        return;
-      }
-
+      await fetchRemoteUsers();
       clearDeletedMark({ email, imie, nazwisko });
-      const existing = usersStore[email];
-      const assignedNr = existing ? Number(existing.nr) : getFirstFreeNumber(email);
-      usersStore[email] = { nr: assignedNr, imie, nazwisko, email, pass: starterPass, funkcja, phone: sanitizePhone(existing?.phone), mustChangePass: true };
+      const assignedNr = getFirstFreeNumber(email);
+      usersStore[email] = { nr: assignedNr, imie, nazwisko, email, pass: starterPass, funkcja, phone: sanitizePhone(usersStore[email]?.phone), mustChangePass: true };
       ensureUniqueNumbersAndSync();
       await postApi({ type: "register", ...usersStore[email] });
 
@@ -4360,45 +4450,33 @@
       msg.textContent = `Dodano pracownika #${assignedNr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym.`;
     });
 
-    $("clearStaffSelectionBtn").addEventListener("click", () => { if (isPlannerAuth) { selectedStaffKeysForDelete.clear(); renderStaffTable(); } });
     $("openDeleteSelectedStaffBtn").addEventListener("click", () => {
       if (!isPlannerAuth || !selectedStaffKeysForDelete.size) return;
-      const names = Array.from(selectedStaffKeysForDelete).map(k => usersStore[k] ? `#${usersStore[k].nr} ${usersStore[k].imie} ${usersStore[k].nazwisko} (${usersStore[k].email})` : k);
-      $("deleteStaffSelectedSummary").innerHTML = `<strong>Zaznaczeni pracownicy (${names.length}):</strong> ${escapeHtml(names.join(", "))}`;
+      const names = Array.from(selectedStaffKeysForDelete).map(k => usersStore[k]).filter(Boolean).map(u => `#${u.nr} ${u.imie} ${u.nazwisko}`);
+      $("deleteStaffSelectedSummary").textContent = `Wybrani pracownicy (${names.length}): ${names.join(", ")}`;
+      $("deleteStaffPinStep").style.display = "none";
+      $("deleteStaffPlannerPinInput").value = "";
       $("deleteStaffConfirmBox").style.display = "block";
-      $("deleteStaffPinStep").style.display = "none";
-      $("deleteStaffPlannerPinInput").value = "";
     });
-    $("confirmDeleteNoBtn").addEventListener("click", () => {
-      $("deleteStaffConfirmBox").style.display = "none";
-      $("deleteStaffPinStep").style.display = "none";
-      $("deleteStaffPlannerPinInput").value = "";
-    });
+    $("clearStaffSelectionBtn").addEventListener("click", () => { selectedStaffKeysForDelete.clear(); renderStaffTable(); });
+    $("confirmDeleteNoBtn").addEventListener("click", () => { $("deleteStaffConfirmBox").style.display = "none"; $("deleteStaffPinStep").style.display = "none"; $("deleteStaffPlannerPinInput").value = ""; });
     $("confirmDeleteYesBtn").addEventListener("click", () => {
       if (!isPlannerAuth) return;
       $("deleteStaffPinStep").style.display = "block";
+      $("deleteStaffPlannerPinInput").value = "";
       $("deleteStaffPlannerPinInput").focus();
     });
-
     $("executeDeleteWithPinBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
       const msg = $("staffMsg");
-      if (!verifyPlannerPassword($("deleteStaffPlannerPinInput").value)) {
-        msg.className = "status err";
-        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Pracownicy nie zostali usunięci.";
-        return;
-      }
+      if (!verifyPlannerPassword($("deleteStaffPlannerPinInput").value.trim())) { msg.className = "status err"; msg.textContent = "Nieprawidłowe hasło Planisty / Administratora — usunięcie anulowane."; return; }
 
-      const toDelete = Array.from(selectedStaffKeysForDelete);
-      const removedNames = [];
-      for (const key of toDelete) {
+      const keysToDelete = Array.from(selectedStaffKeysForDelete);
+      const deletedLabels = [];
+      for (const key of keysToDelete) {
         const u = usersStore[key];
         if (!u) continue;
-        if (isAdminEmail(u.email) || isTestAccountEmail(u.email)) {
-          alert(`Konto ${u.email} jest chronione i nie może zostać usunięte.`);
-          continue;
-        }
-        removedNames.push(`#${u.nr} ${u.imie} ${u.nazwisko}`);
+        deletedLabels.push(`#${u.nr} ${u.imie} ${u.nazwisko}`);
         markPermanentlyDeleted(u);
         delete usersStore[key];
         await postApi({ type: "delete_user", email: u.email, imie: u.imie, nazwisko: u.nazwisko });
@@ -4412,68 +4490,44 @@
       renderStaffTable();
       renderPermsTable();
       renderPhoneListTable();
-      if (removedNames.length) {
-        msg.className = "status ok";
-        msg.textContent = `Usunięto trwale zaznaczonych pracowników: ${removedNames.join(", ")}.`;
-      }
-    });
-
-    // Prośby i kontakty (Zakładka 8 & 9)
-    $("refreshUnlockRequestsBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      await fetchRemoteUsers();
-      renderUnlockRequestsTab();
-      const msg = $("requestsActionMsg");
       msg.className = "status ok";
-      msg.textContent = "Odświeżono listę próśb o odblokowanie propozycji.";
-    });
-
-    $("refreshPhoneListBtn").addEventListener("click", async () => {
-      await fetchRemoteUsers();
-      renderPhoneListTable();
-      const msg = $("phoneListMsg");
-      msg.className = "status ok";
-      msg.textContent = "Lista kontaktów i numerów telefonów została odświeżona.";
+      msg.textContent = `Trwale usunięto zaznaczonych pracowników (${deletedLabels.length}): ${deletedLabels.join(", ")}.`;
     });
   }
 
   // =========================================================================
-  // 16. INICJALIZACJA STARTOWA APLIKACJI
+  // 16. INICJALIZACJA APLIKACJI
   // =========================================================================
-  (async function initApp() {
+  function initApp() {
     applyDarkMode(localStorage.getItem(STORAGE_KEYS.darkMode) === "1");
-    cleanupExpiredRejectedRequests();
+    ensureUniqueNumbersAndSync();
 
-    const monthsOptsHtml = MONTHS.map((m, i) => `<option value="${i}" ${i === defM ? "selected" : ""}>${m}</option>`).join("");
-    const yearsOptsHtml = [curY - 1, curY, curY + 1, curY + 2].map(y => `<option value="${y}" ${y === defY ? "selected" : ""}>${y}</option>`).join("");
-    formMonth.innerHTML = monthsOptsHtml;
-    formYear.innerHTML = yearsOptsHtml;
-
-    indMonthFilter.innerHTML = MONTHS.map((m, i) => `<option value="${m}" ${i === defM ? "selected" : ""}>${m}</option>`).join("");
-    indYearFilter.innerHTML = [curY - 1, curY, curY + 1, curY + 2].map(y => `<option value="${y}" ${y === defY ? "selected" : ""}>${y}</option>`).join("");
+    MONTHS.forEach((m, i) => {
+      formMonth.add(new Option(m, i, i === defM, i === defM));
+      indMonthFilter.add(new Option(m, i, i === defM, i === defM));
+    });
+    for (let y = curY - 1; y <= curY + 2; y++) {
+      formYear.add(new Option(y, y, y === defY, y === defY));
+      indYearFilter.add(new Option(y, y, y === defY, y === defY));
+    }
 
     initHoursMonthDropdown(`${MONTHS[curM]} ${curY}`);
     initRosterSelectors(`${MONTHS[defM]} ${defY}`);
     bindEvents();
 
-    const params = new URLSearchParams(window.location.search);
-    const inviteMail = params.get("invite");
-    if (inviteMail) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const inviteEmailParam = (urlParams.get("invite") || "").trim().toLowerCase();
+    if (inviteEmailParam && !currentUser) {
       $("tabRegisterBtn").click();
-      $("regEmail").value = inviteMail;
-      const st = $("authStatus");
-      st.className = "status ok";
-      st.textContent = "Wypełnij swoje imię, nazwisko, funkcję oraz hasło, aby aktywować konto.";
+      $("regEmail").value = inviteEmailParam;
+      refreshNextRegNr();
     }
 
-    ensureUniqueNumbersAndSync();
-    await fetchRemoteUsers();
-    refreshNextRegNr();
-    updateRegisterDriverPermVisibility();
-    updateRequestsBadge();
+    if (currentUser) applySession(currentUser);
+    else updateRequestsBadge();
+  }
 
-    if (currentUser) await applySession(currentUser);
-  })();
+  initApp();
 })();
 </script>
 </body>

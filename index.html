@@ -81,15 +81,8 @@
     h1 { margin: 0; font-size: 1.3rem; color: var(--primary-dark); }
     .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
     .user-box { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .user-name-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .user-name-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .user-role-sub { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
-
-    .planner-guard-bar {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      background: var(--soft-bg); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 10px; margin-bottom: 12px;
-      justify-content: space-between;
-    }
 
     .theme-switch-wrap {
       display: inline-flex; align-items: center; gap: 7px;
@@ -160,9 +153,7 @@
     .panel.active { display: block; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
-    @media (max-width: 980px) { .grid-4 { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 780px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    @media (max-width: 780px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
     label.field-label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; }
     input, select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
@@ -293,80 +284,6 @@
       font-size: 0.82rem;
       line-height: 1.4;
     }
-    .live-entry-banner {
-      margin-bottom: 12px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: rgba(2, 132, 199, 0.10);
-      border: 1px solid rgba(2, 132, 199, 0.35);
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--primary-dark);
-    }
-
-    /* Widok kalendarza w kaflu „Moje dyspozycje” */
-    .my-decl-cal-card {
-      min-height: 82px;
-      padding: 6px 8px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 4px;
-    }
-    .my-decl-cal-card.weekend-day {
-      background: rgba(244, 63, 94, 0.05);
-    }
-    .my-decl-cal-card.holiday-day {
-      background: rgba(225, 29, 72, 0.10);
-      border: 2px solid #e11d48;
-    }
-    body.dark-mode .my-decl-cal-card.holiday-day {
-      background: rgba(244, 63, 94, 0.18);
-      border: 2px solid #fb7185;
-    }
-    .my-decl-cal-card.has-decl {
-      background: #e0f2fe;
-      border: 2px solid var(--primary);
-      color: #0c4a6e;
-    }
-    body.dark-mode .my-decl-cal-card.has-decl {
-      background: #0c4a6e;
-      border: 2px solid #38bdf8;
-      color: #f0f9ff;
-    }
-    .my-decl-cal-card.holiday-day.has-decl {
-      border: 2px solid #e11d48;
-      box-shadow: inset 0 0 0 2px var(--primary);
-    }
-    .my-decl-shifts-row {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-      width: 100%;
-    }
-    .my-decl-chip-d {
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: var(--day-bg);
-      color: var(--day-text);
-      border: 1px solid var(--day-border);
-    }
-    .my-decl-chip-n {
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: var(--night-bg);
-      color: var(--night-text);
-      border: 1px solid var(--night-border);
-    }
 
     .selected-days-pills {
       display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; min-height: 30px; align-items: center;
@@ -429,44 +346,6 @@
     .badge-k { background: var(--ok); color: var(--ok-text); }
     .badge-req { background: var(--warn); color: var(--warn-text); }
     .box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--soft-bg); margin-top: 12px; }
-    .planner-exec-box {
-      border: 2px solid var(--primary);
-      border-radius: 14px;
-      padding: 16px;
-      background: var(--soft-bg);
-      margin-top: 18px;
-    }
-    .pdf-choice-tile {
-      margin-top: 12px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      border: 2px solid var(--accent);
-      background: var(--card);
-      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
-    }
-    .pdf-choice-tiles-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 10px;
-    }
-    @media (max-width: 640px) {
-      .pdf-choice-tiles-grid { grid-template-columns: 1fr; }
-    }
-    .pdf-action-tile-btn {
-      text-align: left;
-      padding: 14px 16px;
-      border-radius: 12px;
-      border: 2px solid var(--border);
-      background: var(--soft-bg);
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-    .pdf-action-tile-btn:hover:not(:disabled) {
-      border-color: var(--primary);
-      transform: translateY(-1px);
-    }
     .confirm-delete-box {
       border: 2px solid #dc2626;
       background: var(--err);
@@ -493,6 +372,7 @@
     .rate-input { width: 88px; padding: 5px 7px; font-size: 0.82rem; text-align: right; }
     .sub-calc-note { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; margin-top: 2px; }
 
+    /* Układ inspirowany zrzutem z Numbers (Zespół S / Zespół P) */
     .numbers-team-stack { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
     .numbers-team-card { border: 1.5px solid var(--grid-border); border-radius: 8px; overflow: hidden; background: var(--card); }
     .roster-numbers th, .roster-numbers td {
@@ -556,10 +436,6 @@
       border-radius: 10px; background: var(--soft-bg); border: 1px solid var(--border);
     }
 
-    #executionPdfPrintContainer {
-      display: none;
-    }
-
     body.print-single-doc .no-print,
     body.print-single-doc .deadline-banner,
     body.print-single-doc .topbar,
@@ -578,75 +454,19 @@
       display: none !important;
     }
 
-    body.print-execution-pdf .app-wrap {
-      display: none !important;
-    }
-    body.print-execution-pdf #executionPdfPrintContainer {
-      display: block !important;
-      background: #fff;
-      color: #000;
-    }
-
-    .exec-a4-page {
-      page-break-after: always;
-      break-after: page;
-      padding: 10mm 12mm;
-      background: #fff;
-      color: #000;
-    }
-    .exec-a4-page:last-child {
-      page-break-after: auto;
-      break-after: auto;
-    }
-    .exec-a4-page h2 {
-      margin: 0 0 4px 0;
-      font-size: 16px;
-      color: #0f172a;
-    }
-    .exec-a4-page .exec-meta {
-      font-size: 12px;
-      margin-bottom: 10px;
-      color: #334155;
-    }
-    .exec-a4-page table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11px;
-    }
-    .exec-a4-page th, .exec-a4-page td {
-      border: 1px solid #334155;
-      padding: 5px 7px;
-      color: #000;
-      background: #fff;
-    }
-    .exec-a4-page th {
-      background: #e2e8f0;
-      font-weight: 700;
-    }
-
     @media print {
       body { background: #fff; padding: 0; color: #000; }
-      body:not(.print-execution-pdf) .deadline-banner,
-      body:not(.print-execution-pdf) .topbar,
-      body:not(.print-execution-pdf) .home-grid,
-      body:not(.print-execution-pdf) .no-print,
-      body:not(.print-execution-pdf) #tab-planner h4:first-of-type,
-      body:not(.print-execution-pdf) #monthlyAvailTable { display: none !important; }
-      body:not(.print-execution-pdf) .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; background: #fff; }
-      body:not(.print-execution-pdf) .doc-block { margin-top: 0; }
-      body:not(.print-execution-pdf) .doc-actions { display: none !important; }
-      body:not(.print-execution-pdf) .table-wrap,
-      body:not(.print-execution-pdf) .numbers-team-card { border: none; margin-top: 4px; overflow: visible; }
-      body:not(.print-execution-pdf) .numbers-team-stack { gap: 10px; }
-      body:not(.print-execution-pdf) .roster-numbers th,
-      body:not(.print-execution-pdf) .roster-numbers td { padding: 2px 2px !important; font-size: 8.5px !important; line-height: 1.1; }
-      body:not(.print-execution-pdf) .roster-cell-input { width: 26px !important; font-size: 8.5px !important; padding: 0 !important; border: none !important; background: transparent !important; }
-      body:not(.print-execution-pdf) #assignedCountsBox,
-      body:not(.print-execution-pdf) #publicRosterLegendBox { margin-top: 6px; padding: 6px 8px; font-size: 8.5px !important; line-height: 1.25; }
+      .deadline-banner, .topbar, .home-grid, .no-print, #tab-planner h4:first-of-type, #monthlyAvailTable { display: none !important; }
+      .panel { display: block !important; box-shadow: none; padding: 0; margin: 0; border: none; background: #fff; }
+      .doc-block { margin-top: 0; }
+      .doc-actions { display: none !important; }
+      .table-wrap, .numbers-team-card { border: none; margin-top: 4px; overflow: visible; }
+      .numbers-team-stack { gap: 10px; }
+      .roster-numbers th, .roster-numbers td { padding: 2px 2px !important; font-size: 8.5px !important; line-height: 1.1; }
+      .roster-cell-input { width: 26px !important; font-size: 8.5px !important; padding: 0 !important; border: none !important; background: transparent !important; }
+      #assignedCountsBox, #publicRosterLegendBox { margin-top: 6px; padding: 6px 8px; font-size: 8.5px !important; line-height: 1.25; }
+      @page { size: A4 landscape; margin: 5mm; }
     }
-  </style>
-  <style id="dynamicPrintPageOrientationStyle">
-    @page { size: A4 landscape; margin: 5mm; }
   </style>
 </head>
 <body>
@@ -654,23 +474,20 @@
 
   <div class="deadline-banner">
     <div>
-      📌 Złóż dyspozycje na kolejny miesiąc najpóżniej 
-      <span class="highlight">do 23. dnia każdego miesiąca</span>.
+      📌 Propozycje dyżurów zbierane są
+      <span class="highlight">do 23. dnia każdego miesiąca</span>, a w <span class="highlight">lutym do 21. dnia</span>.
     </div>
     <div>Planista / Administrator: <strong>Henryk Wiertek</strong></div>
   </div>
 
   <div class="topbar">
     <div>
-      <h1>🚑 Witaj na stronie Zespołów Zabezpieczenia Medycznego🚑</h1>
-      <h1>Międzynarodowego Portu Lotniczego w Balicach</h1>
-      <p class="subtitle">Po zalogowaniu masz dostęp do składania dyspozycji, grafików, listy obecności</p>
+      <h1>🚑 Deklaracje Dyżurów i Grafik — MPL Balice</h1>
+      <p class="subtitle">Zespoły „S”, „P” (Ratownik / Kierowca) oraz „Lekarze” • Dzień (7:00–19:00), Noc (19:00–7:00)</p>
     </div>
     <div class="user-box">
       <div class="user-name-line">
         <span id="loggedUserBadge" class="badge badge-k">Niezalogowany</span>
-        <button type="button" class="btn btn-outline btn-sm" id="openPlannerUnlockBarBtn" style="display:none;">🔓 Odblokuj funkcje Planisty</button>
-        <button type="button" class="btn btn-danger btn-sm" id="lockPlannerNowBtn" style="display:none;">🔒 Zablokuj funkcje Planisty</button>
         <label class="theme-switch-wrap" title="Przełącz tryb jasny / ciemny">
           <span>🌙 Tryb ciemny</span>
           <span class="theme-switch">
@@ -681,17 +498,6 @@
         <button type="button" class="btn btn-outline" id="logoutBtn" style="display:none; padding:6px 12px; font-size:0.82rem;">Wyloguj</button>
       </div>
       <div id="loggedUserRole" class="user-role-sub" style="display:none;"></div>
-    </div>
-  </div>
-
-  <div id="plannerUnlockModalBar" class="planner-guard-bar no-print" style="display:none;">
-    <div style="font-size:0.86rem; font-weight:700;">
-      🔐 Wpisz hasło Planisty / Administratora, aby odblokować moduły zarządzania (auto-blokada po 5 min bezczynności):
-    </div>
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <input type="password" id="plannerUnlockTopInput" placeholder="Hasło Planisty / Admina" style="width:210px; padding:6px 10px; font-size:0.86rem;" />
-      <button type="button" class="btn btn-primary btn-sm" id="confirmPlannerUnlockTopBtn">Odblokuj</button>
-      <button type="button" class="btn btn-outline btn-sm" id="cancelPlannerUnlockTopBtn">Anuluj</button>
     </div>
   </div>
 
@@ -754,6 +560,7 @@
           <select id="regFunction">
             <option value="rat/piel">rat/piel</option>
             <option value="rat/piel/kier">rat/piel/kier</option>
+            <option value="lekarz">lekarz</option>
           </select>
         </div>
         <div style="display:flex; align-items:flex-end; font-size:0.82rem; color:var(--muted);">
@@ -792,8 +599,8 @@
 
     <div class="home-grid no-print">
       <button type="button" class="tile-btn active" data-tab="tab-form">
-        <div class="tile-title"><span>1. Dyspozycje</span><span class="badge badge-k">Zgłoszenia</span></div>
-        <div class="tile-desc">Wybierz miesiąc, rok, liczbę dyżurów które możesz zabezpieczyć. ❗️Nie zapomnij o świętach i Weekendach❗️.</div>
+        <div class="tile-title"><span>1. Dyspozycje na miesiąc</span><span class="badge badge-k">Zgłoszenia</span></div>
+        <div class="tile-desc">Wybierz miesiąc, rok, liczbę dyżurów oraz dni (7:00–19:00 i 19:00–7:00). Cofnięcie przez 30 s.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-ind">
@@ -802,18 +609,18 @@
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-hours">
-        <div class="tile-title"><span>3. Lista Obecności, godziny podsumowanie</span><span class="badge badge-k">Kalendarz</span></div>
-        <div class="tile-desc">Proszę na bieżąco uzupełniach zrealizowany dyżur.</div>
+        <div class="tile-title"><span>3. Potwierdzenie i godziny</span><span class="badge badge-k">Kalendarz</span></div>
+        <div class="tile-desc">Dni ustawowo wolne, automatyczne godziny świąteczne, stawki początkowe i jeden przycisk „Zatwierdź stawki”.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-roster">
         <div class="tile-title"><span>4. Grafik</span><span class="badge badge-d">Wszyscy</span></div>
-        <div class="tile-desc">Grafik dyżurów, druk/PDF, arkusz, kalendarz (.ics) i usuwanie grafiku.</div>
+        <div class="tile-desc">Osobne tabele Zespół S i Zespół P (format A4 poziomo), druk/PDF, arkusz, kalendarz (.ics) i usuwanie grafiku.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-planner" style="display:none;">
         <div class="tile-title"><span>5. Funkcje Planisty</span><span class="badge badge-k">Planista</span></div>
-        <div class="tile-desc">Generowanie i cofanie draftów (Zespół S / Zespół P), usuwanie grafiku z hasłem i zmiana hasła.</div>
+        <div class="tile-desc">Osobne generowanie i cofanie draftów (Zespół S/P oraz Lekarze), usuwanie grafiku z hasłem i zmiana hasła.</div>
       </button>
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-perms" style="display:none;">
@@ -828,12 +635,12 @@
 
       <button type="button" class="tile-btn admin-only-tile" data-tab="tab-requests" style="display:none;">
         <div class="tile-title"><span>8. Prośby o odblokowanie</span><span class="badge badge-req" id="requestsCountBadge">0 oczekujących</span></div>
-        <div class="tile-desc">Prośby o odblokowanie propozycji grafiku.</div>
+        <div class="tile-desc">Zgłoszenia o odblokowanie propozycji grafiku i zatwierdzanie odblokowania.</div>
       </button>
 
       <button type="button" class="tile-btn" data-tab="tab-phone-list">
-        <div class="tile-title"><span>9. Kontakty</span><span class="badge badge-d">Kontakt</span></div>
-        <div class="tile-desc">Lista kontaktów edytowalny numer telefonu, szybkie kopiowanie i WhatsApp.</div>
+        <div class="tile-title"><span>9. Lista osób z numerem telefonu</span><span class="badge badge-d">Kontakt</span></div>
+        <div class="tile-desc">Osoby z utworzonymi kontami, edytowalny numer telefonu, szybkie kopiowanie i WhatsApp.</div>
       </button>
     </div>
 
@@ -848,7 +655,7 @@
           <div class="counter-badge">Zaznaczono zmian: <span id="selectedCounter">0</span></div>
         </div>
 
-        <div class="grid-4">
+        <div class="grid-3">
           <div>
             <label class="field-label" for="firstName">Imię</label>
             <input type="text" id="firstName" placeholder="np. Jan" readonly />
@@ -858,16 +665,8 @@
             <input type="text" id="lastName" placeholder="np. Nowak" readonly />
           </div>
           <div>
-            <label class="field-label" for="dutyCount">Liczba dyżurów w miesiącu które mogę zabezpieczyć *</label>
+            <label class="field-label" for="dutyCount">Liczba dyżurów w miesiącu *</label>
             <input type="number" id="dutyCount" min="0" max="62" required placeholder="np. 8" />
-          </div>
-          <div>
-            <label class="field-label" for="teamPreference">Preferencja zespołu *</label>
-            <select id="teamPreference">
-              <option value="BOTH">Mogę dyżurować na obu zespołach</option>
-              <option value="S">Preferuję dyżury na zespole S</option>
-              <option value="P">Preferuję dyżury na zespole P</option>
-            </select>
           </div>
         </div>
 
@@ -875,7 +674,6 @@
 
         <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <button type="submit" class="btn btn-primary" id="submitBtn">Wyślij propozycję dyżurów</button>
-          <button type="button" class="btn btn-outline" id="requestUnlockMyDeclBtn" style="display:none;">🔓 Poproś o odblokowanie dyspozycji</button>
           <button type="button" class="btn btn-undo" id="undoSubmitBtn" style="display:none;">↩ Cofnij wysłanie (30s)</button>
           <button type="button" class="btn btn-outline" id="clearShiftsBtn">Wyczyść zaznaczenia</button>
         </div>
@@ -906,7 +704,7 @@
     <section id="tab-hours" class="panel">
       <div class="month-bar" style="margin-top:0;">
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <h3 style="margin:0;">Wykonanie — potwierdzenie zrealizowanego dyżuru</h3>
+          <h3 style="margin:0;">Potwierdzenie odbycia dyżuru i bieżące sumowanie godzin</h3>
           <span class="month-pill" id="hoursActiveMonthLabel">Miesiąc: —</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -914,10 +712,6 @@
           <select id="hoursMonthDropdown" style="width:auto; min-width:190px;"></select>
           <button type="button" class="btn btn-outline btn-sm" id="nextHoursMonthBtn">Następny ▶</button>
         </div>
-      </div>
-
-      <div class="live-entry-banner">
-        ℹ️ <strong>Informacja dla pracowników:</strong> Każdy pracownik zobowiązany jest do wpisywania na bieżąco każdego zrealizowanego dyżuru w kalendarzu poniżej.
       </div>
 
       <div class="box" style="margin-top:0;">
@@ -961,7 +755,7 @@
         </div>
 
         <div style="margin-top:12px;">
-          <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź zrealizowany dyżur</button>
+          <button type="button" class="btn btn-primary" id="addConfirmBtn">+ Potwierdź dyżur dla zaznaczonych dni</button>
         </div>
         <div id="confStatus" class="status"></div>
       </div>
@@ -998,94 +792,12 @@
         </div>
         <div id="hoursEntriesList" class="entry-selectable-list">Brak potwierdzonych dyżurów w tym miesiącu.</div>
       </div>
-
-      <div id="plannerExecutionAdminPanel" class="planner-exec-box" style="display:none;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <div>
-            <h3 style="margin:0; color:var(--primary-dark);">🔐 Panel Planisty — Miesięczne zestawienie wykonania i weryfikacja</h3>
-            <p style="margin:4px 0 0; font-size:0.82rem; color:var(--muted);">
-              Wybierz miesiąc i pracownika (podgląd na żywo: Wszyscy pracownicy lub pojedynczy pracownik), kliknij „Generuj godziny” oraz wyeksportuj arkusz lub PDF (A4 pionowo, 1 pracownik = 1 strona).
-            </p>
-          </div>
-          <span class="badge badge-k" id="execAdminMonthBadge">Miesiąc: —</span>
-        </div>
-
-        <div class="grid-3" style="margin-bottom:10px;">
-          <div>
-            <label class="field-label" for="execMonthSelect">Wybierz miesiąc zestawienia:</label>
-            <select id="execMonthSelect"></select>
-          </div>
-          <div>
-            <label class="field-label" for="execEmployeeSelect">Widok na żywo (Wszyscy pracownicy / pojedynczy pracownik):</label>
-            <select id="execEmployeeSelect"></select>
-          </div>
-          <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="generateHoursPreviewBtn">⏱️ Generuj godziny</button>
-            <button type="button" class="btn btn-outline" id="verifyExecutionRulesBtn">🔍 Weryfikuj obsadę i duplikaty</button>
-          </div>
-        </div>
-
-        <div id="execValidationResultBox" class="status" style="margin-bottom:12px;"></div>
-
-        <div class="box" style="margin-top:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div>
-              <strong>Zestawienie miesięczne: rat/piel oraz rat/piel/kier</strong>
-              <div style="font-size:0.78rem; color:var(--muted);">Reguła weryfikacji: maks. 4 osoby na zmianę Dzień oraz maks. 4 osoby na zmianę Noc (bez duplikatów). Eksport PDF generuje każdego pracownika na osobnej stronie A4 pionowo (rok, miesiąc, dzień potwierdzenia).</div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" id="exportExecSpSheetBtn">📊 Eksport arkusz (Excel/Numbers/Sheets)</button>
-              <button type="button" class="btn btn-accent btn-sm" id="exportExecSpPdfBtn">🖨️ Eksport PDF A4 pionowo (1 pracownik = 1 strona)</button>
-            </div>
-          </div>
-
-          <div id="pdfExportChoiceTile" class="pdf-choice-tile no-print" style="display:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong id="pdfChoiceTileTitle">Wybierz akcję dla wygenerowanego PDF: „Podgląd potwierdzonych dyżurów”</strong>
-              <button type="button" class="btn btn-outline btn-sm" id="closePdfChoiceTileBtn">Zamknij</button>
-            </div>
-            <div id="pdfChoiceTileMeta" style="font-size:0.8rem; color:var(--muted); margin-top:4px;"></div>
-            <div class="pdf-choice-tiles-grid">
-              <button type="button" class="pdf-action-tile-btn" id="choiceSavePdfBtn">
-                <div class="tile-title"><span>📄 Zapisz do PDF</span><span class="badge badge-d">A4 pionowo</span></div>
-                <div class="tile-desc">Otwiera podgląd wydruku PDF A4 pionowo (1 pracownik = 1 strona) do zapisania na urządzeniu.</div>
-              </button>
-              <button type="button" class="pdf-action-tile-btn" id="choiceSendPdfWhatsappBtn">
-                <div class="tile-title"><span>💬 Wyślij PDF WhatsApp</span><span class="badge badge-k">Tylko pracownik</span></div>
-                <div class="tile-desc">Otwiera WhatsApp z treścią podsumowania dla wybranego pracownika (bez pobierania pliku na komputer).</div>
-              </button>
-            </div>
-            <div id="pdfWhatsappHelperStatus" class="status" style="margin-top:10px;"></div>
-          </div>
-        </div>
-
-        <div style="margin-top:12px;">
-          <strong id="execSelectedEmployeePreviewTitle">Podgląd potwierdzonych dyżurów:</strong>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th class="center">Rok</th>
-                  <th class="center">Miesiąc</th>
-                  <th class="center">Dzień</th>
-                  <th>Pracownik</th>
-                  <th>Funkcja</th>
-                  <th>Zmiana / Godziny</th>
-                  <th>Stanowisko / Zespół</th>
-                  <th class="center">Liczba godzin</th>
-                </tr>
-              </thead>
-              <tbody id="execEmployeePreviewBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
     </section>
 
     <section id="tab-roster" class="panel">
       <div class="month-bar no-print" style="margin-top:0;">
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <h3 style="margin:0;">Grafik miesięczny — Zespół S / Zespół P</h3>
+          <h3 style="margin:0;">Grafik miesięczny (2 niezależne dokumenty)</h3>
           <span class="month-pill" id="rosterViewModeBadge">Tryb: —</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -1130,7 +842,7 @@
       <div id="pubDocSpBlock" class="doc-block">
         <div class="doc-header-bar">
           <div class="doc-header-title-group">
-            <h4>Grafik Zespół S / Zespół P</h4>
+            <h4>Dokument 1: Grafik Zespół S / Zespół P</h4>
             <span class="doc-tag">Osobne tabele: Zespół S oraz Zespół P • Ratownik / Kierowca</span>
           </div>
           <div class="doc-actions no-print">
@@ -1148,6 +860,25 @@
         </div>
       </div>
 
+      <div id="pubDocDocBlock" class="doc-block">
+        <div class="doc-header-bar">
+          <div class="doc-header-title-group">
+            <h4>Dokument 2: Grafik Lekarze</h4>
+            <span class="doc-tag">Lekarze • Dzień / Noc</span>
+          </div>
+          <div class="doc-actions no-print">
+            <button type="button" class="btn btn-outline btn-sm" onclick="printSingleRosterDoc('pub', 'doc')">🖨️ Drukuj / PDF (Lekarze)</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportRosterToSheetCsv('pub', 'doc')">📊 Eksport arkusz (Excel/Numbers/Sheets)</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="exportRosterToCalendarIcs('pub', 'doc')">📅 Eksport kalendarz (.ics)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="publicRosterDoctorsTable" class="roster-numbers">
+            <tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Lekarze dla wybranego miesiąca.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div id="publicRosterLegendBox" class="box"></div>
     </section>
 
@@ -1160,7 +891,8 @@
             <button type="button" class="btn btn-outline" id="syncSheetBtn">↻ Odśwież dane z Arkusza</button>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <button type="button" class="btn btn-accent" id="genDraftSpBtn">Generuj draft grafiku: Zespół S / Zespół P</button>
+            <button type="button" class="btn btn-accent" id="genDraftSpBtn">Generuj draft: Zespół S / Zespół P</button>
+            <button type="button" class="btn btn-primary" id="genDraftDocBtn">Generuj draft: Lekarze</button>
             <button type="button" class="btn btn-danger" id="openDeleteRosterPlanBtn">🗑️ Usuń grafik (hasło)</button>
           </div>
         </div>
@@ -1180,8 +912,8 @@
         <div id="planDocSpBlock" class="doc-block">
           <div class="doc-header-bar">
             <div class="doc-header-title-group">
-              <h4>Draft: Grafik Zespół S / Zespół P (osobne tabele: Zespół S oraz Zespół P)</h4>
-              <span class="doc-tag">Dokument roboczy</span>
+              <h4>Draft 1: Grafik Zespół S / Zespół P (osobne tabele: Zespół S oraz Zespół P)</h4>
+              <span class="doc-tag">Dokument niezależny</span>
             </div>
             <div class="doc-actions no-print">
               <button type="button" class="btn btn-undo btn-sm" onclick="revertDraftDoc('sp')">↩ Cofnij draft (Zespół S/P)</button>
@@ -1197,6 +929,22 @@
               </table>
             </div>
           </div>
+        </div>
+
+        <div id="planDocDocBlock" class="doc-block">
+          <div class="doc-header-bar">
+            <div class="doc-header-title-group">
+              <h4>Draft 2: Grafik Lekarze (Zmiana: Dzień / Noc)</h4>
+              <span class="doc-tag">Dokument niezależny</span>
+            </div>
+            <div class="doc-actions no-print">
+              <button type="button" class="btn btn-undo btn-sm" onclick="revertDraftDoc('doc')">↩ Cofnij draft (Lekarze)</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="printSingleRosterDoc('plan', 'doc')">🖨️ Drukuj / PDF (Lekarze)</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportRosterToSheetCsv('plan', 'doc')">📊 Eksport arkusz (Excel/Numbers/Sheets)</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="exportRosterToCalendarIcs('plan', 'doc')">📅 Eksport kalendarz (.ics)</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table id="rosterDoctorsTable" class="roster-numbers"></table></div>
         </div>
 
         <div id="assignedCountsBox" class="box"></div>
@@ -1248,6 +996,7 @@
               <select id="staffFunc">
                 <option value="rat/piel">rat/piel</option>
                 <option value="rat/piel/kier">rat/piel/kier</option>
+                <option value="lekarz">lekarz</option>
               </select>
             </div>
             <div style="display:flex; align-items:flex-end;">
@@ -1336,7 +1085,7 @@
         <div>
           <h3 style="margin:0;">Lista osób z numerem telefonu</h3>
           <p class="subtitle" style="margin:4px 0 0;">
-            Kontakt między pracownikami w celu zamiany lub oddania dyżuru. Własny numer telefonu może dodać i zaktualizować wyłącznie osoba zalogowana przy swoim nazwisku.
+            Kontakt między pracownikami w celu zamiany lub oddania dyżuru. Każdy może samodzielnie zaktualizować swój numer telefonu.
           </p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -1366,10 +1115,8 @@
   </div>
 </div>
 
-<div id="executionPdfPrintContainer"></div>
-
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbzyFm4jwb0EykKBXNNG0jp0BycB00JO_C1snfLaM9id7162D0N22__HWgWb40EXxw/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyYaU8gWXVClDRgRRXwaKPCAG_s1FGdARf6FSr54-ECuhzosg_2q5xa5XJsQW5lYFE/exec";
   let PLANNER_PIN =
     localStorage.getItem("balice_planner_pin_v16") ||
     localStorage.getItem("balice_planner_pin_v15") ||
@@ -1378,34 +1125,16 @@
     "270781";
   const ADMIN_EMAIL = "henryk.wiertek@gmail.com";
   const UNDO_WINDOW_MS = 30000;
-  const PLANNER_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
-  const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier"]);
+  const ALLOWED_FUNCTIONS = new Set(["rat/piel", "rat/piel/kier", "lekarz"]);
 
   const DEFAULT_ROLE_RATES = {
     "Ratownik P": 60,
     "Kierowca P": 58,
     "Ratownik S": 56,
-    "Kierowca S": 56
+    "Kierowca S": 56,
+    "Lekarz": 0
   };
   const DEFAULT_HOLIDAY_RATE_INCREASE = 15;
-
-  const TEAM_PREFERENCE_LABELS = {
-    "BOTH": "Mogę dyżurować na obu zespołach",
-    "S": "Preferuję dyżury na zespole S",
-    "P": "Preferuję dyżury na zespole P"
-  };
-
-  function normalizeTeamPreference(val) {
-    const clean = String(val || "").trim().toUpperCase();
-    if (clean === "S" || clean.includes("ZESPOLE S")) return "S";
-    if (clean === "P" || clean.includes("ZESPOLE P")) return "P";
-    return "BOTH";
-  }
-
-  function getTeamPreferenceLabel(val) {
-    const code = normalizeTeamPreference(val);
-    return TEAM_PREFERENCE_LABELS[code] || TEAM_PREFERENCE_LABELS.BOTH;
-  }
 
   function safeJsonParse(key, fallback) {
     try {
@@ -1507,19 +1236,6 @@
 
   function normalizeNameKey(imie, nazwisko) {
     return `${String(imie || "").trim()}_${String(nazwisko || "").trim()}`.toLowerCase();
-  }
-
-  function isSameLoggedUser(u) {
-    if (!currentUser || !u) return false;
-    const curEmail = String(currentUser.email || "").trim().toLowerCase();
-    const rowEmail = String(u.email || "").trim().toLowerCase();
-    if (curEmail && rowEmail && curEmail === rowEmail) return true;
-    const curKey = getUserIdentityKey(currentUser);
-    const rowKey = getUserIdentityKey(u);
-    if (curKey && rowKey && curKey === rowKey) return true;
-    const curName = normalizeNameKey(currentUser.imie, currentUser.nazwisko);
-    const rowName = normalizeNameKey(u.imie, u.nazwisko);
-    return Boolean(curName && curName !== "_" && curName === rowName);
   }
 
   function getEasterSunday(year) {
@@ -1677,16 +1393,11 @@
     []
   ).map(d => ({
     ...d,
-    funkcja: sanitizeFunction(d.funkcja),
-    preferencjaZespolu: normalizeTeamPreference(d.preferencjaZespolu)
+    funkcja: sanitizeFunction(d.funkcja)
   }));
 
   let submittedLocks = loadWithChainFallback(
     ["balice_locks_v16", "balice_locks_v15", "balice_locks_v14", "balice_locks_v13"],
-    {}
-  );
-  let unlockedGrants = loadWithChainFallback(
-    ["balice_unlocked_grants_v16", "balice_unlocked_grants_v15", "balice_unlocked_grants_v14", "balice_unlocked_grants_v13"],
     {}
   );
   let unlockRequests = loadWithChainFallback(
@@ -1722,11 +1433,8 @@
   let dragTargetSelectState = true;
   let selectedRoleChips = new Set();
   let selectedStaffKeysForDelete = new Set();
-
   let isPlannerAuth = false;
-  let plannerIdleTimer = null;
   let undoTimer = null;
-  let pendingPdfExportContext = null;
 
   function persistAllStores() {
     const pairs = [
@@ -1742,10 +1450,6 @@
       ["balice_locks_v15", submittedLocks],
       ["balice_locks_v14", submittedLocks],
       ["balice_locks_v13", submittedLocks],
-      ["balice_unlocked_grants_v16", unlockedGrants],
-      ["balice_unlocked_grants_v15", unlockedGrants],
-      ["balice_unlocked_grants_v14", unlockedGrants],
-      ["balice_unlocked_grants_v13", unlockedGrants],
       ["balice_unlock_reqs_v16", unlockRequests],
       ["balice_unlock_reqs_v15", unlockRequests],
       ["balice_unlock_reqs_v14", unlockRequests],
@@ -1768,102 +1472,6 @@
       ["balice_rosters_v13", rostersStore]
     ];
     pairs.forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
-  }
-
-  function resetPlannerIdleTimer() {
-    if (plannerIdleTimer) {
-      clearTimeout(plannerIdleTimer);
-      plannerIdleTimer = null;
-    }
-    if (isPlannerAuth) {
-      plannerIdleTimer = setTimeout(() => {
-        lockPlannerMode(true);
-      }, PLANNER_IDLE_TIMEOUT_MS);
-    }
-  }
-
-  async function unlockPlannerMode(enteredPass) {
-    if (!currentUser || !isAdminEmail(currentUser.email)) return false;
-    if (!verifyPlannerPassword(enteredPass)) return false;
-    isPlannerAuth = true;
-    document.getElementById("plannerUnlockModalBar").style.display = "none";
-    document.getElementById("plannerUnlockTopInput").value = "";
-    resetPlannerIdleTimer();
-    await fetchRemoteUsers();
-    refreshPlannerAccessUI();
-    return true;
-  }
-
-  function lockPlannerMode(wasAuto = false) {
-    isPlannerAuth = false;
-    if (plannerIdleTimer) {
-      clearTimeout(plannerIdleTimer);
-      plannerIdleTimer = null;
-    }
-    document.getElementById("plannerUnlockModalBar").style.display = "none";
-    document.getElementById("plannerUnlockTopInput").value = "";
-    const choiceTile = document.getElementById("pdfExportChoiceTile");
-    if (choiceTile) choiceTile.style.display = "none";
-    refreshPlannerAccessUI();
-    if (wasAuto) {
-      alert("Funkcje Planisty / Administratora zostały automatycznie zablokowane po 5 minutach bezczynności.");
-    }
-  }
-
-  function refreshPlannerAccessUI() {
-    const isAdminUser = Boolean(currentUser && isAdminEmail(currentUser.email));
-    const openBtn = document.getElementById("openPlannerUnlockBarBtn");
-    const lockBtn = document.getElementById("lockPlannerNowBtn");
-    const emailAllBtn = document.getElementById("emailAllStaffBtn");
-    const execAdminPanel = document.getElementById("plannerExecutionAdminPanel");
-
-    if (openBtn) openBtn.style.display = (isAdminUser && !isPlannerAuth) ? "inline-flex" : "none";
-    if (lockBtn) lockBtn.style.display = (isAdminUser && isPlannerAuth) ? "inline-flex" : "none";
-    if (emailAllBtn) emailAllBtn.style.display = isPlannerAuth ? "inline-flex" : "none";
-    if (execAdminPanel) execAdminPanel.style.display = isPlannerAuth ? "block" : "none";
-
-    const roleEl = document.getElementById("loggedUserRole");
-    if (roleEl && currentUser) {
-      roleEl.style.display = "block";
-      if (isAdminUser) {
-        roleEl.textContent = isPlannerAuth
-          ? `Planista / Administrator (ODBLOKOWANY) • Funkcja: ${currentUser.funkcja}`
-          : `Planista / Administrator (ZABLOKOWANY — kliknij Odblokuj) • Funkcja: ${currentUser.funkcja}`;
-      } else {
-        roleEl.textContent = `Funkcja: ${currentUser.funkcja}`;
-      }
-    }
-
-    applyAdminTileVisibility();
-
-    document.getElementById("refreshStaffBtn").style.display = isPlannerAuth ? "inline-flex" : "none";
-    document.getElementById("plannerPanelBody").style.display = isPlannerAuth ? "block" : "none";
-    document.getElementById("permsContentBox").style.display = isPlannerAuth ? "block" : "none";
-    document.getElementById("staffContentBox").style.display = isPlannerAuth ? "block" : "none";
-    document.getElementById("requestsContentBox").style.display = isPlannerAuth ? "block" : "none";
-
-    if (isPlannerAuth) {
-      const sel = document.getElementById("planMonthSelect");
-      const monthsPool = Array.from(new Set([
-        ...MONTHS.map(m => `${m} ${defY}`),
-        ...myDeclarations.map(d => d.miesiac).filter(Boolean)
-      ]));
-      const prevVal = sel.value || `${MONTHS[defM]} ${defY}`;
-      sel.innerHTML = monthsPool.map(m => `<option value="${escapeHtml(m)}" ${m === prevVal ? "selected" : ""}>${escapeHtml(m)}</option>`).join("");
-      sel.onchange = () => {
-        renderPlannerOverview();
-        renderPlannerDrafts();
-      };
-      renderPlannerOverview();
-      renderPlannerDrafts();
-      renderPermsTable();
-      renderStaffTable();
-      renderUnlockRequestsTab();
-      renderPlannerExecutionSection();
-    }
-
-    renderPublicRosterTab();
-    renderPhoneListTable();
   }
 
   function getCurrentUserKey() {
@@ -1917,7 +1525,6 @@
     entries.forEach(([key, u]) => {
       if (!u) return;
       u.phone = sanitizePhone(u.phone);
-      u.funkcja = sanitizeFunction(u.funkcja);
       const currentNr = Number(u.nr);
       if (Number.isInteger(currentNr) && currentNr >= 1 && !used.has(currentNr)) {
         u.nr = currentNr;
@@ -1940,7 +1547,6 @@
       if (matched && Number(matched.nr) >= 1) {
         currentUser.nr = Number(matched.nr);
         currentUser.phone = sanitizePhone(matched.phone);
-        currentUser.funkcja = sanitizeFunction(matched.funkcja);
         ["balice_session_v16", "balice_session_v15", "balice_session_v14", "balice_session_v13"].forEach(k => {
           localStorage.setItem(k, JSON.stringify(currentUser));
         });
@@ -1970,10 +1576,13 @@
   }
 
   function getAllowedRoleTeamsForUser() {
-    return ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S"];
+    const role = currentUser ? sanitizeFunction(currentUser.funkcja) : "rat/piel";
+    return role === "lekarz" ? ["Lekarz"] : ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S"];
   }
 
   function getSummaryRowsForUser() {
+    const role = currentUser ? sanitizeFunction(currentUser.funkcja) : "rat/piel";
+    if (role === "lekarz") return ["Lekarz"];
     return ["Ratownik P", "Kierowca P", "Ratownik S", "Kierowca S"];
   }
 
@@ -2087,505 +1696,20 @@
     renderHoursSummary();
   }
 
-  function resolvePersonForConfirmation(c) {
-    const uKey = String(c.userKey || "").trim().toLowerCase();
-    if (uKey && usersStore[uKey]) return usersStore[uKey];
-    const byKey = Object.values(usersStore).find(u => getUserIdentityKey(u) === uKey);
-    if (byKey) return byKey;
-    const im = String(c.imie || "").trim().toLowerCase();
-    const naz = String(c.nazwisko || "").trim().toLowerCase();
-    if (im || naz) {
-      const byName = Object.values(usersStore).find(
-        u => String(u.imie || "").trim().toLowerCase() === im && String(u.nazwisko || "").trim().toLowerCase() === naz
-      );
-      if (byName) return byName;
-    }
-    return null;
-  }
-
-  function getShiftSlotsForEntry(c) {
-    const g = String(c.godziny || "");
-    const sys = String(c.systemGodzin || "");
-    const h = Number(c.godzinLiczba) || 0;
-    if (sys === "24" && h === 24) return ["D", "N"];
-    if (g.includes("7:00-19:00")) return ["D"];
-    if (g.includes("19:00-7:00")) return ["N"];
-    return ["D"];
-  }
-
-  function getPlannerExecutionMonth() {
-    const sel = document.getElementById("execMonthSelect");
-    return (sel && sel.value) ? sel.value : getSelectedHoursMonth();
-  }
-
-  function syncExecMonthDropdown(preferredMonth = "") {
-    const sel = document.getElementById("execMonthSelect");
-    if (!sel) return;
-    const targetMonth = preferredMonth || sel.value || getSelectedHoursMonth();
-    const options = Array.from(new Set([
-      ...buildMonthYearOptions(-18, 12),
-      getSelectedHoursMonth(),
-      targetMonth,
-      ...confirmations.map(c => c.miesiac).filter(Boolean)
-    ]));
-    sel.innerHTML = options.map(m =>
-      `<option value="${escapeHtml(m)}" ${m === targetMonth ? "selected" : ""}>${escapeHtml(m)}</option>`
-    ).join("");
-  }
-
-  function analyzeMonthExecution(selectedMonth) {
-    ensureUniqueNumbersAndSync();
-    const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
-    const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
-    const monthNameOnly = MONTHS[mIdx];
-
-    const rawEntries = confirmations.filter(c => (c.miesiac || `${MONTHS[curM]} ${curY}`) === selectedMonth);
-    const enriched = [];
-
-    rawEntries.forEach(c => {
-      const person = resolvePersonForConfirmation(c);
-      const posLower = String(c.stanowiskoZespol || "").toLowerCase();
-      if (posLower.includes("lekarz")) return;
-
-      const personKey = person
-        ? getUserIdentityKey(person)
-        : (c.userKey || `${c.imie || ""}_${c.nazwisko || ""}`.toLowerCase() || "nieznany");
-      const fullName = person
-        ? `${person.imie} ${person.nazwisko}`
-        : (`${c.imie || ""} ${c.nazwisko || ""}`.trim() || personKey);
-      const nr = person ? person.nr : "—";
-      const funkcja = person ? sanitizeFunction(person.funkcja) : "rat/piel";
-
-      enriched.push({
-        id: c.id,
-        personKey,
-        nr,
-        fullName,
-        funkcja,
-        rok: yVal,
-        miesiacNazwa: monthNameOnly,
-        miesiacPelny: selectedMonth,
-        dzien: Number(c.dzien),
-        godziny: c.godziny || "",
-        godzinLiczba: Number(c.godzinLiczba) || 0,
-        stanowiskoZespol: c.stanowiskoZespol || "",
-        slots: getShiftSlotsForEntry(c)
-      });
-    });
-
-    const issues = [];
-    const maxLimit = 4;
-    const groupLabel = "rat/piel oraz rat/piel/kier";
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      ["D", "N"].forEach(slotCode => {
-        const shiftLabel = slotCode === "D" ? "Dzień (7:00–19:00)" : "Noc (19:00–7:00)";
-        const matching = enriched.filter(e => e.dzien === d && e.slots.includes(slotCode));
-
-        const seenByPerson = new Map();
-        matching.forEach(item => {
-          if (seenByPerson.has(item.personKey)) {
-            issues.push(`Duplikat wpisu: dzień ${d} (${shiftLabel}) — pracownik ${item.fullName} ma więcej niż 1 wpis (${groupLabel}).`);
-          } else {
-            seenByPerson.set(item.personKey, item);
-          }
-        });
-
-        const uniquePeople = Array.from(seenByPerson.values());
-        if (uniquePeople.length > maxLimit) {
-          const namesList = uniquePeople.map(x => `${x.fullName} (${x.stanowiskoZespol})`).join(", ");
-          issues.push(
-            `Przekroczony limit obsady (${uniquePeople.length}/${maxLimit}): dzień ${d} (${shiftLabel}) w grupie ${groupLabel} — wpisani: ${namesList}.`
-          );
-        }
-      });
-    }
-
-    const peopleInGroup = Object.values(usersStore)
-      .filter(u => {
-        const f = sanitizeFunction(u.funkcja);
-        return f === "rat/piel" || f === "rat/piel/kier";
-      })
-      .sort((a, b) => a.nr - b.nr);
-
-    const perEmployeeMap = new Map();
-    peopleInGroup.forEach(p => {
-      const k = getUserIdentityKey(p);
-      perEmployeeMap.set(k, {
-        personKey: k,
-        nr: p.nr,
-        fullName: `${p.imie} ${p.nazwisko}`,
-        phone: sanitizePhone(p.phone),
-        funkcja: sanitizeFunction(p.funkcja),
-        rok: yVal,
-        miesiacNazwa: monthNameOnly,
-        miesiacPelny: selectedMonth,
-        entries: []
-      });
-    });
-
-    enriched.forEach(item => {
-      if (!perEmployeeMap.has(item.personKey)) {
-        const personObj = usersStore[item.personKey] || null;
-        perEmployeeMap.set(item.personKey, {
-          personKey: item.personKey,
-          nr: item.nr,
-          fullName: item.fullName,
-          phone: personObj ? sanitizePhone(personObj.phone) : "",
-          funkcja: item.funkcja,
-          rok: yVal,
-          miesiacNazwa: monthNameOnly,
-          miesiacPelny: selectedMonth,
-          entries: []
-        });
-      }
-      perEmployeeMap.get(item.personKey).entries.push(item);
-    });
-
-    perEmployeeMap.forEach(emp => {
-      emp.entries.sort((a, b) => a.dzien - b.dzien);
-    });
-
-    return {
-      selectedMonth,
-      rok: yVal,
-      miesiacNazwa: monthNameOnly,
-      enriched,
-      issues,
-      employeesList: Array.from(perEmployeeMap.values())
-    };
-  }
-
-  function renderPlannerExecutionSection() {
-    if (!isPlannerAuth) return;
-    syncExecMonthDropdown();
-    const selectedMonth = getPlannerExecutionMonth();
-    const badge = document.getElementById("execAdminMonthBadge");
-    if (badge) badge.textContent = `Miesiąc: ${selectedMonth}`;
-
-    const empSelect = document.getElementById("execEmployeeSelect");
-    if (!empSelect) return;
-
-    ensureUniqueNumbersAndSync();
-    const allUsers = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
-    const prevSelected = empSelect.value;
-
-    const optionsHtml = [
-      `<option value="__ALL__">Wszyscy pracownicy (${selectedMonth})</option>`,
-      ...allUsers.map(u => {
-        const k = getUserIdentityKey(u);
-        return `<option value="${escapeHtml(k)}" ${k === prevSelected ? "selected" : ""}>#${escapeHtml(u.nr)} ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)} (${escapeHtml(sanitizeFunction(u.funkcja))})</option>`;
-      })
-    ].join("");
-    empSelect.innerHTML = optionsHtml;
-    if (prevSelected && Array.from(empSelect.options).some(o => o.value === prevSelected)) {
-      empSelect.value = prevSelected;
-    }
-
-    renderExecutionEmployeePreview();
-  }
-
-  function renderExecutionEmployeePreview() {
-    if (!isPlannerAuth) return;
-    const selectedMonth = getPlannerExecutionMonth();
-    const empSelect = document.getElementById("execEmployeeSelect");
-    const tbody = document.getElementById("execEmployeePreviewBody");
-    const titleEl = document.getElementById("execSelectedEmployeePreviewTitle");
-    if (!empSelect || !tbody) return;
-
-    const chosenKey = empSelect.value || "__ALL__";
-    const spData = analyzeMonthExecution(selectedMonth);
-    const combinedEntries = [...spData.enriched].sort((a, b) => {
-      if (a.dzien !== b.dzien) return a.dzien - b.dzien;
-      return String(a.fullName).localeCompare(String(b.fullName), "pl");
-    });
-
-    const filtered = chosenKey === "__ALL__"
-      ? combinedEntries
-      : combinedEntries.filter(e => e.personKey === chosenKey);
-
-    if (titleEl) {
-      const selectedOptText = empSelect.options[empSelect.selectedIndex] ? empSelect.options[empSelect.selectedIndex].text : "";
-      titleEl.textContent = `Podgląd potwierdzonych dyżurów (${selectedMonth}) — ${selectedOptText}:`;
-    }
-
-    if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="8" class="center">Brak potwierdzonych dyżurów w systemie dla wybranego kryterium (${escapeHtml(selectedMonth)}).</td></tr>`;
-      return;
-    }
-
-    const totalH = filtered.reduce((acc, r) => acc + r.godzinLiczba, 0);
-    tbody.innerHTML = filtered.map(r => `
-      <tr>
-        <td class="center"><strong>${escapeHtml(r.rok)}</strong></td>
-        <td class="center">${escapeHtml(r.miesiacNazwa)}</td>
-        <td class="center"><strong>${escapeHtml(r.dzien)}</strong></td>
-        <td><strong>#${escapeHtml(r.nr)} ${escapeHtml(r.fullName)}</strong></td>
-        <td>${escapeHtml(r.funkcja)}</td>
-        <td>${escapeHtml(r.godziny)}</td>
-        <td>${escapeHtml(r.stanowiskoZespol)}</td>
-        <td class="center"><strong>${escapeHtml(r.godzinLiczba)} godz.</strong></td>
-      </tr>
-    `).join("") + `
-      <tr class="team-banner">
-        <td colspan="7" class="right"><strong>Suma godzin:</strong></td>
-        <td class="center"><strong>${totalH} godz.</strong></td>
-      </tr>
-    `;
-  }
-
-  function runAndDisplayExecutionValidation() {
-    const selectedMonth = getPlannerExecutionMonth();
-    const box = document.getElementById("execValidationResultBox");
-    if (!box) return { ok: true, issues: [] };
-
-    const issues = analyzeMonthExecution(selectedMonth).issues;
-
-    if (!issues.length) {
-      box.className = "status ok";
-      box.innerHTML = `✓ Weryfikacja poprawna (${escapeHtml(selectedMonth)}): brak zduplikowanych wpisów oraz zachowany limit obsady (rat/piel/kier: max 4/zmianę).`;
-      return { ok: true, issues: [] };
-    } else {
-      box.className = "status warn";
-      box.innerHTML =
-        `<strong>⚠️ Wykryto rozbieżności lub duplikaty w potwierdzeniach (${escapeHtml(selectedMonth)}):</strong><ul style="margin:6px 0 0 18px; padding:0;">` +
-        issues.map(i => `<li>${escapeHtml(i)}</li>`).join("") +
-        `</ul>`;
-      return { ok: false, issues };
-    }
-  }
-
-  function exportExecutionToSheetCsv() {
-    if (!isPlannerAuth) return;
-    const selectedMonth = getPlannerExecutionMonth();
-    const empSelect = document.getElementById("execEmployeeSelect");
-    const chosenKey = (empSelect && empSelect.value) ? empSelect.value : "__ALL__";
-    runAndDisplayExecutionValidation();
-
-    const analysis = analyzeMonthExecution(selectedMonth);
-    const targetEmployees = chosenKey === "__ALL__"
-      ? analysis.employeesList
-      : analysis.employeesList.filter(emp => emp.personKey === chosenKey);
-
-    const sep = ";";
-    const q = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
-    let csv = "\uFEFF";
-
-    const header = ["Nr", "Pracownik", "Funkcja", "Rok", "Miesiąc", "Dzień potwierdzenia", "Godziny / Zmiana", "Stanowisko / Zespół", "Liczba godzin"];
-    csv += header.map(q).join(sep) + "\n";
-
-    targetEmployees.forEach(emp => {
-      if (!emp.entries.length) {
-        csv += [emp.nr, emp.fullName, emp.funkcja, emp.rok, emp.miesiacNazwa, "Brak wpisów", "—", "—", "0"].map(q).join(sep) + "\n";
-      } else {
-        emp.entries.forEach(e => {
-          csv += [emp.nr, emp.fullName, emp.funkcja, e.rok, e.miesiacNazwa, e.dzien, e.godziny, e.stanowiskoZespol, e.godzinLiczba].map(q).join(sep) + "\n";
-        });
-      }
-    });
-
-    const suffix = chosenKey === "__ALL__" ? "Wszyscy" : (targetEmployees[0] ? targetEmployees[0].fullName.replace(/\s+/g, "_") : "Pracownik");
-    const safeMonth = selectedMonth.replace(/\s+/g, "_");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Wykonanie_${suffix}_${safeMonth}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function buildExecutionPdfHtml(targetEmployees) {
-    const groupTitle = "rat/piel oraz rat/piel/kier";
-    return targetEmployees.map(emp => {
-      const totalHours = emp.entries.reduce((acc, e) => acc + e.godzinLiczba, 0);
-      const rowsHtml = emp.entries.length
-        ? emp.entries.map((e, idx) => `
-            <tr>
-              <td class="center">${idx + 1}</td>
-              <td class="center"><strong>${escapeHtml(e.rok)}</strong></td>
-              <td class="center">${escapeHtml(e.miesiacNazwa)}</td>
-              <td class="center"><strong>${escapeHtml(e.dzien)}</strong></td>
-              <td>${escapeHtml(e.godziny)}</td>
-              <td>${escapeHtml(e.stanowiskoZespol)}</td>
-              <td class="center">${escapeHtml(e.godzinLiczba)} godz.</td>
-            </tr>
-          `).join("")
-        : `<tr><td colspan="7" class="center">Brak potwierdzonych dyżurów w miesiącu ${escapeHtml(emp.miesiacPelny)}.</td></tr>`;
-
-      return `
-        <div class="exec-a4-page">
-          <h2>Podgląd potwierdzonych dyżurów — MPL Balice</h2>
-          <div class="exec-meta">
-            <strong>Grupa:</strong> ${escapeHtml(groupTitle)} &nbsp;|&nbsp;
-            <strong>Okres:</strong> ${escapeHtml(emp.miesiacNazwa)} ${escapeHtml(emp.rok)}<br>
-            <strong>Pracownik:</strong> #${escapeHtml(emp.nr)} ${escapeHtml(emp.fullName)} &nbsp;|&nbsp;
-            <strong>Funkcja:</strong> ${escapeHtml(emp.funkcja)}
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th class="center">Lp.</th>
-                <th class="center">Rok</th>
-                <th class="center">Miesiąc</th>
-                <th class="center">Dzień potwierdzenia</th>
-                <th>Godziny dyżuru</th>
-                <th>Stanowisko / Zespół</th>
-                <th class="center">Liczba godzin</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-              <tr>
-                <td colspan="6" class="right"><strong>Łączna liczba potwierdzonych godzin (${escapeHtml(emp.miesiacNazwa)} ${escapeHtml(emp.rok)}):</strong></td>
-                <td class="center"><strong>${totalHours} godz.</strong></td>
-              </tr>
-            </tbody>
-          </table>
-          <div style="margin-top:18px; font-size:11px; color:#334155; display:flex; justify-content:space-between;">
-            <span>Wygenerowano z systemu MPL Balice: ${escapeHtml(new Date().toLocaleString("pl-PL"))}</span>
-            <span>Podpis Planisty / Administratora: ........................................</span>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function triggerExecutionPrintWithPages(pagesHtml) {
-    const container = document.getElementById("executionPdfPrintContainer");
-    container.innerHTML = pagesHtml;
-
-    const orientStyle = document.getElementById("dynamicPrintPageOrientationStyle");
-    if (orientStyle) {
-      orientStyle.textContent = `@page { size: A4 portrait; margin: 8mm; }`;
-    }
-    document.body.classList.add("print-execution-pdf");
-
-    const restoreAfterExecPrint = () => {
-      document.body.classList.remove("print-execution-pdf");
-      container.innerHTML = "";
-      if (orientStyle) {
-        orientStyle.textContent = `@page { size: A4 landscape; margin: 5mm; }`;
-      }
-      window.removeEventListener("afterprint", restoreAfterExecPrint);
-    };
-
-    window.addEventListener("afterprint", restoreAfterExecPrint);
-    window.print();
-    setTimeout(restoreAfterExecPrint, 1200);
-  }
-
-  function buildWhatsAppExecutionSummary(emp, selectedMonth) {
-    const totalHours = emp.entries.reduce((acc, e) => acc + e.godzinLiczba, 0);
-    const lines = [
-      `Podgląd potwierdzonych dyżurów (${selectedMonth}) — MPL Balice`,
-      `Pracownik: #${emp.nr} ${emp.fullName} (${emp.funkcja})`,
-      `Łączna liczba godzin: ${totalHours} godz.`
-    ];
-    if (emp.entries.length) {
-      lines.push("Wykaz dni:");
-      emp.entries.forEach(e => {
-        lines.push(`• ${String(e.dzien).padStart(2, "0")}.${String(parseMonthYearStr(selectedMonth).mIdx + 1).padStart(2, "0")}.${e.rok} — ${e.godziny} (${e.stanowiskoZespol}, ${e.godzinLiczba}h)`);
-      });
-    } else {
-      lines.push("Brak potwierdzonych dyżurów w tym miesiącu.");
-    }
-    return lines.join("\n");
-  }
-
-  function openPdfExportChoiceTile() {
-    if (!isPlannerAuth) return;
-    const selectedMonth = getPlannerExecutionMonth();
-    const empSelect = document.getElementById("execEmployeeSelect");
-    const chosenKey = (empSelect && empSelect.value) ? empSelect.value : "__ALL__";
-    const validation = runAndDisplayExecutionValidation();
-    if (!validation.ok) {
-      const proceed = confirm("Wykryto duplikaty lub przekroczenia limitu obsady na zmianie (szczegóły w ramce ostrzegawczej). Czy mimo to przygotować eksport PDF?");
-      if (!proceed) return;
-    }
-
-    const analysis = analyzeMonthExecution(selectedMonth);
-    const targetEmployees = chosenKey === "__ALL__"
-      ? analysis.employeesList
-      : analysis.employeesList.filter(emp => emp.personKey === chosenKey);
-
-    if (!targetEmployees.length) {
-      alert("Brak pracowników do wygenerowania zestawienia.");
-      return;
-    }
-
-    const pagesHtml = buildExecutionPdfHtml(targetEmployees);
-    const singleEmployee = chosenKey !== "__ALL__" ? targetEmployees[0] : null;
-    const rawPhone = singleEmployee
-      ? (sanitizePhone(singleEmployee.phone) || sanitizePhone((usersStore[singleEmployee.personKey] || {}).phone))
-      : "";
-    const waDigits = formatWhatsAppNumber(rawPhone);
-
-    pendingPdfExportContext = {
-      selectedMonth,
-      chosenKey,
-      targetEmployees,
-      pagesHtml,
-      singleEmployee,
-      rawPhone,
-      waDigits
-    };
-
-    const tile = document.getElementById("pdfExportChoiceTile");
-    const titleEl = document.getElementById("pdfChoiceTileTitle");
-    const metaEl = document.getElementById("pdfChoiceTileMeta");
-    const helperEl = document.getElementById("pdfWhatsappHelperStatus");
-    const waBtn = document.getElementById("choiceSendPdfWhatsappBtn");
-
-    if (helperEl) {
-      helperEl.className = "status";
-      helperEl.textContent = "";
-    }
-
-    if (singleEmployee) {
-      if (titleEl) {
-        titleEl.textContent = `Podgląd potwierdzonych dyżurów — #${singleEmployee.nr} ${singleEmployee.fullName} (${selectedMonth})`;
-      }
-      if (metaEl) {
-        metaEl.textContent = rawPhone
-          ? `Odbiorca WhatsApp: #${singleEmployee.nr} ${singleEmployee.fullName} (${rawPhone}).`
-          : `Brak zapisanego numeru telefonu dla pracownika #${singleEmployee.nr} ${singleEmployee.fullName} w zakładce „9. Kontakty”.`;
-      }
-      if (waBtn) {
-        waBtn.disabled = !waDigits;
-        waBtn.style.opacity = waDigits ? "1" : "0.55";
-      }
-    } else {
-      if (titleEl) {
-        titleEl.textContent = `Podgląd potwierdzonych dyżurów — Wszyscy pracownicy (${selectedMonth})`;
-      }
-      if (metaEl) {
-        metaEl.textContent = `Opcja „Wyślij PDF WhatsApp” jest dostępna wyłącznie po wybraniu konkretnego pracownika. Przy opcji „Wszyscy pracownicy” użyj „Zapisz do PDF”.`;
-      }
-      if (waBtn) {
-        waBtn.disabled = true;
-        waBtn.style.opacity = "0.45";
-      }
-    }
-
-    if (tile) {
-      tile.style.display = "block";
-      tile.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-  }
-
   function hasAnyRosterData(roster) {
     if (!roster) return false;
-    return Array.isArray(roster.spRows) && roster.spRows.length > 0;
+    const hasSp = Array.isArray(roster.spRows) && roster.spRows.length > 0;
+    const hasDoc = Array.isArray(roster.doctorRows) && roster.doctorRows.length > 0;
+    return hasSp || hasDoc;
   }
 
   function normalizeRosterRecord(rawRoster, monthStr) {
     if (!rawRoster) return null;
-    if (Array.isArray(rawRoster.spRows)) {
-      const filteredSp = rawRoster.spRows.filter(r => !String(r.team || "").toLowerCase().includes("lekarz"));
+    if (Array.isArray(rawRoster.spRows) || Array.isArray(rawRoster.doctorRows)) {
       const rec = {
         monthStr: rawRoster.monthStr || monthStr,
-        spRows: filteredSp,
+        spRows: Array.isArray(rawRoster.spRows) ? rawRoster.spRows : [],
+        doctorRows: Array.isArray(rawRoster.doctorRows) ? rawRoster.doctorRows : [],
         legendHtml: rawRoster.legendHtml || "",
         accepted: Boolean(rawRoster.accepted),
         acceptedAt: rawRoster.acceptedAt || null
@@ -2594,21 +1718,26 @@
     }
     if (Array.isArray(rawRoster.rows) && rawRoster.rows.length > 0) {
       const spRows = [];
+      const doctorRows = [];
       rawRoster.rows.forEach(r => {
         const sec = String(r.section || "");
-        if (sec.toLowerCase().includes("lekarz")) return;
-        const team = sec.includes("P") ? "Zespół P" : "Zespół S";
-        const position = String(r.shift || "").toLowerCase().includes("noc") ? "Kierowca" : "Ratownik";
-        spRows.push({
-          team,
-          position,
-          shift: r.shift,
-          cells: r.cells || []
-        });
+        if (sec.toLowerCase().includes("lekarz")) {
+          doctorRows.push({ shift: r.shift, cells: r.cells || [] });
+        } else {
+          const team = sec.includes("P") ? "Zespół P" : "Zespół S";
+          const position = String(r.shift || "").toLowerCase().includes("noc") ? "Kierowca" : "Ratownik";
+          spRows.push({
+            team,
+            position,
+            shift: r.shift,
+            cells: r.cells || []
+          });
+        }
       });
       const rec = {
         monthStr: rawRoster.monthStr || monthStr,
         spRows,
+        doctorRows,
         legendHtml: rawRoster.legendHtml || "",
         accepted: Boolean(rawRoster.accepted),
         acceptedAt: rawRoster.acceptedAt || null
@@ -2672,7 +1801,8 @@
 
     const cloned = {
       ...roster,
-      spRows: (roster.spRows || []).map(r => ({ ...r, cells: [...(r.cells || [])] }))
+      spRows: (roster.spRows || []).map(r => ({ ...r, cells: [...(r.cells || [])] })),
+      doctorRows: (roster.doctorRows || []).map(r => ({ ...r, cells: [...(r.cells || [])] }))
     };
 
     const spContainerSelector = scope === "plan" ? "#planRosterSpContainer" : "#publicRosterSpContainer";
@@ -2681,6 +1811,15 @@
       const cIdx = parseInt(inp.dataset.c, 10);
       if (cloned.spRows[rIdx] && cloned.spRows[rIdx].cells[cIdx] !== undefined) {
         cloned.spRows[rIdx].cells[cIdx] = String(inp.value || "").trim();
+      }
+    });
+
+    const docSelectorPrefix = scope === "plan" ? "#rosterDoctorsTable" : "#publicRosterDoctorsTable";
+    document.querySelectorAll(`${docSelectorPrefix} input.roster-cell-input`).forEach(inp => {
+      const rIdx = parseInt(inp.dataset.r, 10);
+      const cIdx = parseInt(inp.dataset.c, 10);
+      if (cloned.doctorRows[rIdx] && cloned.doctorRows[rIdx].cells[cIdx] !== undefined) {
+        cloned.doctorRows[rIdx].cells[cIdx] = String(inp.value || "").trim();
       }
     });
 
@@ -2698,27 +1837,30 @@
 
   window.printSingleRosterDoc = function(scope, docType) {
     const { monthStr, roster } = getRosterForContext(scope);
-    const hasRows = roster && Array.isArray(roster.spRows) && roster.spRows.length > 0;
+    const hasRows = roster && (
+      docType === "doc"
+        ? Array.isArray(roster.doctorRows) && roster.doctorRows.length > 0
+        : Array.isArray(roster.spRows) && roster.spRows.length > 0
+    );
 
     if (!hasRows) {
-      setStatusMessage(scope, "err", `Brak danych wybranego grafiku (Zespół S / Zespół P) dla miesiąca ${monthStr}.`);
+      setStatusMessage(scope, "err", `Brak danych wybranego grafiku (${docType === "doc" ? "Lekarze" : "Zespół S / Zespół P"}) dla miesiąca ${monthStr}.`);
       return;
     }
 
-    const orientStyle = document.getElementById("dynamicPrintPageOrientationStyle");
-    if (orientStyle) {
-      orientStyle.textContent = `@page { size: A4 landscape; margin: 5mm; }`;
-    }
-
     const spBlockId = scope === "plan" ? "planDocSpBlock" : "pubDocSpBlock";
+    const docBlockId = scope === "plan" ? "planDocDocBlock" : "pubDocDocBlock";
     const spBlock = document.getElementById(spBlockId);
+    const docBlock = document.getElementById(docBlockId);
 
     document.body.classList.add("print-single-doc");
-    if (spBlock) spBlock.classList.remove("print-hidden-doc");
+    if (spBlock) spBlock.classList.toggle("print-hidden-doc", docType !== "sp");
+    if (docBlock) docBlock.classList.toggle("print-hidden-doc", docType !== "doc");
 
     const cleanupAfterPrint = () => {
       document.body.classList.remove("print-single-doc");
       if (spBlock) spBlock.classList.remove("print-hidden-doc");
+      if (docBlock) docBlock.classList.remove("print-hidden-doc");
       window.removeEventListener("afterprint", cleanupAfterPrint);
     };
 
@@ -2729,8 +1871,8 @@
 
   window.exportRosterToSheetCsv = function(scope, docType) {
     const { monthStr, roster } = getRosterForContext(scope);
-    if (!roster || !Array.isArray(roster.spRows) || !roster.spRows.length) {
-      setStatusMessage(scope, "err", `Brak danych grafiku Zespół S / Zespół P dla miesiąca ${monthStr}.`);
+    if (!roster) {
+      setStatusMessage(scope, "err", `Brak grafiku do eksportu dla miesiąca ${monthStr}.`);
       return;
     }
 
@@ -2738,29 +1880,50 @@
     const q = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     let csv = "\uFEFF";
 
-    const daysCount = (roster.spRows[0].cells || []).length;
-    const header = ["Miesiąc", "Zespół", "Stanowisko", "Zmiana"];
-    for (let d = 1; d <= daysCount; d++) header.push(`Dzień ${d}`);
-    csv += header.map(q).join(sep) + "\n";
+    if (docType === "sp") {
+      if (!Array.isArray(roster.spRows) || !roster.spRows.length) {
+        setStatusMessage(scope, "err", `Brak danych grafiku Zespół S / Zespół P dla miesiąca ${monthStr}.`);
+        return;
+      }
+      const daysCount = (roster.spRows[0].cells || []).length;
+      const header = ["Miesiąc", "Zespół", "Stanowisko", "Zmiana"];
+      for (let d = 1; d <= daysCount; d++) header.push(`Dzień ${d}`);
+      csv += header.map(q).join(sep) + "\n";
 
-    roster.spRows.forEach(r => {
-      const line = [monthStr, r.team, r.position, r.shift, ...(r.cells || [])];
-      csv += line.map(q).join(sep) + "\n";
-    });
+      roster.spRows.forEach(r => {
+        const line = [monthStr, r.team, r.position, r.shift, ...(r.cells || [])];
+        csv += line.map(q).join(sep) + "\n";
+      });
+    } else {
+      if (!Array.isArray(roster.doctorRows) || !roster.doctorRows.length) {
+        setStatusMessage(scope, "err", `Brak danych grafiku Lekarze dla miesiąca ${monthStr}.`);
+        return;
+      }
+      const daysCount = (roster.doctorRows[0].cells || []).length;
+      const header = ["Miesiąc", "Grupa", "Zmiana"];
+      for (let d = 1; d <= daysCount; d++) header.push(`Dzień ${d}`);
+      csv += header.map(q).join(sep) + "\n";
+
+      roster.doctorRows.forEach(r => {
+        const line = [monthStr, "Lekarze", r.shift, ...(r.cells || [])];
+        csv += line.map(q).join(sep) + "\n";
+      });
+    }
 
     const safeMonth = monthStr.replace(/\s+/g, "_");
+    const docSlug = docType === "sp" ? "Zespol_SP" : "Lekarze";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Grafik_Zespol_SP_${safeMonth}.csv`;
+    a.download = `Grafik_${docSlug}_${safeMonth}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     setStatusMessage(
       scope,
       "ok",
-      `Wyeksportowano arkusz CSV (Zespół S / Zespół P, ${monthStr}) — gotowy do otwarcia w Excel, Numbers i Google Sheets.`
+      `Wyeksportowano arkusz CSV (${docType === "sp" ? "Zespół S / Zespół P" : "Lekarze"}, ${monthStr}) — gotowy do otwarcia w Excel, Numbers i Google Sheets.`
     );
   };
 
@@ -2797,36 +1960,69 @@
 
   window.exportRosterToCalendarIcs = function(scope, docType) {
     const { monthStr, roster } = getRosterForContext(scope);
-    if (!roster || !Array.isArray(roster.spRows) || !roster.spRows.length) {
-      setStatusMessage(scope, "err", `Brak danych grafiku Zespół S / Zespół P dla miesiąca ${monthStr}.`);
+    if (!roster) {
+      setStatusMessage(scope, "err", `Brak grafiku do eksportu kalendarza dla miesiąca ${monthStr}.`);
       return;
     }
 
     const { mIdx, yVal } = parseMonthYearStr(monthStr);
     const events = [];
 
-    roster.spRows.forEach((rowObj, rIdx) => {
-      const isNight = String(rowObj.shift || "").toLowerCase().includes("noc");
-      (rowObj.cells || []).forEach((cellVal, cIdx) => {
-        const cleanVal = String(cellVal || "").trim();
-        if (!cleanVal) return;
-        const dayNum = cIdx + 1;
-        const startDt = new Date(yVal, mIdx, dayNum);
-        const endDt = isNight ? new Date(yVal, mIdx, dayNum + 1) : new Date(yVal, mIdx, dayNum);
-        const dtStart = formatIcsLocalDateTime(startDt, isNight ? 19 : 7, 0);
-        const dtEnd = formatIcsLocalDateTime(endDt, isNight ? 7 : 19, 0);
-        const peopleDesc = resolvePeopleNamesFromCell(cleanVal);
-        const summary = `Dyżur ${rowObj.team} (${rowObj.position}) — ${isNight ? "Noc" : "Dzień"} [${cleanVal}]`;
-        const description = `Grafik: ${monthStr}\\nDokument: Zespół S / Zespół P\\nZespół: ${rowObj.team}\\nStanowisko: ${rowObj.position}\\nZmiana: ${rowObj.shift}\\nObsada: ${peopleDesc}`;
-        events.push({
-          uid: `balice-sp-${yVal}${String(mIdx + 1).padStart(2, "0")}${String(dayNum).padStart(2, "0")}-${rIdx}-${cIdx}@mplbalice.local`,
-          dtStart,
-          dtEnd,
-          summary,
-          description
+    if (docType === "sp") {
+      if (!Array.isArray(roster.spRows) || !roster.spRows.length) {
+        setStatusMessage(scope, "err", `Brak danych grafiku Zespół S / Zespół P dla miesiąca ${monthStr}.`);
+        return;
+      }
+      roster.spRows.forEach((rowObj, rIdx) => {
+        const isNight = String(rowObj.shift || "").toLowerCase().includes("noc");
+        (rowObj.cells || []).forEach((cellVal, cIdx) => {
+          const cleanVal = String(cellVal || "").trim();
+          if (!cleanVal) return;
+          const dayNum = cIdx + 1;
+          const startDt = new Date(yVal, mIdx, dayNum);
+          const endDt = isNight ? new Date(yVal, mIdx, dayNum + 1) : new Date(yVal, mIdx, dayNum);
+          const dtStart = formatIcsLocalDateTime(startDt, isNight ? 19 : 7, 0);
+          const dtEnd = formatIcsLocalDateTime(endDt, isNight ? 7 : 19, 0);
+          const peopleDesc = resolvePeopleNamesFromCell(cleanVal);
+          const summary = `Dyżur ${rowObj.team} (${rowObj.position}) — ${isNight ? "Noc" : "Dzień"} [${cleanVal}]`;
+          const description = `Grafik: ${monthStr}\\nDokument: Zespół S / Zespół P\\nZespół: ${rowObj.team}\\nStanowisko: ${rowObj.position}\\nZmiana: ${rowObj.shift}\\nObsada: ${peopleDesc}`;
+          events.push({
+            uid: `balice-sp-${yVal}${String(mIdx + 1).padStart(2, "0")}${String(dayNum).padStart(2, "0")}-${rIdx}-${cIdx}@mplbalice.local`,
+            dtStart,
+            dtEnd,
+            summary,
+            description
+          });
         });
       });
-    });
+    } else {
+      if (!Array.isArray(roster.doctorRows) || !roster.doctorRows.length) {
+        setStatusMessage(scope, "err", `Brak danych grafiku Lekarze dla miesiąca ${monthStr}.`);
+        return;
+      }
+      roster.doctorRows.forEach((rowObj, rIdx) => {
+        const isNight = String(rowObj.shift || "").toLowerCase().includes("noc");
+        (rowObj.cells || []).forEach((cellVal, cIdx) => {
+          const cleanVal = String(cellVal || "").trim();
+          if (!cleanVal) return;
+          const dayNum = cIdx + 1;
+          const startDt = new Date(yVal, mIdx, dayNum);
+          const endDt = isNight ? new Date(yVal, mIdx, dayNum + 1) : new Date(yVal, mIdx, dayNum);
+          const dtStart = formatIcsLocalDateTime(startDt, isNight ? 19 : 7, 0);
+          const dtEnd = formatIcsLocalDateTime(endDt, isNight ? 7 : 19, 0);
+          const peopleDesc = resolvePeopleNamesFromCell(cleanVal);
+          const summary = `Dyżur Lekarze — ${isNight ? "Noc" : "Dzień"} [${cleanVal}]`;
+          const description = `Grafik: ${monthStr}\\nDokument: Lekarze\\nZmiana: ${rowObj.shift}\\nObsada: ${peopleDesc}`;
+          events.push({
+            uid: `balice-doc-${yVal}${String(mIdx + 1).padStart(2, "0")}${String(dayNum).padStart(2, "0")}-${rIdx}-${cIdx}@mplbalice.local`,
+            dtStart,
+            dtEnd,
+            summary,
+            description
+          });
+        });
+      });
+    }
 
     if (!events.length) {
       setStatusMessage(scope, "warn", `Brak wypełnionych dyżurów do wyeksportowania do kalendarza dla miesiąca ${monthStr}.`);
@@ -2856,11 +2052,12 @@
     lines.push("END:VCALENDAR");
 
     const safeMonth = monthStr.replace(/\s+/g, "_");
+    const docSlug = docType === "sp" ? "Zespol_SP" : "Lekarze";
     const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Kalendarz_Zespol_SP_${safeMonth}.ics`;
+    a.download = `Kalendarz_${docSlug}_${safeMonth}.ics`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
@@ -2953,11 +2150,49 @@
     return html;
   }
 
+  function renderDoctorsTableHtml(roster, monthStr, canEditCells) {
+    if (!roster || !Array.isArray(roster.doctorRows) || roster.doctorRows.length === 0) {
+      return `<tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Lekarze dla wybranego miesiąca (${escapeHtml(monthStr)}).</td></tr></tbody>`;
+    }
+    const { mIdx, yVal } = parseMonthYearStr(monthStr);
+    const daysCount = (roster.doctorRows[0].cells || []).length;
+    let html = `<thead><tr><th>Grupa</th><th>Zmiana</th>`;
+    for (let d = 1; d <= daysCount; d++) {
+      const dow = new Date(yVal, mIdx, d).getDay();
+      const hol = Boolean(getHolidayName(yVal, mIdx, d));
+      const isWkOrHol = dow === 0 || dow === 6 || hol;
+      html += `<th class="center ${isWkOrHol ? "wk-col" : ""}">${d} <span style="font-size:0.65rem;opacity:0.8;">(${WEEKDAY_SHORT_PL[dow]})</span></th>`;
+    }
+    html += `</tr></thead><tbody>`;
+
+    roster.doctorRows.forEach((rowObj, rIdx) => {
+      html += `<tr>
+        <td><strong>Lekarze</strong></td>
+        <td>${escapeHtml(rowObj.shift)}</td>`;
+      (rowObj.cells || []).forEach((cellVal, cIdx) => {
+        const dow = new Date(yVal, mIdx, cIdx + 1).getDay();
+        const hol = Boolean(getHolidayName(yVal, mIdx, cIdx + 1));
+        const isWkOrHol = dow === 0 || dow === 6 || hol;
+        const cleanVal = String(cellVal ?? "").trim();
+        if (canEditCells) {
+          html += `<td class="center ${isWkOrHol ? "wk-col" : ""}"><input type="text" class="roster-cell-input" data-doc="doc" data-r="${rIdx}" data-c="${cIdx}" value="${escapeHtml(cleanVal)}" onchange="onRosterCellChange('${escapeHtml(monthStr)}', 'doc', ${rIdx}, ${cIdx}, this.value)" /></td>`;
+        } else {
+          html += `<td class="center ${isWkOrHol ? "wk-col" : ""}">${escapeHtml(cleanVal)}</td>`;
+        }
+      });
+      html += `</tr>`;
+    });
+
+    html += `</tbody>`;
+    return html;
+  }
+
   function renderPublicRosterTab() {
     initRosterSelectors();
     const mStr = getActiveRosterMonthKey();
     const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
     const spContainerEl = document.getElementById("publicRosterSpContainer");
+    const docTableEl = document.getElementById("publicRosterDoctorsTable");
     const legendEl = document.getElementById("publicRosterLegendBox");
     const modeBadge = document.getElementById("rosterViewModeBadge");
     const lockInfo = document.getElementById("rosterLockInfoText");
@@ -2976,6 +2211,7 @@
       delRosterPubBtn.style.display = "none";
       document.getElementById("deleteRosterConfirmBox").style.display = "none";
       spContainerEl.innerHTML = `<div class="table-wrap"><table class="roster-numbers"><tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Zespół S / Zespół P dla wybranego miesiąca (${escapeHtml(mStr)}).</td></tr></tbody></table></div>`;
+      docTableEl.innerHTML = `<tbody><tr><td>Brak wygenerowanego lub zatwierdzonego grafiku Lekarze dla wybranego miesiąca (${escapeHtml(mStr)}).</td></tr></tbody>`;
       legendEl.innerHTML = "";
       return;
     }
@@ -3010,6 +2246,7 @@
     }
 
     spContainerEl.innerHTML = renderSpTablesHtml(roster, roster.monthStr, canEditCells);
+    docTableEl.innerHTML = renderDoctorsTableHtml(roster, roster.monthStr, canEditCells);
     legendEl.innerHTML = roster.legendHtml || "";
   }
 
@@ -3017,8 +2254,9 @@
     if (!isPlannerAuth) return;
     const roster = normalizeRosterRecord(rostersStore[monthStr], monthStr);
     if (!roster || roster.accepted) return;
-    if (!roster.spRows || !roster.spRows[rIdx]) return;
-    roster.spRows[rIdx].cells[cIdx] = String(newVal || "").trim();
+    const targetList = docType === "doc" ? roster.doctorRows : roster.spRows;
+    if (!targetList || !targetList[rIdx]) return;
+    targetList[rIdx].cells[cIdx] = String(newVal || "").trim();
     rostersStore[monthStr] = roster;
     persistAllStores();
   };
@@ -3028,7 +2266,7 @@
     return (
       "<strong>Legenda numerów porządkowych:</strong> " +
       people.map(p => `<strong>#${escapeHtml(p.nr)}</strong> ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)} (${escapeHtml(sanitizeFunction(p.funkcja))})`).join(" • ") +
-      "<br><span style='font-size:0.78rem;color:var(--muted);'>Grafik uwzględnia wyłącznie zgłoszone dyspozycje na konkretny dzień i zmianę, preferencje zespołu (S / P / Oba zespoły) z uzupełnieniem do 100% obsady oraz zadeklarowaną liczbę dyżurów w miesiącu (nie więcej niż deklaracja pracownika).</span>"
+      "<br><span style='font-size:0.78rem;color:var(--muted);'>Grafik uwzględnia wyłącznie zgłoszone dyspozycje na konkretny dzień i zmianę oraz zadeklarowaną przez pracownika liczbę dyżurów w miesiącu. Puste pole oznacza brak dyspozycji w danym dniu.</span>"
     );
   }
 
@@ -3039,7 +2277,7 @@
     const people = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
     if (!people.length) {
-      return { spRows: [], legendHtml: "" };
+      return { spRows: [], doctorRows: [], legendHtml: "" };
     }
 
     const monthDecls = myDeclarations.filter(d => d.miesiac === mStr);
@@ -3053,22 +2291,18 @@
          String(x.nazwisko).trim().toLowerCase() === String(p.nazwisko).trim().toLowerCase())
       );
 
-      let maxAllowed = 0;
+      let maxAllowed = 999;
       if (decl && decl.liczbaDyzurow !== undefined && decl.liczbaDyzurow !== "" && decl.liczbaDyzurow !== null) {
         const parsedLimit = parseInt(decl.liczbaDyzurow, 10);
         if (Number.isFinite(parsedLimit) && parsedLimit >= 0) {
           maxAllowed = parsedLimit;
         }
       }
-      const minTarget = Math.max(0, maxAllowed - 4);
-      const teamPref = decl ? normalizeTeamPreference(decl.preferencjaZespolu) : "BOTH";
 
       personStateMap.set(pKey, {
         person: p,
         decl: decl || null,
         maxAllowed,
-        minTarget,
-        teamPref,
         assignedCount: 0,
         assignedDayShifts: new Set()
       });
@@ -3083,27 +2317,14 @@
       return true;
     };
 
-    const pickAvailablePersonForTeam = (poolStates, dayNum, shiftCode, teamCode, allowFallbackOtherPref) => {
-      const eligible = poolStates.filter(st => {
-        if (!isPersonAvailable(st, dayNum, shiftCode)) return false;
-        if (allowFallbackOtherPref) return true;
-        return st.teamPref === teamCode || st.teamPref === "BOTH";
-      });
+    const pickAvailablePerson = (poolStates, dayNum, shiftCode) => {
+      const eligible = poolStates.filter(st => isPersonAvailable(st, dayNum, shiftCode));
       if (!eligible.length) return null;
 
       eligible.sort((a, b) => {
-        const aBelowMin = a.assignedCount < a.minTarget ? 0 : 1;
-        const bBelowMin = b.assignedCount < b.minTarget ? 0 : 1;
-        if (aBelowMin !== bBelowMin) return aBelowMin - bBelowMin;
-
-        const prefScoreA = a.teamPref === teamCode ? 0 : (a.teamPref === "BOTH" ? 1 : 2);
-        const prefScoreB = b.teamPref === teamCode ? 0 : (b.teamPref === "BOTH" ? 1 : 2);
-        if (prefScoreA !== prefScoreB) return prefScoreA - prefScoreB;
-
         const ratioA = a.assignedCount / Math.max(1, a.maxAllowed);
         const ratioB = b.assignedCount / Math.max(1, b.maxAllowed);
-        if (Math.abs(ratioA - ratioB) > 0.0001) return ratioA - ratioB;
-
+        if (ratioA !== ratioB) return ratioA - ratioB;
         if (a.assignedCount !== b.assignedCount) return a.assignedCount - b.assignedCount;
         return Number(a.person.nr) - Number(b.person.nr);
       });
@@ -3117,69 +2338,68 @@
     const allStates = people.map(p => personStateMap.get(getUserIdentityKey(p)));
     const rescuerStates = allStates.filter(s => ["rat/piel", "rat/piel/kier"].includes(sanitizeFunction(s.person.funkcja)));
     const driverStates = allStates.filter(s => sanitizeFunction(s.person.funkcja) === "rat/piel/kier");
+    const doctorStates = allStates.filter(s => sanitizeFunction(s.person.funkcja) === "lekarz");
 
-    const teams = [
-      { label: "Zespół S", code: "S" },
-      { label: "Zespół P", code: "P" }
-    ];
-    const positions = ["Ratownik", "Kierowca"];
-    const shifts = [
-      { label: "Dzień (7:00–19:00)", code: "D" },
-      { label: "Noc (19:00–7:00)", code: "N" }
-    ];
+    let spRows = [];
+    let doctorRows = [];
 
-    const cellsMatrix = {
-      S: { Ratownik: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) }, Kierowca: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) } },
-      P: { Ratownik: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) }, Kierowca: { D: Array.from({ length: days }, () => []), N: Array.from({ length: days }, () => []) } }
-    };
+    if (targetMode === "sp") {
+      const teams = ["Zespół S", "Zespół P"];
+      const positions = ["Ratownik", "Kierowca"];
+      const shifts = [
+        { label: "Dzień (7:00–19:00)", code: "D" },
+        { label: "Noc (19:00–7:00)", code: "N" }
+      ];
 
-    [false, true].forEach(allowFallback => {
-      for (let d = 1; d <= days; d++) {
-        const dayIdx = d - 1;
-        shifts.forEach(sh => {
-          positions.forEach(position => {
+      teams.forEach(team => {
+        positions.forEach(position => {
+          shifts.forEach(sh => {
             const pool = position === "Kierowca" ? driverStates : rescuerStates;
-            const orderedTeams = (d % 2 === 1) ? [teams[0], teams[1]] : [teams[1], teams[0]];
-
-            orderedTeams.forEach(tm => {
-              const slotArr = cellsMatrix[tm.code][position][sh.code][dayIdx];
-              if (slotArr.length < 1) {
-                const picked = pickAvailablePersonForTeam(pool, d, sh.code, tm.code, allowFallback);
-                if (picked) slotArr.push(picked);
+            const cells = [];
+            for (let d = 1; d <= days; d++) {
+              const p1 = pickAvailablePerson(pool, d, sh.code);
+              if (!p1) {
+                cells.push("");
+              } else {
+                const p2 = pickAvailablePerson(pool, d, sh.code);
+                cells.push(p2 ? `${p1.nr}, ${p2.nr}` : `${p1.nr}`);
               }
+            }
+            spRows.push({
+              team,
+              position,
+              shift: sh.label,
+              cells
             });
-
-            orderedTeams.forEach(tm => {
-              const slotArr = cellsMatrix[tm.code][position][sh.code][dayIdx];
-              if (slotArr.length === 1) {
-                const picked = pickAvailablePersonForTeam(pool, d, sh.code, tm.code, allowFallback);
-                if (picked) slotArr.push(picked);
-              }
-            });
-          });
-        });
-      }
-    });
-
-    const spRows = [];
-    teams.forEach(tm => {
-      positions.forEach(position => {
-        shifts.forEach(sh => {
-          const cells = cellsMatrix[tm.code][position][sh.code].map(list =>
-            list.map(p => p.nr).join(", ")
-          );
-          spRows.push({
-            team: tm.label,
-            position,
-            shift: sh.label,
-            cells
           });
         });
       });
-    });
+    } else if (targetMode === "doc") {
+      const shifts = [
+        { label: "Dzień (7:00–19:00)", code: "D" },
+        { label: "Noc (19:00–7:00)", code: "N" }
+      ];
+      doctorRows = shifts.map(sh => {
+        const cells = [];
+        for (let d = 1; d <= days; d++) {
+          const p1 = pickAvailablePerson(doctorStates, d, sh.code);
+          if (!p1) {
+            cells.push("");
+          } else {
+            const p2 = pickAvailablePerson(doctorStates, d, sh.code);
+            cells.push(p2 ? `${p1.nr}, ${p2.nr}` : `${p1.nr}`);
+          }
+        }
+        return {
+          shift: sh.label,
+          cells
+        };
+      });
+    }
 
     return {
       spRows,
+      doctorRows,
       legendHtml: buildLegendHtml(people)
     };
   }
@@ -3210,7 +2430,21 @@
       return;
     }
 
-    delete rostersStore[mStr];
+    const updatedSp = docType === "sp" ? [] : (existing.spRows || []);
+    const updatedDoc = docType === "doc" ? [] : (existing.doctorRows || []);
+
+    if (!updatedSp.length && !updatedDoc.length) {
+      delete rostersStore[mStr];
+    } else {
+      rostersStore[mStr] = {
+        ...existing,
+        spRows: updatedSp,
+        doctorRows: updatedDoc,
+        accepted: false,
+        acceptedAt: null
+      };
+    }
+
     persistAllStores();
     renderPlannerDrafts();
     initRosterSelectors(mStr);
@@ -3218,7 +2452,7 @@
     setStatusMessage(
       "plan",
       "warn",
-      `Cofnięto draft (Zespół S / Zespół P) dla miesiąca ${mStr}. Możesz teraz wygenerować go na nowo.`
+      `Cofnięto draft (${docType === "sp" ? "Zespół S / Zespół P" : "Lekarze"}) dla miesiąca ${mStr}. Możesz teraz wygenerować go na nowo.`
     );
   };
 
@@ -3252,13 +2486,10 @@
   async function fetchRemoteUsers() {
     if (!API_URL || API_URL.startsWith("WKLEJ_")) return false;
     try {
-      const cacheBustUrl = `${API_URL}${API_URL.includes("?") ? "&" : "?"}t=${Date.now()}`;
-      const resp = await fetch(cacheBustUrl, { method: "GET" });
+      const resp = await fetch(API_URL, { method: "GET" });
       if (!resp.ok) return false;
       const data = await resp.json();
-      if (!data || !data.ok) return false;
-
-      if (Array.isArray(data.users)) {
+      if (data && Array.isArray(data.users)) {
         data.users.forEach((u) => {
           if (isPermanentlyDeleted(u)) return;
           const email = String(u.email || "").trim().toLowerCase();
@@ -3267,129 +2498,27 @@
           if (!email && !imie && !nazwisko) return;
           const key = email || `${imie}_${nazwisko}`.toLowerCase();
           const existing = usersStore[key];
-          const remoteNr = Number(u.nr);
           usersStore[key] = {
-            nr: Number.isInteger(remoteNr) && remoteNr >= 1 ? remoteNr : (existing ? existing.nr : getFirstFreeNumber(key)),
+            nr: existing ? existing.nr : getFirstFreeNumber(key),
             imie: imie || (existing ? existing.imie : ""),
             nazwisko: nazwisko || (existing ? existing.nazwisko : ""),
             email: email || (existing ? existing.email : ""),
             pass: String(u.pass ?? u.haslo ?? (existing ? existing.pass : "")).trim(),
             funkcja: sanitizeFunction(u.funkcja || (existing && existing.funkcja)),
             phone: sanitizePhone(u.phone || (existing && existing.phone)),
-            mustChangePass: existing ? Boolean(existing.mustChangePass) : Boolean(u.mustChangePass)
+            mustChangePass: existing ? Boolean(existing.mustChangePass) : false
           };
         });
         ensureUniqueNumbersAndSync();
+        return true;
       }
-
-      if (data.unlockedGrants && typeof data.unlockedGrants === "object") {
-        Object.entries(data.unlockedGrants).forEach(([gKey, gVal]) => {
-          if (gVal && gVal.unlocked) {
-            unlockedGrants[gKey] = gVal;
-            if (submittedLocks[gKey]) delete submittedLocks[gKey];
-            if (unlockRequests[gKey]) delete unlockRequests[gKey];
-          }
-        });
-      }
-
-      if (Array.isArray(data.declarations)) {
-        const mergedMap = new Map();
-        myDeclarations.forEach(d => {
-          if (isPermanentlyDeleted(d)) return;
-          const m = String(d.miesiac || "").trim();
-          const ident = String(d.email || `${d.imie || ""}_${d.nazwisko || ""}`).trim().toLowerCase();
-          if (m && ident) mergedMap.set(`${m}__${ident}`, d);
-        });
-
-        data.declarations.forEach(d => {
-          if (isPermanentlyDeleted(d)) return;
-          const m = String(d.miesiac || "").trim();
-          const email = String(d.email || "").trim().toLowerCase();
-          const imie = String(d.imie || "").trim();
-          const nazwisko = String(d.nazwisko || "").trim();
-          if (!m || (!email && !imie && !nazwisko)) return;
-
-          const matchedUser = (email && usersStore[email]) || Object.values(usersStore).find(u =>
-            String(u.imie || "").trim().toLowerCase() === imie.toLowerCase() &&
-            String(u.nazwisko || "").trim().toLowerCase() === nazwisko.toLowerCase()
-          );
-
-          const resolvedEmail = email || (matchedUser ? matchedUser.email : "");
-          const ident = (resolvedEmail || `${imie}_${nazwisko}`).toLowerCase();
-          const mapKey = `${m}__${ident}`;
-          const prevLocal = mergedMap.get(mapKey);
-
-          let parsedDetails = d.dniSzczegoly;
-          if (typeof parsedDetails === "string") {
-            try { parsedDetails = JSON.parse(parsedDetails); } catch (_) { parsedDetails = {}; }
-          }
-          if (!parsedDetails || typeof parsedDetails !== "object") parsedDetails = {};
-
-          const rawPref = d.preferencjaZespolu || d.teamPreference || (prevLocal && prevLocal.preferencjaZespolu) || "BOTH";
-          const prefCode = normalizeTeamPreference(rawPref);
-
-          const normalizedDecl = {
-            dataWyslania: String(d.dataWyslania || ""),
-            miesiac: m,
-            nr: Number(d.nr) || (matchedUser ? matchedUser.nr : ""),
-            imie: imie || (matchedUser ? matchedUser.imie : ""),
-            nazwisko: nazwisko || (matchedUser ? matchedUser.nazwisko : ""),
-            funkcja: sanitizeFunction(d.funkcja || (matchedUser ? matchedUser.funkcja : "rat/piel")),
-            email: resolvedEmail,
-            liczbaDyzurow: Number(d.liczbaDyzurow) || 0,
-            preferencjaZespolu: prefCode,
-            preferencjaZespoluOpis: getTeamPreferenceLabel(prefCode),
-            wybraneZmiany: String(d.wybraneZmiany || ""),
-            dniSzczegoly: parsedDetails
-          };
-
-          mergedMap.set(mapKey, normalizedDecl);
-
-          if (unlockedGrants[mapKey]) {
-            if (submittedLocks[mapKey]) delete submittedLocks[mapKey];
-          } else if (!submittedLocks[mapKey] && (!unlockRequests[mapKey] || unlockRequests[mapKey].status === "pending")) {
-            submittedLocks[mapKey] = {
-              submittedAt: 0,
-              payload: normalizedDecl
-            };
-          }
-        });
-
-        myDeclarations = Array.from(mergedMap.values());
-      }
-
-      if (Array.isArray(data.confirmations)) {
-        const confMap = new Map();
-        confirmations.forEach(c => { if (c && c.id) confMap.set(c.id, c); });
-        data.confirmations.forEach(c => {
-          if (c && c.id) {
-            confMap.set(c.id, {
-              ...confMap.get(c.id),
-              ...c,
-              dzien: Number(c.dzien) || 1,
-              godzinLiczba: Number(c.godzinLiczba) || 12
-            });
-          }
-        });
-        confirmations = Array.from(confMap.values());
-      }
-
-      if (data.unlockRequests && typeof data.unlockRequests === "object") {
-        Object.entries(data.unlockRequests).forEach(([reqKey, reqVal]) => {
-          if (reqVal && reqVal.status === "pending" && !unlockedGrants[reqKey]) {
-            unlockRequests[reqKey] = reqVal;
-          }
-        });
-      }
-
-      persistAllStores();
-      return true;
+      return false;
     } catch (_) {
       return false;
     }
   }
 
-  async function applySession(user) {
+  function applySession(user) {
     user.funkcja = sanitizeFunction(user.funkcja);
     user.phone = sanitizePhone(user.phone);
     clearDeletedMark(user);
@@ -3404,10 +2533,11 @@
       localStorage.setItem(k, JSON.stringify(currentUser));
     });
 
-    isPlannerAuth = false;
-    if (plannerIdleTimer) {
-      clearTimeout(plannerIdleTimer);
-      plannerIdleTimer = null;
+    isPlannerAuth = isAdminEmail(currentUser.email);
+
+    const emailAllBtn = document.getElementById("emailAllStaffBtn");
+    if (emailAllBtn) {
+      emailAllBtn.style.display = isPlannerAuth ? "inline-flex" : "none";
     }
 
     document.getElementById("authScreen").style.display = "none";
@@ -3415,15 +2545,47 @@
     document.getElementById("logoutBtn").style.display = "inline-flex";
     document.getElementById("loggedUserBadge").textContent = `${currentUser.imie} ${currentUser.nazwisko} (#${currentUser.nr})`;
 
+    const roleEl = document.getElementById("loggedUserRole");
+    roleEl.style.display = "block";
+    roleEl.textContent = isPlannerAuth
+      ? `Planista / Administrator • Funkcja: ${currentUser.funkcja}`
+      : `Funkcja: ${currentUser.funkcja}`;
+
     document.getElementById("firstName").value = currentUser.imie;
     document.getElementById("lastName").value = currentUser.nazwisko;
     document.getElementById("changeStarterPassBox").style.display = currentUser.mustChangePass ? "block" : "none";
 
-    await fetchRemoteUsers();
-    refreshPlannerAccessUI();
+    applyAdminTileVisibility();
     renderRoleTeamChips();
     renderDays();
     renderHoursSummary();
+    renderPhoneListTable();
+    renderPublicRosterTab();
+
+    if (isPlannerAuth) {
+      document.getElementById("refreshStaffBtn").style.display = "inline-flex";
+      document.getElementById("plannerPanelBody").style.display = "block";
+      document.getElementById("permsContentBox").style.display = "block";
+      document.getElementById("staffContentBox").style.display = "block";
+      document.getElementById("requestsContentBox").style.display = "block";
+
+      const sel = document.getElementById("planMonthSelect");
+      const monthsPool = Array.from(new Set([
+        ...MONTHS.map(m => `${m} ${defY}`),
+        ...myDeclarations.map(d => d.miesiac).filter(Boolean)
+      ]));
+      sel.innerHTML = monthsPool.map(m => `<option value="${escapeHtml(m)}" ${m === `${MONTHS[defM]} ${defY}` ? "selected" : ""}>${escapeHtml(m)}</option>`).join("");
+      sel.onchange = () => {
+        renderPlannerOverview();
+        renderPlannerDrafts();
+      };
+
+      renderPlannerOverview();
+      renderPlannerDrafts();
+      renderPermsTable();
+      renderStaffTable();
+      renderUnlockRequestsTab();
+    }
   }
 
   function renderPlannerDrafts() {
@@ -3431,15 +2593,18 @@
     const mStr = document.getElementById("planMonthSelect").value;
     const roster = normalizeRosterRecord(rostersStore[mStr], mStr);
     const spContEl = document.getElementById("planRosterSpContainer");
+    const docEl = document.getElementById("rosterDoctorsTable");
     const countsEl = document.getElementById("assignedCountsBox");
 
     if (!roster) {
       spContEl.innerHTML = `<div class="table-wrap"><table class="roster-numbers"><tbody><tr><td>Kliknij „Generuj draft: Zespół S / Zespół P”, aby wygenerować draft dla miesiąca ${escapeHtml(mStr)}.</td></tr></tbody></table></div>`;
+      docEl.innerHTML = `<tbody><tr><td>Kliknij „Generuj draft: Lekarze”, aby wygenerować draft dla miesiąca ${escapeHtml(mStr)}.</td></tr></tbody>`;
       countsEl.innerHTML = "";
       return;
     }
 
     spContEl.innerHTML = renderSpTablesHtml(roster, mStr, true);
+    docEl.innerHTML = renderDoctorsTableHtml(roster, mStr, true);
     countsEl.innerHTML = roster.legendHtml || "";
   }
 
@@ -3448,6 +2613,7 @@
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
     const body = document.getElementById("phoneListBody");
     if (!body) return;
+    const curKey = currentUser ? getUserIdentityKey(currentUser) : "";
 
     if (!list.length) {
       body.innerHTML = `<tr><td colspan="6" class="center">Brak kont pracowników w systemie.</td></tr>`;
@@ -3456,14 +2622,12 @@
 
     body.innerHTML = list.map((u, idx) => {
       const key = getUserIdentityKey(u);
-      const isOwner = isSameLoggedUser(u);
+      const canEdit = isPlannerAuth || (curKey && curKey === key);
       const cleanEmail = String(u.email || "").trim().toLowerCase();
       const emailCellHtml = cleanEmail
         ? `<a class="email-link" href="mailto:${encodeURIComponent(cleanEmail)}" title="Wyślij wiadomość e-mail do ${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}">${escapeHtml(cleanEmail)}</a>`
         : "—";
       const phoneVal = sanitizePhone(u.phone);
-      const hasPhone = phoneVal.length > 0;
-      const saveBtnLabel = hasPhone ? "Aktualizuj numer" : "Zapisz";
       const waDigits = formatWhatsAppNumber(phoneVal);
       const safeKey = encodeURIComponent(key);
 
@@ -3474,11 +2638,11 @@
           <td>${escapeHtml(sanitizeFunction(u.funkcja))}</td>
           <td>${emailCellHtml}</td>
           <td>
-            <input type="tel" class="phone-input" data-phone-idx="${idx}" value="${escapeHtml(phoneVal)}" placeholder="${isOwner ? "np. 600 123 456" : "Brak numeru"}" ${isOwner ? "" : "disabled readonly"} />
+            <input type="tel" class="phone-input" data-phone-idx="${idx}" value="${escapeHtml(phoneVal)}" placeholder="np. 600 123 456" ${canEdit ? "" : "disabled"} />
           </td>
           <td class="center">
             <div class="contact-actions">
-              <button type="button" class="btn btn-primary btn-sm" onclick="saveUserPhone('${safeKey}', ${idx})" ${isOwner ? "" : "disabled"}>${saveBtnLabel}</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveUserPhone('${safeKey}', ${idx})" ${canEdit ? "" : "disabled"}>Zapisz</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="copyPhoneNumber(${idx}, '${escapeHtml(String(u.imie + " " + u.nazwisko).replace(/'/g, "\\'"))}')">Kopiuj</button>
               ${waDigits
                 ? `<a class="btn btn-wa btn-sm" href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
@@ -3510,10 +2674,11 @@
     const key = decodeURIComponent(encodedKey);
     const userObj = usersStore[key];
     if (!userObj) return;
+    const curKey = currentUser ? getUserIdentityKey(currentUser) : "";
     const msg = document.getElementById("phoneListMsg");
-    if (!isSameLoggedUser(userObj)) {
+    if (!isPlannerAuth && curKey !== key) {
       msg.className = "status err";
-      msg.textContent = "Tylko zalogowany właściciel może dodać lub zmienić swój numer telefonu.";
+      msg.textContent = "Możesz edytować tylko własny numer telefonu.";
       return;
     }
     const inp = document.querySelector(`input[data-phone-idx="${idx}"]`);
@@ -3522,16 +2687,11 @@
     inp.value = cleanPhone;
     userObj.phone = cleanPhone;
     usersStore[key] = userObj;
-    if (currentUser) {
-      currentUser.phone = cleanPhone;
-    }
     ensureUniqueNumbersAndSync();
     renderPhoneListTable();
     await postApi({ type: "phone_update", email: userObj.email, imie: userObj.imie, nazwisko: userObj.nazwisko, phone: cleanPhone });
     msg.className = "status ok";
-    msg.textContent = cleanPhone
-      ? `Zapisano numer telefonu (${cleanPhone}) dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`
-      : `Usunięto numer telefonu dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`;
+    msg.textContent = `Zapisano numer telefonu (${cleanPhone || "brak"}) dla: #${userObj.nr} ${userObj.imie} ${userObj.nazwisko}.`;
   };
 
   function makeMonthPersonKey(monthStr, user) {
@@ -3544,60 +2704,12 @@
     return makeMonthPersonKey(`${MONTHS[formMonth.value]} ${formYear.value}`, currentUser);
   }
 
-  function findDeclarationForCurrentUserMonth(monthStr) {
-    if (!currentUser) return null;
-    const matches = myDeclarations.filter(d => {
-      if (d.miesiac !== monthStr) return false;
-      const sameEmail = d.email && currentUser.email && d.email.toLowerCase() === currentUser.email.toLowerCase();
-      const sameName = String(d.imie || "").trim().toLowerCase() === String(currentUser.imie || "").trim().toLowerCase() &&
-                       String(d.nazwisko || "").trim().toLowerCase() === String(currentUser.nazwisko || "").trim().toLowerCase();
-      return sameEmail || sameName;
-    });
-    return matches.length ? matches[matches.length - 1] : null;
-  }
-
-  function applySavedDeclarationToForm(decl) {
-    if (!decl) return;
-    const dutyCountInp = document.getElementById("dutyCount");
-    const teamPrefSel = document.getElementById("teamPreference");
-
-    if (dutyCountInp && decl.liczbaDyzurow !== undefined && decl.liczbaDyzurow !== null && decl.liczbaDyzurow !== "") {
-      dutyCountInp.value = String(decl.liczbaDyzurow);
-    }
-    if (teamPrefSel) {
-      teamPrefSel.value = normalizeTeamPreference(decl.preferencjaZespolu);
-    }
-
-    document.querySelectorAll(".shift-chip").forEach(ch => ch.classList.remove("selected"));
-    const details = decl.dniSzczegoly || {};
-    Object.entries(details).forEach(([dayStr, shiftsArr]) => {
-      if (!Array.isArray(shiftsArr)) return;
-      shiftsArr.forEach(sCode => {
-        const chip = document.querySelector(`.shift-chip[data-day="${dayStr}"][data-shift="${sCode}"]`);
-        if (chip) chip.classList.add("selected");
-      });
-    });
-
-    const counterEl = document.getElementById("selectedCounter");
-    if (counterEl) {
-      counterEl.textContent = String(document.querySelectorAll(".shift-chip.selected").length);
-    }
-  }
-
   function syncLockState() {
     if (undoTimer) { clearInterval(undoTimer); undoTimer = null; }
     const submitBtn = document.getElementById("submitBtn");
     const undoBtn = document.getElementById("undoSubmitBtn");
-    const reqUnlockBtn = document.getElementById("requestUnlockMyDeclBtn");
-    const teamPrefEl = document.getElementById("teamPreference");
     const key = getLockKey();
-    const isGrantedOpen = Boolean(key && unlockedGrants[key]);
-    if (isGrantedOpen && submittedLocks[key]) {
-      delete submittedLocks[key];
-      persistAllStores();
-    }
-    const rec = (key && !isGrantedOpen) ? submittedLocks[key] : null;
-    const hasPendingReq = Boolean(key && !isGrantedOpen && unlockRequests[key] && unlockRequests[key].status === "pending");
+    const rec = key ? submittedLocks[key] : null;
 
     if (rec) {
       submitBtn.disabled = true;
@@ -3605,19 +2717,7 @@
       submitBtn.classList.add("btn-sent");
       submitBtn.textContent = "✓ Propozycja wysłana (zablokowano)";
       document.getElementById("dutyCount").disabled = true;
-      if (teamPrefEl) teamPrefEl.disabled = true;
       document.getElementById("daysContainer").classList.add("days-locked");
-
-      if (reqUnlockBtn) {
-        reqUnlockBtn.style.display = "inline-flex";
-        if (hasPendingReq) {
-          reqUnlockBtn.disabled = true;
-          reqUnlockBtn.textContent = "⏳ Prośba o odblokowanie wysłana";
-        } else {
-          reqUnlockBtn.disabled = false;
-          reqUnlockBtn.textContent = "🔓 Poproś o odblokowanie dyspozycji";
-        }
-      }
 
       const tick = () => {
         const left = (rec.submittedAt + UNDO_WINDOW_MS) - Date.now();
@@ -3637,12 +2737,7 @@
       submitBtn.classList.add("btn-primary");
       submitBtn.textContent = "Wyślij propozycję dyżurów";
       undoBtn.style.display = "none";
-      if (reqUnlockBtn) {
-        reqUnlockBtn.style.display = "none";
-        reqUnlockBtn.disabled = false;
-      }
       document.getElementById("dutyCount").disabled = false;
-      if (teamPrefEl) teamPrefEl.disabled = false;
       document.getElementById("daysContainer").classList.remove("days-locked");
     }
   }
@@ -3650,7 +2745,6 @@
   function renderDays() {
     const m = parseInt(formMonth.value, 10);
     const y = parseInt(formYear.value, 10);
-    const mStr = `${MONTHS[m]} ${y}`;
     const total = new Date(y, m + 1, 0).getDate();
     const cont = document.getElementById("daysContainer");
     cont.innerHTML = "";
@@ -3678,131 +2772,8 @@
         document.getElementById("selectedCounter").textContent = document.querySelectorAll(".shift-chip.selected").length;
       });
     });
-
-    const existingDecl = findDeclarationForCurrentUserMonth(mStr);
-    if (existingDecl) {
-      applySavedDeclarationToForm(existingDecl);
-    } else {
-      document.getElementById("selectedCounter").textContent = "0";
-    }
-
+    document.getElementById("selectedCounter").textContent = "0";
     syncLockState();
-  }
-
-  function renderMyDeclarationsCalendarView(mIdx, yVal, mStr, decl) {
-    const daysInMonth = new Date(yVal, mIdx + 1, 0).getDate();
-    const det = (decl && decl.dniSzczegoly && typeof decl.dniSzczegoly === "object") ? decl.dniSzczegoly : {};
-    const prefText = decl ? getTeamPreferenceLabel(decl.preferencjaZespolu) : "—";
-
-    const holidaysInMonth = [];
-    for (let d = 1; d <= daysInMonth; d++) {
-      const hName = getHolidayName(yVal, mIdx, d);
-      if (hName) {
-        holidaysInMonth.push({
-          day: d,
-          name: hName,
-          hasBonus: BONUS_RATE_HOLIDAY_NAMES.has(hName)
-        });
-      }
-    }
-
-    const holBannerHtml = holidaysInMonth.length
-      ? `<div class="holiday-month-banner" style="margin-top:8px; margin-bottom:8px;">
-          <strong>📅 Dni ustawowo wolne w miesiącu (${escapeHtml(mStr)}):</strong> ` +
-          holidaysInMonth.map(h =>
-            `<strong>${String(h.day).padStart(2, "0")}.${String(mIdx + 1).padStart(2, "0")}</strong> — ${escapeHtml(h.name)}${h.hasBonus ? " <em>(dodatek świąteczny)</em>" : ""}`
-          ).join(" • ") +
-        `</div>`
-      : "";
-
-    const firstDow = new Date(yVal, mIdx, 1).getDay();
-    const leadingEmpty = (firstDow + 6) % 7;
-
-    let cellsHtml = "";
-    for (let i = 0; i < leadingEmpty; i++) {
-      cellsHtml += `<div class="cal-empty"></div>`;
-    }
-
-    let totalDayShifts = 0;
-    let totalNightShifts = 0;
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dow = new Date(yVal, mIdx, d).getDay();
-      const isWk = dow === 0 || dow === 6;
-      const holName = getHolidayName(yVal, mIdx, d);
-      const isHol = Boolean(holName);
-      const dayShifts = Array.isArray(det[String(d)]) ? det[String(d)] : [];
-      const hasD = dayShifts.includes("D");
-      const hasN = dayShifts.includes("N");
-      if (hasD) totalDayShifts++;
-      if (hasN) totalNightShifts++;
-      const hasAny = hasD || hasN;
-
-      const cardCls = [
-        "my-decl-cal-card",
-        isWk ? "weekend-day" : "",
-        isHol ? "holiday-day" : "",
-        hasAny ? "has-decl" : ""
-      ].filter(Boolean).join(" ");
-
-      const badgesTop = `
-        <span class="cal-badges">
-          ${isHol ? `<span class="cal-holiday-pill">Święto</span>` : ""}
-          ${isWk && !isHol ? `<span class="badge badge-d" style="padding:1px 5px;font-size:0.65rem;">Weekend</span>` : ""}
-        </span>
-      `;
-
-      const holSub = isHol
-        ? `<div class="cal-holiday-name">${escapeHtml(holName)}</div>`
-        : "";
-
-      const chipsHtml = hasAny
-        ? `<div class="my-decl-shifts-row">
-            ${hasD ? `<span class="my-decl-chip-d">☀️ Dzień</span>` : ""}
-            ${hasN ? `<span class="my-decl-chip-n">🌙 Noc</span>` : ""}
-          </div>`
-        : `<div class="cal-day-sub" style="color:var(--muted);">Brak zgłoszenia</div>`;
-
-      cellsHtml += `
-        <div class="${cardCls}">
-          <div class="cal-day-top">
-            <span>${d} <span style="font-size:0.7rem;font-weight:600;opacity:0.75;">(${WEEKDAYS_FULL[dow].slice(0, 2)})</span></span>
-            ${badgesTop}
-          </div>
-          ${holSub}
-          ${chipsHtml}
-        </div>
-      `;
-    }
-
-    const personNr = (decl && decl.nr) || (currentUser && currentUser.nr) || "—";
-    const personName = decl
-      ? `${decl.imie} ${decl.nazwisko}`
-      : (currentUser ? `${currentUser.imie} ${currentUser.nazwisko}` : "");
-    const personFunc = sanitizeFunction((decl && decl.funkcja) || (currentUser && currentUser.funkcja) || "rat/piel");
-    const declaredCount = decl ? (decl.liczbaDyzurow ?? 0) : 0;
-
-    return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div>
-          <strong>#${escapeHtml(personNr)} ${escapeHtml(personName)}</strong> (${escapeHtml(personFunc)}) — <strong>${escapeHtml(mStr)}</strong>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <span class="badge badge-k">Deklaracja: ${escapeHtml(declaredCount)} dyż.</span>
-          <span class="badge badge-d">☀️ Dzień: ${totalDayShifts}</span>
-          <span class="badge badge-n">🌙 Noc: ${totalNightShifts}</span>
-        </div>
-      </div>
-      <div style="margin-top:6px; font-size:0.84rem; color:var(--muted);">
-        Preferencja zespołu: <strong>${escapeHtml(prefText)}</strong>
-        ${decl && decl.wybraneZmiany ? ` &nbsp;|&nbsp; Zgłoszone zmiany: <strong>${escapeHtml(decl.wybraneZmiany)}</strong>` : ""}
-      </div>
-      ${holBannerHtml}
-      <div class="calendar-weekdays">
-        <div>Pn</div><div>Wt</div><div>Śr</div><div>Cz</div><div>Pt</div><div>Sb</div><div>Nd</div>
-      </div>
-      <div class="calendar-grid">${cellsHtml}</div>
-    `;
   }
 
   function getSelectedHoursMonth() {
@@ -4098,10 +3069,6 @@
       }).join("");
     }
     updateRevertButtonState();
-
-    if (isPlannerAuth) {
-      renderPlannerExecutionSection();
-    }
   }
 
   function updateRequestsBadge() {
@@ -4151,17 +3118,18 @@
     const body = document.getElementById("permsTableBody");
     body.innerHTML = list.map(u => {
       const role = sanitizeFunction(u.funkcja);
+      const roleOptions = role === "lekarz"
+        ? `<option value="lekarz" selected>lekarz</option>`
+        : `
+            <option value="rat/piel" ${role === "rat/piel" ? "selected" : ""}>rat/piel</option>
+            <option value="rat/piel/kier" ${role === "rat/piel/kier" ? "selected" : ""}>rat/piel/kier</option>
+          `;
       return `
         <tr>
           <td class="center"><strong>${escapeHtml(u.nr)}</strong></td>
           <td><strong>${escapeHtml(u.imie)} ${escapeHtml(u.nazwisko)}</strong></td>
           <td>${escapeHtml(u.email)}</td>
-          <td>
-            <select data-perm-email="${escapeHtml(u.email)}">
-              <option value="rat/piel" ${role === "rat/piel" ? "selected" : ""}>rat/piel</option>
-              <option value="rat/piel/kier" ${role === "rat/piel/kier" ? "selected" : ""}>rat/piel/kier</option>
-            </select>
-          </td>
+          <td><select data-perm-email="${escapeHtml(u.email)}">${roleOptions}</select></td>
           <td class="center">
             <button type="button" class="btn btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="saveUserFunc('${escapeHtml(u.email)}')">Zapisz</button>
           </td>
@@ -4170,18 +3138,12 @@
     }).join("") || `<tr><td colspan="5" class="center">Brak zarejestrowanych kont.</td></tr>`;
   }
 
-  window.saveUserFunc = async function(email) {
-    if (!isPlannerAuth) return;
+  window.saveUserFunc = function(email) {
     const sel = document.querySelector(`select[data-perm-email="${email}"]`);
     if (!sel || !usersStore[email]) return;
     usersStore[email].funkcja = sanitizeFunction(sel.value);
     ensureUniqueNumbersAndSync();
-    await postApi({ type: "register", ...usersStore[email] });
-    if (currentUser && currentUser.email === email) {
-      currentUser.funkcja = usersStore[email].funkcja;
-      renderRoleTeamChips();
-      renderHoursSummary();
-    }
+    if (currentUser && currentUser.email === email) applySession(usersStore[email]);
     const msg = document.getElementById("permsMsg");
     msg.className = "status ok";
     msg.textContent = `Zapisano funkcję "${usersStore[email].funkcja}" dla #${usersStore[email].nr} ${usersStore[email].imie} ${usersStore[email].nazwisko}.`;
@@ -4243,47 +3205,24 @@
     persistAllStores();
     renderPlannerOverview();
     renderUnlockRequestsTab();
-    syncLockState();
     await postApi({ type: "unlock_request", reqKey, personName, monthStr });
     const st = document.getElementById("unlockRequestStatus");
-    if (st) {
-      st.className = "status warn";
-      st.textContent = `Wysłano prośbę o odblokowanie propozycji dla: ${personName} (${monthStr}).`;
-    }
-    const formSt = document.getElementById("formStatus");
-    if (formSt) {
-      formSt.className = "status warn";
-      formSt.textContent = `Wysłano prośbę o odblokowanie dyspozycji na ${monthStr}. Prośba jest widoczna w kaflu „8. Prośby o odblokowanie”.`;
-    }
+    st.className = "status warn";
+    st.textContent = `Wysłano prośbę o odblokowanie propozycji dla: ${personName} (${monthStr}).`;
   };
 
   window.approveUnlockProposal = async function(encodedKey, personName, monthStr) {
     if (!isPlannerAuth) return;
     const reqKey = decodeURIComponent(encodedKey);
-    const savedDecl = submittedLocks[reqKey] && submittedLocks[reqKey].payload ? submittedLocks[reqKey].payload : null;
     if (submittedLocks[reqKey]) {
       delete submittedLocks[reqKey];
     }
     if (unlockRequests[reqKey]) {
       delete unlockRequests[reqKey];
     }
-    unlockedGrants[reqKey] = {
-      unlocked: true,
-      approvedAt: new Date().toLocaleString("pl-PL"),
-      personName,
-      monthStr
-    };
     persistAllStores();
     if (currentUser && makeMonthPersonKey(`${MONTHS[formMonth.value]} ${formYear.value}`, currentUser) === reqKey) {
-      if (savedDecl) {
-        applySavedDeclarationToForm(savedDecl);
-      }
       syncLockState();
-      const formSt = document.getElementById("formStatus");
-      if (formSt) {
-        formSt.className = "status ok";
-        formSt.textContent = `Odblokowano edycję dyspozycji na ${monthStr}. Twoje poprzednio zaznaczone dni i zmiany zostały zachowane do poprawy.`;
-      }
     }
     renderPlannerOverview();
     renderUnlockRequestsTab();
@@ -4303,7 +3242,7 @@
     const days = new Date(yVal, mIdx + 1, 0).getDate();
     const list = Object.values(usersStore).sort((a, b) => a.nr - b.nr);
 
-    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Preferencja zespołu</th><th>Liczba dyż.</th><th>Prośba o odblokowanie</th>`;
+    let html = `<thead><tr><th>Nr</th><th>Imię i nazwisko</th><th>Funkcja</th><th>Liczba dyż.</th><th>Prośba o odblokowanie</th>`;
     for (let d = 1; d <= days; d++) html += `<th class="center">${d}</th>`;
     html += `</tr></thead><tbody>`;
 
@@ -4316,25 +3255,19 @@
       );
       const det = decl ? (decl.dniSzczegoly || {}) : {};
       const role = sanitizeFunction((decl && decl.funkcja) || u.funkcja);
-      const prefShort = decl
-        ? (normalizeTeamPreference(decl.preferencjaZespolu) === "S"
-            ? "Zespół S"
-            : (normalizeTeamPreference(decl.preferencjaZespolu) === "P" ? "Zespół P" : "Oba zespoły"))
-        : "—";
       const limitVal = decl && decl.liczbaDyzurow !== undefined ? decl.liczbaDyzurow : "—";
       const personKey = makeMonthPersonKey(mStr, u);
       const encKey = encodeURIComponent(personKey);
       const fullName = `${u.imie} ${u.nazwisko}`;
-      const isGrantedOpen = Boolean(unlockedGrants[personKey]);
-      const isLocked = !isGrantedOpen && Boolean(submittedLocks[personKey] || decl);
-      const hasReq = !isGrantedOpen && Boolean(unlockRequests[personKey] && unlockRequests[personKey].status === "pending");
+      const isLocked = Boolean(submittedLocks[personKey] || decl);
+      const hasReq = Boolean(unlockRequests[personKey] && unlockRequests[personKey].status === "pending");
 
       let actionCell = "";
       if (hasReq) actionCell = `<span class="badge badge-req">Prośba zgłoszona</span>`;
       else if (isLocked) actionCell = `<button type="button" class="btn btn-outline btn-sm" onclick="requestUnlockProposal('${encKey}', '${escapeHtml(fullName.replace(/'/g, "\\'"))}', '${escapeHtml(mStr)}')">Poproś o odblokowanie</button>`;
       else actionCell = `<span class="badge badge-k">Edycja otwarta</span>`;
 
-      html += `<tr><td class="center"><strong>${escapeHtml(u.nr)}</strong></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(role)}</td><td class="center">${escapeHtml(prefShort)}</td><td class="center">${escapeHtml(limitVal)}</td><td>${actionCell}</td>`;
+      html += `<tr><td class="center"><strong>${escapeHtml(u.nr)}</strong></td><td><strong>${escapeHtml(fullName)}</strong></td><td>${escapeHtml(role)}</td><td class="center">${escapeHtml(limitVal)}</td><td>${actionCell}</td>`;
       for (let d = 1; d <= days; d++) {
         const shiftsArr = det[String(d)] || [];
         html += `<td class="center">${escapeHtml(shiftsArr.length ? shiftsArr.join("") : "-")}</td>`;
@@ -4354,44 +3287,6 @@
       localStorage.getItem("balice_dark_mode_v13")
     ) === "1";
     applyDarkMode(savedDarkMode);
-
-    ["mousemove", "mousedown", "keydown", "scroll", "touchstart"].forEach(evtName => {
-      document.addEventListener(evtName, () => {
-        if (isPlannerAuth) resetPlannerIdleTimer();
-      }, { passive: true });
-    });
-
-    document.getElementById("openPlannerUnlockBarBtn").addEventListener("click", () => {
-      const bar = document.getElementById("plannerUnlockModalBar");
-      bar.style.display = "flex";
-      const inp = document.getElementById("plannerUnlockTopInput");
-      inp.value = "";
-      inp.focus();
-    });
-
-    document.getElementById("cancelPlannerUnlockTopBtn").addEventListener("click", () => {
-      document.getElementById("plannerUnlockModalBar").style.display = "none";
-      document.getElementById("plannerUnlockTopInput").value = "";
-    });
-
-    document.getElementById("confirmPlannerUnlockTopBtn").addEventListener("click", async () => {
-      const val = document.getElementById("plannerUnlockTopInput").value;
-      const ok = await unlockPlannerMode(val);
-      if (!ok) {
-        alert("Nieprawidłowe hasło Planisty / Administratora.");
-      }
-    });
-
-    document.getElementById("plannerUnlockTopInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        document.getElementById("confirmPlannerUnlockTopBtn").click();
-      }
-    });
-
-    document.getElementById("lockPlannerNowBtn").addEventListener("click", () => {
-      lockPlannerMode(false);
-    });
 
     document.addEventListener("pointerup", () => {
       isDraggingCalendar = false;
@@ -4422,7 +3317,6 @@
     });
 
     initHoursMonthDropdown();
-    syncExecMonthDropdown();
     initRosterSelectors();
     refreshNextRegNr();
     updateRegisterDriverPermVisibility();
@@ -4436,93 +3330,6 @@
     });
     document.getElementById("confShiftSystem").addEventListener("change", () => {
       renderRoleTeamChips();
-    });
-
-    document.getElementById("execMonthSelect").addEventListener("change", () => {
-      const chosenM = getPlannerExecutionMonth();
-      const badge = document.getElementById("execAdminMonthBadge");
-      if (badge) badge.textContent = `Miesiąc: ${chosenM}`;
-      const valBox = document.getElementById("execValidationResultBox");
-      if (valBox) valBox.className = "status";
-      const choiceTile = document.getElementById("pdfExportChoiceTile");
-      if (choiceTile) choiceTile.style.display = "none";
-      renderExecutionEmployeePreview();
-    });
-    document.getElementById("execEmployeeSelect").addEventListener("change", () => {
-      const choiceTile = document.getElementById("pdfExportChoiceTile");
-      if (choiceTile) choiceTile.style.display = "none";
-      renderExecutionEmployeePreview();
-    });
-    document.getElementById("generateHoursPreviewBtn").addEventListener("click", () => {
-      if (!isPlannerAuth) return;
-      renderPlannerExecutionSection();
-      const empSelect = document.getElementById("execEmployeeSelect");
-      const chosenKey = (empSelect && empSelect.value) ? empSelect.value : "__ALL__";
-      const selectedMonth = getPlannerExecutionMonth();
-      const box = document.getElementById("execValidationResultBox");
-      if (box) {
-        const viewLabel = chosenKey === "__ALL__"
-          ? "Wszyscy pracownicy"
-          : (empSelect.options[empSelect.selectedIndex] ? empSelect.options[empSelect.selectedIndex].text : "wybrany pracownik");
-        box.className = "status ok";
-        box.textContent = `Wygenerowano podgląd godzin dla: ${selectedMonth} (${viewLabel}).`;
-      }
-    });
-    document.getElementById("verifyExecutionRulesBtn").addEventListener("click", () => {
-      if (!isPlannerAuth) return;
-      runAndDisplayExecutionValidation();
-    });
-    document.getElementById("exportExecSpSheetBtn").addEventListener("click", () => {
-      exportExecutionToSheetCsv();
-    });
-    document.getElementById("exportExecSpPdfBtn").addEventListener("click", () => {
-      openPdfExportChoiceTile();
-    });
-
-    document.getElementById("closePdfChoiceTileBtn").addEventListener("click", () => {
-      const tile = document.getElementById("pdfExportChoiceTile");
-      if (tile) tile.style.display = "none";
-    });
-
-    document.getElementById("choiceSavePdfBtn").addEventListener("click", () => {
-      if (!pendingPdfExportContext) return;
-      triggerExecutionPrintWithPages(pendingPdfExportContext.pagesHtml);
-      const helperEl = document.getElementById("pdfWhatsappHelperStatus");
-      if (helperEl) {
-        helperEl.className = "status ok";
-        helperEl.textContent = "Otwarto podgląd wydruku PDF (A4 pionowo). Wybierz „Zapisz jako PDF” w oknie drukowania.";
-      }
-    });
-
-    document.getElementById("choiceSendPdfWhatsappBtn").addEventListener("click", () => {
-      if (!pendingPdfExportContext) return;
-      const { selectedMonth, singleEmployee, rawPhone, waDigits } = pendingPdfExportContext;
-      const helperEl = document.getElementById("pdfWhatsappHelperStatus");
-
-      if (!singleEmployee) {
-        if (helperEl) {
-          helperEl.className = "status warn";
-          helperEl.textContent = "Opcja „Wyślij PDF WhatsApp” jest dostępna tylko dla pojedynczego pracownika. Wybierz konkretnego pracownika z listy.";
-        }
-        return;
-      }
-
-      if (!waDigits) {
-        if (helperEl) {
-          helperEl.className = "status err";
-          helperEl.textContent = `Brak poprawnego numeru telefonu dla pracownika #${singleEmployee.nr} ${singleEmployee.fullName}. Uzupełnij numer w zakładce „9. Kontakty”.`;
-        }
-        return;
-      }
-
-      const summaryText = buildWhatsAppExecutionSummary(singleEmployee, selectedMonth);
-      const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(summaryText)}`;
-      window.open(waUrl, "_blank", "noopener,noreferrer");
-
-      if (helperEl) {
-        helperEl.className = "status ok";
-        helperEl.textContent = `Otwarto WhatsApp na numer pracownika #${singleEmployee.nr} ${singleEmployee.fullName} (${rawPhone}). Plik nie został pobrany na komputer.`;
-      }
     });
 
     document.getElementById("approveAllRatesBtn").addEventListener("click", () => {
@@ -4779,7 +3586,7 @@
       usersStore[email] = userObj;
       ensureUniqueNumbersAndSync();
       await postApi({ type: "register", ...usersStore[email] });
-      await applySession(usersStore[email]);
+      applySession(usersStore[email]);
     });
 
     document.getElementById("doLoginBtn").addEventListener("click", async () => {
@@ -4800,7 +3607,7 @@
       }
 
       if (found && found.pass === pass) {
-        await applySession(found);
+        applySession(found);
         return;
       }
 
@@ -4818,7 +3625,7 @@
         clearDeletedMark(adminUser);
         usersStore[email] = adminUser;
         ensureUniqueNumbersAndSync();
-        await applySession(adminUser);
+        applySession(adminUser);
         return;
       }
 
@@ -4868,30 +3675,20 @@
       });
       currentUser = null;
       isPlannerAuth = false;
-      if (plannerIdleTimer) clearTimeout(plannerIdleTimer);
       location.reload();
     });
 
     document.querySelectorAll(".tile-btn").forEach(btn => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         if (btn.classList.contains("admin-only-tile") && !isPlannerAuth) return;
         document.querySelectorAll(".tile-btn").forEach(b => b.classList.remove("active"));
         document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(btn.dataset.tab).classList.add("active");
         if (btn.dataset.tab === "tab-hours") renderHoursSummary();
-        else if (btn.dataset.tab === "tab-form") {
-          const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-          const existingDecl = findDeclarationForCurrentUserMonth(mStr);
-          if (existingDecl) applySavedDeclarationToForm(existingDecl);
-          syncLockState();
-        }
+        else if (btn.dataset.tab === "tab-form") syncLockState();
         else if (btn.dataset.tab === "tab-roster") renderPublicRosterTab();
-        else if (btn.dataset.tab === "tab-planner") {
-          await fetchRemoteUsers();
-          renderPlannerOverview();
-          renderPlannerDrafts();
-        }
+        else if (btn.dataset.tab === "tab-planner") { renderPlannerOverview(); renderPlannerDrafts(); }
         else if (btn.dataset.tab === "tab-requests") renderUnlockRequestsTab();
         else if (btn.dataset.tab === "tab-staff") renderStaffTable();
         else if (btn.dataset.tab === "tab-phone-list") renderPhoneListTable();
@@ -4924,296 +3721,123 @@
       document.getElementById("selectedCounter").textContent = "0";
     });
 
-    document.getElementById("requestUnlockMyDeclBtn").addEventListener("click", async () => {
-      if (!currentUser) return;
-      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
-      const key = getLockKey();
-      if (!key) return;
-      const personName = `${currentUser.imie} ${currentUser.nazwisko}`;
-      await window.requestUnlockProposal(encodeURIComponent(key), personName, mStr);
-    });
-
-    document.getElementById("dutyForm").addEventListener("submit", async (e) => {
+    document.getElementById("dutyForm").addEventListener("submit", async e => {
       e.preventDefault();
       if (!currentUser) return;
-      const st = document.getElementById("formStatus");
-      const mStr = `${MONTHS[formMonth.value]} ${formYear.value}`;
+      ensureUniqueNumbersAndSync();
       const key = getLockKey();
+      if (key && submittedLocks[key]) return;
 
-      if (submittedLocks[key] && !unlockedGrants[key]) {
-        st.className = "status warn";
-        st.textContent = "Propozycja została już wysłana i jest zablokowana.";
-        return;
-      }
-
+      const miesiac = `${MONTHS[formMonth.value]} ${formYear.value}`;
+      const liczbaDyzurow = parseInt(document.getElementById("dutyCount").value, 10) || 0;
       const selected = [];
-      const dniSzczegoly = {};
-      document.querySelectorAll(".shift-chip.selected").forEach(c => {
-        selected.push(`${c.dataset.day}${c.dataset.shift}`);
-        if (!dniSzczegoly[c.dataset.day]) dniSzczegoly[c.dataset.day] = [];
-        dniSzczegoly[c.dataset.day].push(c.dataset.shift);
+      const details = {};
+      document.querySelectorAll(".shift-chip.selected").forEach(ch => {
+        const d = String(ch.dataset.day);
+        const s = ch.dataset.shift;
+        selected.push(`${d} (${s})`);
+        if (!details[d]) details[d] = [];
+        details[d].push(s);
       });
 
-      const prefCode = normalizeTeamPreference(document.getElementById("teamPreference").value);
-      const prefDesc = getTeamPreferenceLabel(prefCode);
-
       const payload = {
+        type: "declaration",
         dataWyslania: new Date().toLocaleString("pl-PL"),
-        miesiac: mStr,
+        miesiac,
         nr: currentUser.nr,
         imie: currentUser.imie,
         nazwisko: currentUser.nazwisko,
+        liczbaDyzurow,
         funkcja: sanitizeFunction(currentUser.funkcja),
         email: currentUser.email,
-        liczbaDyzurow: parseInt(document.getElementById("dutyCount").value, 10),
-        preferencjaZespolu: prefCode,
-        preferencjaZespoluOpis: prefDesc,
-        wybraneZmiany: selected.join(", "),
-        dniSzczegoly
+        wybraneZmiany: selected.join("; "),
+        dniSzczegoly: details
       };
 
-      const existingIdx = myDeclarations.findIndex(d =>
-        d.miesiac === mStr &&
-        ((d.email && currentUser.email && d.email.toLowerCase() === currentUser.email.toLowerCase()) ||
-         (String(d.imie || "").trim().toLowerCase() === String(currentUser.imie || "").trim().toLowerCase() &&
-          String(d.nazwisko || "").trim().toLowerCase() === String(currentUser.nazwisko || "").trim().toLowerCase()))
-      );
-      if (existingIdx >= 0) {
-        myDeclarations[existingIdx] = payload;
-      } else {
-        myDeclarations.push(payload);
-      }
-
-      if (unlockedGrants[key]) {
-        delete unlockedGrants[key];
-      }
+      myDeclarations = myDeclarations.filter(x => !(x.miesiac === miesiac && x.email === currentUser.email));
+      myDeclarations.push(payload);
+      await postApi(payload);
 
       submittedLocks[key] = { submittedAt: Date.now(), payload };
+      if (unlockRequests[key]) {
+        delete unlockRequests[key];
+      }
       persistAllStores();
       syncLockState();
-      await postApi({ type: "declaration", ...payload });
+      renderPlannerOverview();
+      renderUnlockRequestsTab();
+
+      const st = document.getElementById("formStatus");
       st.className = "status ok";
-      st.textContent = `Wysłano propozycję dyżurów na ${mStr} (${prefDesc}) i zablokowano edycję. Masz 30s na ewentualne cofnięcie.`;
+      st.textContent = "Propozycja została wysłana i zablokowana do edycji. Masz 30 s na cofnięcie.";
     });
 
     document.getElementById("undoSubmitBtn").addEventListener("click", async () => {
       const key = getLockKey();
-      const rec = submittedLocks[key];
-      if (!rec) return;
-      if (Date.now() > rec.submittedAt + UNDO_WINDOW_MS) { syncLockState(); return; }
-      myDeclarations = myDeclarations.filter(d => d.dataWyslania !== rec.payload.dataWyslania);
+      const rec = key ? submittedLocks[key] : null;
+      if (!rec || (Date.now() - rec.submittedAt > UNDO_WINDOW_MS)) return;
       delete submittedLocks[key];
+      myDeclarations = myDeclarations.filter(x => !(x.miesiac === rec.payload.miesiac && x.email === rec.payload.email));
       persistAllStores();
+      await postApi({ type: "cancel_declaration", miesiac: rec.payload.miesiac, imie: rec.payload.imie, nazwisko: rec.payload.nazwisko });
       syncLockState();
-      await postApi({ type: "delete_declaration", dataWyslania: rec.payload.dataWyslania });
+      renderPlannerOverview();
       const st = document.getElementById("formStatus");
       st.className = "status warn";
-      st.textContent = "Cofnięto wysłanie propozycji.";
+      st.textContent = "Cofnięto wysłanie.";
     });
 
     document.getElementById("loadMyBtn").addEventListener("click", () => {
-      const mIdx = parseInt(document.getElementById("indMonthFilter").value, 10);
-      const yVal = parseInt(document.getElementById("indYearFilter").value, 10);
-      const mStr = `${MONTHS[mIdx]} ${yVal}`;
-      const list = myDeclarations.filter(d =>
-        d.miesiac === mStr &&
-        (!currentUser || d.email === currentUser.email || (d.imie === currentUser.imie && d.nazwisko === currentUser.nazwisko))
-      );
+      const mStr = `${MONTHS[indMonthFilter.value]} ${indYearFilter.value}`;
       const box = document.getElementById("indContent");
       box.style.display = "block";
-      const latestDecl = list.length ? list[list.length - 1] : null;
-      box.innerHTML = renderMyDeclarationsCalendarView(mIdx, yVal, mStr, latestDecl);
+      const list = myDeclarations.filter(d => d.miesiac === mStr && (!currentUser || (d.email && d.email.toLowerCase() === currentUser.email.toLowerCase())));
+      if (!list.length) {
+        box.innerHTML = "Brak deklaracji dla wybranego miesiąca.";
+        return;
+      }
+      const last = list[list.length - 1];
+      box.innerHTML = `<strong>#${escapeHtml(last.nr || (currentUser && currentUser.nr) || "—")} ${escapeHtml(last.nazwisko)} ${escapeHtml(last.imie)}</strong> (${escapeHtml(sanitizeFunction(last.funkcja))}) — ${escapeHtml(last.miesiac)} | Liczba dyżurów: <strong>${escapeHtml(last.liczbaDyzurow)}</strong><br>Zmiany: ${escapeHtml(last.wybraneZmiany || "brak")}`;
     });
 
     document.getElementById("indExportCsvBtn").addEventListener("click", () => {
-      const mStr = `${MONTHS[indMonthFilter.value]} ${indYearFilter.value}`;
-      const list = myDeclarations.filter(d =>
-        d.miesiac === mStr &&
-        (!currentUser || d.email === currentUser.email || (d.imie === currentUser.imie && d.nazwisko === currentUser.nazwisko))
-      );
-      if (!list.length) { alert("Brak wysłanych dyspozycji dla wybranego miesiąca i roku."); return; }
-      const sep = ";";
-      const q = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
-      let csv = "\uFEFF" + ["Nr", "Miesiąc", "Imię", "Nazwisko", "Funkcja", "Preferencja zespołu", "Liczba dyżurów", "Wybrane zmiany"].map(q).join(sep) + "\n";
-      list.forEach(d => {
-        csv += [d.nr || "", d.miesiac, d.imie, d.nazwisko, sanitizeFunction(d.funkcja), getTeamPreferenceLabel(d.preferencjaZespolu), d.liczbaDyzurow, d.wybraneZmiany].map(q).join(sep) + "\n";
+      const mine = myDeclarations.filter(d => !currentUser || (d.email && d.email.toLowerCase() === currentUser.email.toLowerCase()));
+      let csv = "\uFEFFMiesiąc;Nr;Imię;Nazwisko;Funkcja;Liczba dyżurów;Wybrane zmiany\n";
+      mine.forEach(d => {
+        const cleanChanges = String(d.wybraneZmiany || "").replace(/"/g, '""');
+        csv += `"${d.miesiac}";"${d.nr}";"${d.imie}";"${d.nazwisko}";"${sanitizeFunction(d.funkcja)}";"${d.liczbaDyzurow}";"${cleanChanges}"\n`;
       });
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.csv`;
+      a.href = URL.createObjectURL(blob);
+      a.download = "Moje_dyspozycje_Balice.csv";
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     document.getElementById("exportIcsBtn").addEventListener("click", () => {
-      const mIdx = parseInt(indMonthFilter.value, 10);
-      const yVal = parseInt(indYearFilter.value, 10);
+      const mIdx = parseInt(document.getElementById("indMonthFilter").value, 10);
+      const yVal = parseInt(document.getElementById("indYearFilter").value, 10);
       const mStr = `${MONTHS[mIdx]} ${yVal}`;
-      const list = myDeclarations.filter(d =>
-        d.miesiac === mStr &&
-        (!currentUser || d.email === currentUser.email || (d.imie === currentUser.imie && d.nazwisko === currentUser.nazwisko))
+      const item = myDeclarations.find(d =>
+        d.miesiac === mStr && (!currentUser || (d.email && d.email.toLowerCase() === currentUser.email.toLowerCase()))
       );
-      if (!list.length) { alert("Brak wysłanych dyspozycji dla wybranego miesiąca i roku."); return; }
-
-      const latestDecl = list[list.length - 1];
-      const det = (latestDecl && latestDecl.dniSzczegoly && typeof latestDecl.dniSzczegoly === "object") ? latestDecl.dniSzczegoly : {};
-      const events = [];
-      const prefDesc = getTeamPreferenceLabel(latestDecl.preferencjaZespolu);
-
-      Object.entries(det).forEach(([dayStr, shiftsArr]) => {
-        const dayNum = parseInt(dayStr, 10);
-        if (!Number.isInteger(dayNum) || dayNum < 1 || !Array.isArray(shiftsArr)) return;
-        shiftsArr.forEach(shiftCode => {
-          const isNight = shiftCode === "N";
-          const startDt = new Date(yVal, mIdx, dayNum);
-          const endDt = isNight ? new Date(yVal, mIdx, dayNum + 1) : new Date(yVal, mIdx, dayNum);
-          const dtStart = formatIcsLocalDateTime(startDt, isNight ? 19 : 7, 0);
-          const dtEnd = formatIcsLocalDateTime(endDt, isNight ? 7 : 19, 0);
-          const summary = `Moja dyspozycja — ${isNight ? "Noc (19:00–7:00)" : "Dzień (7:00–19:00)"}`;
-          const description = `Dyspozycja dyżurowa (${mStr})\\nPracownik: ${latestDecl.imie} ${latestDecl.nazwisko}\\nPreferencja zespołu: ${prefDesc}\\nDeklarowana liczba dyżurów: ${latestDecl.liczbaDyzurow}`;
-          events.push({
-            uid: `balice-mydecl-${yVal}${String(mIdx + 1).padStart(2, "0")}${String(dayNum).padStart(2, "0")}-${shiftCode}@mplbalice.local`,
-            dtStart,
-            dtEnd,
-            summary,
-            description
-          });
+      if (!item || !item.dniSzczegoly) { alert("Brak zaznaczonych dni do eksportu dla zalogowanego użytkownika."); return; }
+      let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MPL Balice//PL\r\n";
+      Object.entries(item.dniSzczegoly).forEach(([dayStr, shifts]) => {
+        const d = parseInt(dayStr, 10);
+        shifts.forEach(sh => {
+          const ymd = `${yVal}${String(mIdx + 1).padStart(2, "0")}${String(d).padStart(2, "0")}`;
+          const nextDt = new Date(yVal, mIdx, sh === "D" ? d : d + 1);
+          const nYmd = `${nextDt.getFullYear()}${String(nextDt.getMonth() + 1).padStart(2, "0")}${String(nextDt.getDate()).padStart(2, "0")}`;
+          ics += `BEGIN:VEVENT\r\nDTSTART:${ymd}T${sh === "D" ? "070000" : "190000"}\r\nDTEND:${sh === "D" ? ymd : nYmd}T${sh === "D" ? "190000" : "070000"}\r\nSUMMARY:Dyżur MPL Balice\r\nEND:VEVENT\r\n`;
         });
       });
-
-      if (!events.length) { alert("Brak zaznaczonych zmian do wyeksportowania do kalendarza."); return; }
-
-      const dtStamp = formatIcsLocalDateTime(new Date(), new Date().getHours(), new Date().getMinutes());
-      const lines = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//MPL Balice//Moje Dyspozycje//PL",
-        "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH"
-      ];
-      events.forEach(ev => {
-        lines.push("BEGIN:VEVENT");
-        lines.push(`UID:${ev.uid}`);
-        lines.push(`DTSTAMP:${dtStamp}`);
-        lines.push(`DTSTART:${ev.dtStart}`);
-        lines.push(`DTEND:${ev.dtEnd}`);
-        lines.push(`SUMMARY:${escapeIcsText(ev.summary)}`);
-        lines.push(`DESCRIPTION:${escapeIcsText(ev.description)}`);
-        lines.push("END:VEVENT");
-      });
-      lines.push("END:VCALENDAR");
-
-      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
+      ics += "END:VCALENDAR\r\n";
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8;" });
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `Moje_dyspozycje_${mStr.replace(/\s+/g, "_")}.ics`;
+      a.href = URL.createObjectURL(blob);
+      a.download = `Dyżury_Balice_${mStr.replace(/\s+/g, "_")}.ics`;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
-
-    document.getElementById("addConfirmBtn").addEventListener("click", async () => {
-      const selectedMonth = getSelectedHoursMonth();
-      const { mIdx, yVal } = parseMonthYearStr(selectedMonth);
-      const daysToSave = Array.from(selectedCalendarDays).sort((a, b) => a - b);
-      const [sysMode, rangeStr] = document.getElementById("confShiftSystem").value.split("|");
-      const chosenRoles = Array.from(selectedRoleChips);
-      const st = document.getElementById("confStatus");
-
-      if (!daysToSave.length) {
-        st.className = "status err";
-        st.textContent = "Zaznacz w kalendarzu powyżej co najmniej jeden dzień dyżuru.";
-        return;
-      }
-
-      if (sysMode === "12" && chosenRoles.length !== 1) {
-        st.className = "status err";
-        st.textContent = "W systemie 12-godzinnym wybierz dokładnie 1 stanowisko / zespół.";
-        return;
-      }
-      if (sysMode === "24" && (chosenRoles.length < 1 || chosenRoles.length > 2)) {
-        st.className = "status err";
-        st.textContent = "W systemie 24-godzinnym wybierz 1 stanowisko (pełne 24h) albo 2 stanowiska (po 12h każde).";
-        return;
-      }
-
-      const newItems = [];
-      daysToSave.forEach((dayNum, dIdx) => {
-        if (sysMode === "12") {
-          const holH = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "12", rangeStr, 12);
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_0_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser ? currentUser.imie : "",
-            nazwisko: currentUser ? currentUser.nazwisko : "",
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "12",
-            godziny: rangeStr,
-            godzinLiczba: 12,
-            godzinySwiateczne: holH,
-            stanowiskoZespol: chosenRoles[0]
-          });
-        } else if (sysMode === "24" && chosenRoles.length === 1) {
-          const holH = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "24", "7:00-7:00", 24);
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_0_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser ? currentUser.imie : "",
-            nazwisko: currentUser ? currentUser.nazwisko : "",
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "24",
-            godziny: "7:00-7:00 (24h)",
-            godzinLiczba: 24,
-            godzinySwiateczne: holH,
-            stanowiskoZespol: chosenRoles[0]
-          });
-        } else {
-          const holDayPart = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "12", "7:00-19:00", 12);
-          const holNightPart = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "12", "19:00-7:00", 12);
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_1_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser ? currentUser.imie : "",
-            nazwisko: currentUser ? currentUser.nazwisko : "",
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "24",
-            godziny: "7:00-19:00 (część 1/2 z 24h)",
-            godzinLiczba: 12,
-            godzinySwiateczne: holDayPart,
-            stanowiskoZespol: chosenRoles[0]
-          });
-          newItems.push({
-            id: `conf_${Date.now()}_${dIdx}_2_${Math.random().toString(36).slice(2, 6)}`,
-            userKey: getCurrentUserKey(),
-            imie: currentUser ? currentUser.imie : "",
-            nazwisko: currentUser ? currentUser.nazwisko : "",
-            miesiac: selectedMonth,
-            dzien: dayNum,
-            systemGodzin: "24",
-            godziny: "19:00-7:00 (część 2/2 z 24h)",
-            godzinLiczba: 12,
-            godzinySwiateczne: holNightPart,
-            stanowiskoZespol: chosenRoles[1]
-          });
-        }
-      });
-
-      confirmations.push(...newItems);
-      persistAllStores();
-      selectedCalendarDays.clear();
-      renderHoursSummary();
-
-      for (const item of newItems) {
-        await postApi({ type: "confirmation", ...item });
-      }
-
-      st.className = "status ok";
-      st.textContent = `Potwierdzono zrealizowany dyżur dla ${daysToSave.length} ${daysToSave.length === 1 ? "dnia" : "dni"} (${selectedMonth}) — dopisano ${newItems.length} ${newItems.length === 1 ? "wpis" : "wpisy/wpisów"}.`;
     });
 
     document.getElementById("selectAllEntriesBtn").addEventListener("click", () => {
@@ -5228,94 +3852,138 @@
     });
 
     document.getElementById("revertSelectedEntryBtn").addEventListener("click", async () => {
-      if (selectedEntryIds.size === 0) return;
-      const toDelete = Array.from(selectedEntryIds);
+      if (!selectedEntryIds.size) return;
+      const toRemove = confirmations.filter(c => selectedEntryIds.has(c.id));
       confirmations = confirmations.filter(c => !selectedEntryIds.has(c.id));
-      selectedEntryIds.clear();
       persistAllStores();
+      selectedEntryIds.clear();
       renderHoursSummary();
-      for (const id of toDelete) await postApi({ type: "delete_confirmation", id });
+      for (const item of toRemove) {
+        await postApi({ type: "cancel_confirmation", id: item.id, miesiac: item.miesiac, dzien: item.dzien, godziny: item.godziny, stanowiskoZespol: item.stanowiskoZespol });
+      }
       const st = document.getElementById("confStatus");
       st.className = "status warn";
-      st.textContent = `Cofnięto zaznaczone błędne wpisy (${toDelete.length}).`;
+      st.textContent = `Cofnięto zaznaczone wpisy (${toRemove.length}).`;
     });
 
-    document.getElementById("syncSheetBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const ok = await fetchRemoteUsers();
-      renderPlannerOverview();
-      renderPermsTable();
-      renderStaffTable();
-      renderPhoneListTable();
-      renderPlannerExecutionSection();
-      const st = document.getElementById("unlockRequestStatus");
-      st.className = ok ? "status ok no-print" : "status warn no-print";
-      st.textContent = ok
-        ? "Zsynchronizowano konta, deklaracje oraz wykonanie dyżurów z Arkusza Google."
-        : "Brak połączenia z API Arkusza — wyświetlono bieżące dane lokalne.";
-    });
+    document.getElementById("addConfirmBtn").addEventListener("click", async () => {
+      const st = document.getElementById("confStatus");
+      const miesiac = getSelectedHoursMonth();
+      const { mIdx, yVal } = parseMonthYearStr(miesiac);
+      const maxDays = new Date(yVal, mIdx + 1, 0).getDate();
 
-    document.getElementById("refreshStaffBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const msg = document.getElementById("staffMsg");
-      const ok = await fetchRemoteUsers();
-      renderStaffTable();
-      renderPermsTable();
-      renderPhoneListTable();
-      msg.className = ok ? "status ok" : "status warn";
-      msg.textContent = ok ? "Odświeżono listę pracowników z Arkusza." : "Wyświetlono lokalną listę pracowników.";
-    });
+      const daysToConfirm = Array.from(selectedCalendarDays)
+        .map(d => Number(d))
+        .filter(d => Number.isInteger(d) && d >= 1 && d <= maxDays)
+        .sort((a, b) => a - b);
 
-    document.getElementById("refreshPhoneListBtn").addEventListener("click", async () => {
-      const msg = document.getElementById("phoneListMsg");
-      const ok = await fetchRemoteUsers();
-      renderPhoneListTable();
-      msg.className = ok ? "status ok" : "status warn";
-      msg.textContent = ok ? "Odświeżono listę kontaktów." : "Wyświetlono lokalną listę kontaktów.";
-    });
-
-    document.getElementById("genDraftSpBtn").addEventListener("click", () => {
-      if (!isPlannerAuth) return;
-      const mStr = document.getElementById("planMonthSelect").value;
-      const { spRows, legendHtml } = buildShiftAssignmentForMonth(mStr, "SP");
-      if (!spRows.length) {
-        setStatusMessage("plan", "warn", "Brak zarejestrowanych pracowników w systemie.");
+      if (!daysToConfirm.length) {
+        st.className = "status err";
+        st.textContent = "Najpierw zaznacz jeden lub kilka dni na kalendarzu miesiąca powyżej.";
         return;
       }
-      const existing = normalizeRosterRecord(rostersStore[mStr], mStr) || {
-        monthStr: mStr,
-        spRows: [],
-        legendHtml: "",
-        accepted: false,
-        acceptedAt: null
-      };
-      existing.spRows = spRows;
-      existing.legendHtml = legendHtml;
-      existing.accepted = false;
-      existing.acceptedAt = null;
-      rostersStore[mStr] = existing;
-      persistAllStores();
 
-      renderPlannerDrafts();
-      initRosterSelectors(mStr);
-      document.getElementById("rosterViewMonthSelect").value = mStr;
-      activeRosterSourceMode = "month";
-      renderPublicRosterTab();
-      setStatusMessage("plan", "ok", `Wygenerowano draft: Grafik Zespół S / Zespół P na miesiąc ${mStr} (z uwzględnieniem preferencji zespołu oraz limitu deklaracji).`);
-    });
+      const [sysMode, rangeStr] = document.getElementById("confShiftSystem").value.split("|");
+      const chosenRoles = Array.from(selectedRoleChips);
+      const allowedRoles = getAllowedRoleTeamsForUser();
 
-    document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const nextPass = document.getElementById("newPlannerPassInput").value.trim();
-      if (!nextPass || nextPass.length < 4) { alert("Nowe hasło planisty musi mieć min. 4 znaki."); return; }
-      PLANNER_PIN = nextPass;
-      ["balice_planner_pin_v16", "balice_planner_pin_v15", "balice_planner_pin_v14", "balice_planner_pin_v13"].forEach(k => {
-        localStorage.setItem(k, nextPass);
+      if (!chosenRoles.length) {
+        st.className = "status err";
+        st.textContent = "Wybierz Stanowisko / Zespół (np. Ratownik P, Kierowca P, Ratownik S, Kierowca S).";
+        return;
+      }
+      if (sysMode === "12" && chosenRoles.length > 1) {
+        st.className = "status err";
+        st.textContent = "W systemie 12-godzinnym możesz wybrać tylko 1 stanowisko.";
+        return;
+      }
+      if (sysMode === "24" && chosenRoles.length > 2) {
+        st.className = "status err";
+        st.textContent = "W systemie 24-godzinnym możesz wybrać maksymalnie 2 stanowiska.";
+        return;
+      }
+
+      const allMonthConfs = getUserMonthConfirmations(miesiac);
+      const conflictDays = [];
+      const newEntries = [];
+
+      daysToConfirm.forEach(dayNum => {
+        const dayExisting = allMonthConfs.filter(c => Number(c.dzien) === dayNum);
+        const hasAny24h = dayExisting.some(c => c.systemGodzin === "24" || Number(c.godzinLiczba) === 24);
+        const hasDay12h = dayExisting.some(c => c.godziny === "7:00-19:00");
+        const hasNight12h = dayExisting.some(c => c.godziny === "19:00-7:00");
+
+        const hasConflict =
+          hasAny24h ||
+          (sysMode === "24" && dayExisting.length > 0) ||
+          (rangeStr === "7:00-19:00" && hasDay12h) ||
+          (rangeStr === "19:00-7:00" && hasNight12h);
+
+        if (hasConflict) {
+          conflictDays.push(dayNum);
+          return;
+        }
+
+        if (sysMode === "24" && chosenRoles.length === 2) {
+          chosenRoles.forEach((roleName, idx) => {
+            const partRange = idx === 0 ? "7:00-19:00 (24h cz. 1)" : "19:00-7:00 (24h cz. 2)";
+            const basePartRange = idx === 0 ? "7:00-19:00" : "19:00-7:00";
+            const holH = calcHolidayHoursForEntry(yVal, mIdx, dayNum, "24", basePartRange, 12);
+            newEntries.push({
+              id: `conf_${Date.now()}_${dayNum}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+              userKey: getCurrentUserKey(),
+              miesiac,
+              dzien: dayNum,
+              godziny: partRange,
+              godzinLiczba: 12,
+              godzinySwiateczne: holH,
+              systemGodzin: "24",
+              stanowiskoZespol: roleName
+            });
+          });
+        } else {
+          const singleRole = chosenRoles[0] || allowedRoles[0];
+          const hoursNum = sysMode === "24" ? 24 : 12;
+          const holH = calcHolidayHoursForEntry(yVal, mIdx, dayNum, sysMode, rangeStr, hoursNum);
+          newEntries.push({
+            id: `conf_${Date.now()}_${dayNum}_${Math.random().toString(36).slice(2, 7)}`,
+            userKey: getCurrentUserKey(),
+            miesiac,
+            dzien: dayNum,
+            godziny: rangeStr,
+            godzinLiczba: hoursNum,
+            godzinySwiateczne: holH,
+            systemGodzin: sysMode,
+            stanowiskoZespol: singleRole
+          });
+        }
       });
-      if (usersStore[ADMIN_EMAIL]) { usersStore[ADMIN_EMAIL].pass = nextPass; persistAllStores(); }
-      document.getElementById("newPlannerPassInput").value = "";
-      await postApi({ type: "change_planner_pin", newPin: nextPass });
-      alert("Hasło planisty zostało zmienione.");
+
+      if (!newEntries.length) {
+        st.className = "status err";
+        st.textContent = `Wybrane dni (${conflictDays.join(", ")}) posiadają już potwierdzenie w tym zakresie czasowym. Najpierw cofnij błędny wpis, jeśli chcesz zmienić dzień.`;
+        return;
+      }
+
+      newEntries.forEach(e => confirmations.push(e));
+      persistAllStores();
+      selectedCalendarDays.clear();
+      selectedRoleChips.clear();
+      renderHoursSummary();
+
+      for (const entry of newEntries) {
+        await postApi({ type: "confirmation", ...entry, imie: currentUser ? currentUser.imie : "", nazwisko: currentUser ? currentUser.nazwisko : "" });
+      }
+
+      const addedDaysSummary = daysToConfirm.filter(d => !conflictDays.includes(d)).join(", ");
+      const summaryTxt = chosenRoles.join(" + ");
+      if (conflictDays.length) {
+        st.className = "status warn";
+        st.textContent = `Potwierdzono dni: ${addedDaysSummary} (${summaryTxt}, ${miesiac}). Pominięto już zajęte dni: ${conflictDays.join(", ")}.`;
+      } else {
+        st.className = "status ok";
+        st.textContent = `Potwierdzono dyżur dla dni: ${addedDaysSummary} (${summaryTxt}, ${miesiac}).`;
+      }
     });
 
     document.getElementById("addStaffBtn").addEventListener("click", async () => {
@@ -5326,53 +3994,57 @@
       const starterPass = document.getElementById("staffStarterPass").value.trim();
       const funkcja = sanitizeFunction(document.getElementById("staffFunc").value);
       const msg = document.getElementById("staffMsg");
-      if (!imie || !nazwisko || !email || starterPass.length < 4) {
+
+      if (!imie || !nazwisko || !email || !starterPass || starterPass.length < 4) {
         msg.className = "status err";
-        msg.textContent = "Podaj imię, nazwisko, e-mail oraz hasło pierwszego logowania (min. 4 znaki).";
+        msg.textContent = "Wpisz imię, nazwisko, e-mail oraz hasło pierwszego logowania (min. 4 znaki).";
         return;
       }
-      const userObj = {
-        nr: usersStore[email] && Number(usersStore[email].nr) >= 1 ? Number(usersStore[email].nr) : getFirstFreeNumber(email),
-        imie,
-        nazwisko,
-        email,
-        pass: starterPass,
-        funkcja,
-        phone: usersStore[email] ? sanitizePhone(usersStore[email].phone) : "",
-        mustChangePass: true
-      };
-      clearDeletedMark(userObj);
-      usersStore[email] = userObj;
+
+      clearDeletedMark({ email, imie, nazwisko });
+      const nr = usersStore[email] && Number.isInteger(Number(usersStore[email].nr)) && Number(usersStore[email].nr) >= 1
+        ? Number(usersStore[email].nr)
+        : getFirstFreeNumber(email);
+      const existingPhone = usersStore[email] ? sanitizePhone(usersStore[email].phone) : "";
+
+      usersStore[email] = { nr, imie, nazwisko, email, pass: starterPass, funkcja, phone: existingPhone, mustChangePass: true };
       ensureUniqueNumbersAndSync();
-      renderStaffTable();
-      renderPermsTable();
-      renderPhoneListTable();
-      renderPlannerExecutionSection();
-      await postApi({ type: "register", ...usersStore[email] });
+      await postApi({ type: "staff_add", ...usersStore[email] });
+
+      refreshNextRegNr();
       document.getElementById("staffFirst").value = "";
       document.getElementById("staffLast").value = "";
       document.getElementById("staffEmail").value = "";
       document.getElementById("staffStarterPass").value = "";
-      msg.className = "status ok";
-      msg.textContent = `Dodano pracownika #${usersStore[email].nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym.`;
-    });
+      renderStaffTable();
+      renderPermsTable();
+      renderPhoneListTable();
+      renderPlannerOverview();
 
-    document.getElementById("openDeleteSelectedStaffBtn").addEventListener("click", () => {
-      if (!isPlannerAuth || selectedStaffKeysForDelete.size === 0) return;
-      const names = Array.from(selectedStaffKeysForDelete).map(k => {
-        const u = usersStore[k];
-        return u ? `#${u.nr} ${u.imie} ${u.nazwisko} (${u.email})` : k;
-      });
-      document.getElementById("deleteStaffSelectedSummary").innerHTML =
-        `Zaznaczone osoby (${names.length}): <strong>${escapeHtml(names.join(", "))}</strong>`;
-      document.getElementById("deleteStaffConfirmBox").style.display = "block";
-      document.getElementById("deleteStaffPinStep").style.display = "none";
-      document.getElementById("deleteStaffPlannerPinInput").value = "";
+      msg.className = "status ok";
+      msg.textContent = `Utworzono konto dla #${nr} ${imie} ${nazwisko} (${funkcja}) z hasłem startowym.`;
     });
 
     document.getElementById("clearStaffSelectionBtn").addEventListener("click", () => {
       selectedStaffKeysForDelete.clear();
       renderStaffTable();
+    });
+
+    document.getElementById("openDeleteSelectedStaffBtn").addEventListener("click", () => {
+      if (!isPlannerAuth || !selectedStaffKeysForDelete.size) return;
+      const chosenPeople = Array.from(selectedStaffKeysForDelete)
+        .map(k => usersStore[k] || Object.values(usersStore).find(u => getUserIdentityKey(u) === k))
+        .filter(Boolean);
+      if (!chosenPeople.length) return;
+
+      const summaryEl = document.getElementById("deleteStaffSelectedSummary");
+      summaryEl.innerHTML = "Zaznaczeni: " + chosenPeople
+        .map(p => `<strong>#${escapeHtml(p.nr)} ${escapeHtml(p.imie)} ${escapeHtml(p.nazwisko)}</strong> (${escapeHtml(p.email)})`)
+        .join(", ");
+
+      document.getElementById("deleteStaffConfirmBox").style.display = "block";
+      document.getElementById("deleteStaffPinStep").style.display = "none";
+      document.getElementById("deleteStaffPlannerPinInput").value = "";
     });
 
     document.getElementById("confirmDeleteNoBtn").addEventListener("click", () => {
@@ -5382,100 +4054,218 @@
     });
 
     document.getElementById("confirmDeleteYesBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
       document.getElementById("deleteStaffPinStep").style.display = "block";
-      document.getElementById("deleteStaffPlannerPinInput").focus();
+      const pinInp = document.getElementById("deleteStaffPlannerPinInput");
+      if (pinInp) pinInp.focus();
     });
 
     document.getElementById("executeDeleteWithPinBtn").addEventListener("click", async () => {
-      if (!isPlannerAuth) return;
-      const enteredPin = document.getElementById("deleteStaffPlannerPinInput").value.trim();
+      if (!isPlannerAuth || !selectedStaffKeysForDelete.size) return;
+      const pinInp = document.getElementById("deleteStaffPlannerPinInput");
+      const enteredPin = (pinInp ? pinInp.value : "").trim();
+      const adminAccount = usersStore[ADMIN_EMAIL];
+      const validPin = enteredPin && (
+        enteredPin === PLANNER_PIN ||
+        (adminAccount && adminAccount.pass === enteredPin)
+      );
+
       const msg = document.getElementById("staffMsg");
-      if (!verifyPlannerPassword(enteredPin)) {
+      if (!validPin) {
         msg.className = "status err";
-        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Usuwanie pracownika zostało przerwane.";
+        msg.textContent = "Nieprawidłowe hasło Planisty / Administratora. Usuwanie zostało przerwane.";
         return;
       }
 
       const keysToDelete = Array.from(selectedStaffKeysForDelete);
-      let deletedCount = 0;
+      const removedNames = [];
+      const skippedAdminNames = [];
 
-      for (const k of keysToDelete) {
-        const person = usersStore[k];
-        if (!person) continue;
-        if (isAdminEmail(person.email)) continue;
+      for (const key of keysToDelete) {
+        const removed = usersStore[key] || Object.values(usersStore).find(u => getUserIdentityKey(u) === key);
+        if (!removed) continue;
+        if (isAdminEmail(removed.email)) {
+          skippedAdminNames.push(`${removed.imie} ${removed.nazwisko}`);
+          continue;
+        }
 
-        markPermanentlyDeleted(person);
-        delete usersStore[k];
-        const em = String(person.email || "").trim().toLowerCase();
-        if (em && usersStore[em]) delete usersStore[em];
+        const freedNr = removed.nr;
+        removedNames.push(`#${freedNr} ${removed.imie} ${removed.nazwisko}`);
+        markPermanentlyDeleted(removed);
 
-        myDeclarations = myDeclarations.filter(d => {
-          const sameEmail = em && String(d.email || "").trim().toLowerCase() === em;
-          const sameName = normalizeNameKey(d.imie, d.nazwisko) === normalizeNameKey(person.imie, person.nazwisko);
-          return !(sameEmail || sameName);
+        Object.keys(usersStore).forEach(k => {
+          if (k === key || isPermanentlyDeleted(usersStore[k])) delete usersStore[k];
         });
-
+        myDeclarations = myDeclarations.filter(d => !isPermanentlyDeleted(d));
         Object.keys(submittedLocks).forEach(lKey => {
-          if (em && lKey.endsWith(`__${em}`)) delete submittedLocks[lKey];
+          const rec = submittedLocks[lKey];
+          if (rec && rec.payload && isPermanentlyDeleted(rec.payload)) delete submittedLocks[lKey];
         });
 
-        deletedCount++;
-        await postApi({
-          type: "delete_user",
-          pin: enteredPin,
-          email: person.email,
-          imie: person.imie,
-          nazwisko: person.nazwisko
-        });
+        await postApi({ type: "staff_delete", pin: PLANNER_PIN, nr: freedNr, email: removed.email, imie: removed.imie, nazwisko: removed.nazwisko });
       }
 
+      persistAllStores();
       selectedStaffKeysForDelete.clear();
       ensureUniqueNumbersAndSync();
+
       document.getElementById("deleteStaffConfirmBox").style.display = "none";
       document.getElementById("deleteStaffPinStep").style.display = "none";
-      document.getElementById("deleteStaffPlannerPinInput").value = "";
+      if (pinInp) pinInp.value = "";
 
+      refreshNextRegNr();
       renderStaffTable();
       renderPermsTable();
       renderPhoneListTable();
       renderPlannerOverview();
-      renderPlannerExecutionSection();
 
-      msg.className = "status warn";
-      msg.textContent = `Trwale usunięto zaznaczonych pracowników (${deletedCount}). Usunięte osoby nie zostaną przywrócone przy odświeżaniu.`;
+      if (removedNames.length && skippedAdminNames.length) {
+        msg.className = "status warn";
+        msg.textContent = `Usunięto: ${removedNames.join(", ")}. Pominięto konto Planisty / Administratora (${skippedAdminNames.join(", ")}).`;
+      } else if (removedNames.length) {
+        msg.className = "status warn";
+        msg.textContent = `Trwale usunięto zaznaczonych pracowników: ${removedNames.join(", ")}.`;
+      } else {
+        msg.className = "status err";
+        msg.textContent = "Nie usunięto żadnego pracownika (nie można usunąć konta Planisty / Administratora).";
+      }
     });
 
-    document.getElementById("sendInviteBtn").addEventListener("click", () => {
+    document.getElementById("refreshStaffBtn").addEventListener("click", async () => {
+      await fetchRemoteUsers();
+      refreshNextRegNr();
+      renderStaffTable();
+      renderPermsTable();
+      renderPhoneListTable();
+      renderPlannerOverview();
+      const msg = document.getElementById("staffMsg");
+      if (msg) {
+        msg.className = "status ok";
+        msg.textContent = `Odświeżono listę pracowników (${Object.keys(usersStore).length} osób).`;
+      }
+    });
+
+    document.getElementById("refreshPhoneListBtn").addEventListener("click", async () => {
+      await fetchRemoteUsers();
+      renderPhoneListTable();
+      const msg = document.getElementById("phoneListMsg");
+      msg.className = "status ok";
+      msg.textContent = `Odświeżono listę osób z numerem telefonu (${Object.keys(usersStore).length} osób).`;
+    });
+
+    document.getElementById("sendInviteBtn").addEventListener("click", async () => {
       if (!isPlannerAuth) return;
-      const targetEmail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
-      if (!targetEmail) { alert("Wpisz adres e-mail nowego pracownika."); return; }
-      const senderEmail = getSenderEmail();
-      const baseUrl = window.location.href.split("?")[0];
-      const inviteLink = `${baseUrl}?activate=${encodeURIComponent(targetEmail)}`;
-      document.getElementById("inviteGeneratedLink").innerHTML =
-        `Nadawca: <strong>${escapeHtml(senderEmail)}</strong><br>Link aktywacyjny: <a href="${escapeHtml(inviteLink)}" target="_blank">${escapeHtml(inviteLink)}</a>`;
-      const subject = encodeURIComponent("Zaproszenie do systemu grafiku dyżurów — MPL Balice");
-      const body = encodeURIComponent(
-        `Cześć,\n\nPlanista / Administrator (${senderEmail}) zaprasza Cię do systemu dyspozycji i grafików MPL Balice.\n` +
-        `Kliknij poniższy link, aby utworzyć konto (wybierając funkcję rat/piel lub rat/piel/kier i hasło) lub zalogować się hasłem startowym:\n\n${inviteLink}\n`
-      );
-      window.location.href = `mailto:${encodeURIComponent(targetEmail)}?cc=${encodeURIComponent(senderEmail)}&subject=${subject}&body=${body}`;
+      const mail = document.getElementById("inviteEmailInput").value.trim().toLowerCase();
+      const msg = document.getElementById("staffMsg");
+      const linkBox = document.getElementById("inviteGeneratedLink");
+      if (!mail || !mail.includes("@")) {
+        if (msg) {
+          msg.className = "status err";
+          msg.textContent = "Podaj poprawny adres e-mail nowego pracownika.";
+        }
+        return;
+      }
+
+      const senderMail = getSenderEmail();
+      const link = `${window.location.href.split("?")[0]}?inviteEmail=${encodeURIComponent(mail)}`;
+      linkBox.textContent = `Link aktywacyjny: ${link} (nadawca: ${senderMail})`;
+
+      const subject = "Zaproszenie i link aktywacyjny — Dyżury i Grafik MPL Balice";
+      const body =
+        `Dzień dobry,\n\n` +
+        `Zaproszenie wysłane przez Planistę / Administratora (${senderMail}).\n` +
+        `Aby utworzyć konto i zgłaszać dyspozycje dyżurowe, otwórz poniższy link aktywacyjny:\n` +
+        `${link}\n\n` +
+        `Pozdrawiam,\nHenryk Wiertek — Planista / Administrator (${senderMail})`;
+
+      await postApi({ type: "invite", pin: PLANNER_PIN, senderEmail: senderMail, email: mail, inviteLink: link });
+
+      window.location.href =
+        `mailto:${encodeURIComponent(mail)}` +
+        `?subject=${encodeURIComponent(subject)}` +
+        `&body=${encodeURIComponent(body)}`;
+    });
+
+    document.getElementById("changePlannerPassBtn").addEventListener("click", async () => {
+      if (!isPlannerAuth) return;
+      const nextPass = document.getElementById("newPlannerPassInput").value.trim();
+      if (nextPass.length < 4) return;
+      await postApi({ type: "change_pin", pin: PLANNER_PIN, newPin: nextPass });
+      PLANNER_PIN = nextPass;
+      ["balice_planner_pin_v16", "balice_planner_pin_v15", "balice_planner_pin_v14", "balice_planner_pin_v13"].forEach(k => {
+        localStorage.setItem(k, nextPass);
+      });
+      if (currentUser && isAdminEmail(currentUser.email)) {
+        currentUser.pass = nextPass;
+        usersStore[ADMIN_EMAIL] = { ...currentUser };
+        ensureUniqueNumbersAndSync();
+      }
+      document.getElementById("newPlannerPassInput").value = "";
+      alert("Zmieniono hasło planisty.");
+    });
+
+    document.getElementById("genDraftSpBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      const mStr = document.getElementById("planMonthSelect").value;
+      const built = buildShiftAssignmentForMonth(mStr, "sp");
+      if (!built.spRows.length) {
+        setStatusMessage("plan", "err", "Brak kont pracowników w systemie.");
+        return;
+      }
+
+      const existingRoster = normalizeRosterRecord(rostersStore[mStr], mStr);
+      rostersStore[mStr] = {
+        monthStr: mStr,
+        spRows: built.spRows,
+        doctorRows: existingRoster ? (existingRoster.doctorRows || []) : [],
+        legendHtml: built.legendHtml,
+        accepted: false,
+        acceptedAt: null
+      };
+      persistAllStores();
+
+      renderPlannerDrafts();
+      activeRosterSourceMode = "month";
+      initRosterSelectors(mStr);
+      renderPublicRosterTab();
+      setStatusMessage("plan", "ok", `Wygenerowano draft: Zespół S / Zespół P dla miesiąca ${mStr} (wyłącznie z dyspozycji i limitów liczby dyżurów).`);
+    });
+
+    document.getElementById("genDraftDocBtn").addEventListener("click", () => {
+      if (!isPlannerAuth) return;
+      const mStr = document.getElementById("planMonthSelect").value;
+      const built = buildShiftAssignmentForMonth(mStr, "doc");
+      if (!built.doctorRows.length) {
+        setStatusMessage("plan", "err", "Brak kont pracowników w systemie.");
+        return;
+      }
+
+      const existingRoster = normalizeRosterRecord(rostersStore[mStr], mStr);
+      rostersStore[mStr] = {
+        monthStr: mStr,
+        spRows: existingRoster ? (existingRoster.spRows || []) : [],
+        doctorRows: built.doctorRows,
+        legendHtml: built.legendHtml,
+        accepted: false,
+        acceptedAt: null
+      };
+      persistAllStores();
+
+      renderPlannerDrafts();
+      activeRosterSourceMode = "month";
+      initRosterSelectors(mStr);
+      renderPublicRosterTab();
+      setStatusMessage("plan", "ok", `Wygenerowano draft: Lekarze dla miesiąca ${mStr} (wyłącznie z dyspozycji i limitów liczby dyżurów).`);
     });
 
     const params = new URLSearchParams(window.location.search);
-    const activateEmail = params.get("activate");
-    if (activateEmail) {
+    if (params.get("inviteEmail")) {
       document.getElementById("tabRegisterBtn").click();
-      document.getElementById("regEmail").value = activateEmail;
-      refreshNextRegNr();
+      document.getElementById("regEmail").value = params.get("inviteEmail");
     }
 
     if (currentUser) {
       applySession(currentUser);
-    } else {
-      fetchRemoteUsers().then(() => {
-        refreshNextRegNr();
-      });
     }
   });
 </script>
